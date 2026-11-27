@@ -142,6 +142,7 @@ model Merchant {
   instagramConnection       MerchantInstagramConnection?
   customerInstagramIdentities CustomerInstagramIdentity[]
   instagramStoryProofs      InstagramStoryProof[]
+  realityProfile            MerchantRealityProfile?
 }
 
 model Incident {
@@ -1420,4 +1421,76 @@ model InstagramStoryProof {
 
   @@index([merchantId, status])
   @@index([customerId])
+}
+
+
+// ============================================================================
+// V2: Merchant Reality Profile, Verified Offerings & Rolling 50-Review Memory
+// ============================================================================
+
+model MerchantRealityProfile {
+  id                  String   @id @default(cuid())
+  merchantId          String   @unique
+  primaryCategoryId   String
+  businessFormatTag   String
+  localityPrimary     String
+  city                String
+  landmarkAnchor      String?
+  geoKeywordsJson     String   @default("[]")
+  geoInjectionRate    Float    @default(0.40)
+  verifiedPerksJson   String   @default("[]")
+  forbiddenClaimsJson String   @default("[]")
+  languageMixJson     String   @default("{\"hinglish\":55,\"english\":35,\"regional\":10}")
+  dailyVelocityCap    Int      @default(15)
+  isVerifiedByOwner   Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  merchant       Merchant                   @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  offerings      MerchantVerifiedOffering[]
+  reviewMemories ReviewMemoryLog[]
+
+  @@index([primaryCategoryId])
+}
+
+model MerchantVerifiedOffering {
+  id                  String   @id @default(cuid())
+  merchantId          String
+  displayName         String
+  subType             String
+  seoKeyword          String
+  disallowedTermsJson String   @default("[]")
+  isActive            Boolean  @default(true)
+  sortOrder           Int      @default(0)
+  selectedCount       Int      @default(0)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  profile MerchantRealityProfile @relation(fields: [merchantId], references: [merchantId], onDelete: Cascade)
+
+  @@unique([merchantId, displayName])
+  @@index([merchantId, isActive, sortOrder])
+}
+
+model ReviewMemoryLog {
+  id               String   @id @default(cuid())
+  merchantId       String
+  offeringId       String?
+  subType          String
+  draftText        String
+  maskedNormalized String
+  trigramsJson     String
+  fourgramsJson    String
+  openingBigram    String
+  lengthBucket     String
+  language         String
+  hasGeoAnchor     Boolean  @default(false)
+  status           String   @default("SERVED")
+  engineUsed       String
+  modelUsed        String
+  createdAt        DateTime @default(now())
+
+  profile MerchantRealityProfile @relation(fields: [merchantId], references: [merchantId], onDelete: Cascade)
+
+  @@index([merchantId, status, createdAt])
 }

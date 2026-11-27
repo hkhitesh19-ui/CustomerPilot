@@ -8095,3 +8095,14 @@ ext.config.ts Content Security Policy to eliminate browser console CSP warnings.
   4. **Staff-Name Guard (`src/lib/dynamic-review-engine.ts`)**: Added explicit prompt prohibition against inventing staff/stylist/barber/doctor names.
   5. **Verification**: 96/96 Vitest tests passed, 7/7 Adversarial Master Gates passed, and 120/120 live LLM Auto-Reply calls (100 positive + 20 negative) passed with `0/90` cake leaks, `0` Vadodara leaks, `0` delivery leaks, `0` buzzwords, `0` broken grammar, and `0/20` negative tone failures.
 - **Status**: ✅ Resolved and Verified locally (awaiting user GO before push/deploy).
+
+
+---
+## [27 Nov 2026] Issue: V2 Commit 1 — Merchant Reality Schema & Rolling 50-Review Anti-Spam Memory Gate
+- **Symptom**: V1 review generation had no persistent merchant reality profile or rolling 50-review n-gram memory to prevent cross-customer phrasing repetition, opening bigram footprints (`"I visited"`), or same-counter `SERVED` collisions.
+- **Root Cause**: `prisma/schema.prisma` lacked V2 reality/offering/memory tables and a deterministic in-memory n-gram/quota evaluator.
+- **Resolution**:
+  1. **3 Portable Prisma Models (`prisma/schema.prisma`)**: Added `MerchantRealityProfile`, `MerchantVerifiedOffering`, and `ReviewMemoryLog` (with `onDelete: Cascade` to `Merchant` / `MerchantRealityProfile` and SQLite+Postgres-portable JSON-serialized string fields). Verified with `npx prisma validate` and `npx prisma generate`.
+  2. **Pure Anti-Spam & Quota Engine (`src/lib/review-memory-gate.ts`)**: Implemented `normalizeAndMask` (NFKC + Unicode dash normalization + longest-first entity masking `__ITEM__`, `__STORE__`, `__LOC__`), `extractNgrams` (with `__ITEM__` 4-gram exemption), `evaluateAntiSpamGate` (Gates A/B/C/D), `computeGenerationQuota` (40% geo-anchor rotation, 30/45/25 length bucket planner, `DO_NOT_START_WITH` top-10 openers), `computePruneIds` (latest 50 `COPIED` + 24h `SERVED` TTL), and safe JSON parsers.
+  3. **Verification**: `121/121` Vitest tests passed (`25/25` in `tests/unit/review-memory-gate.test.ts` + `96/96` existing review/auto-reply tests) and `7/7` Adversarial Master Gates passed. Zero live production code (`dynamic-review-engine.ts`, `ai-review-reply.ts`, UI/API) modified.
+- **Status**: ✅ Resolved and Verified locally on `feat/review-v2-memory` (awaiting user GO for Commit 2).
