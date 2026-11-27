@@ -8106,3 +8106,14 @@ ext.config.ts Content Security Policy to eliminate browser console CSP warnings.
   2. **Pure Anti-Spam & Quota Engine (`src/lib/review-memory-gate.ts`)**: Implemented `normalizeAndMask` (NFKC + Unicode dash normalization + longest-first entity masking `__ITEM__`, `__STORE__`, `__LOC__`), `extractNgrams` (with `__ITEM__` 4-gram exemption), `evaluateAntiSpamGate` (Gates A/B/C/D), `computeGenerationQuota` (40% geo-anchor rotation, 30/45/25 length bucket planner, `DO_NOT_START_WITH` top-10 openers), `computePruneIds` (latest 50 `COPIED` + 24h `SERVED` TTL), and safe JSON parsers.
   3. **Verification**: `121/121` Vitest tests passed (`25/25` in `tests/unit/review-memory-gate.test.ts` + `96/96` existing review/auto-reply tests) and `7/7` Adversarial Master Gates passed. Zero live production code (`dynamic-review-engine.ts`, `ai-review-reply.ts`, UI/API) modified.
 - **Status**: ✅ Resolved and Verified locally on `feat/review-v2-memory` (awaiting user GO for Commit 2).
+
+
+---
+## [27 Nov 2026] Issue: V2 Commit 2 — DB Repository (`review-memory-store.ts`) & Feature-Flagged Engine Wiring
+- **Symptom**: Commit 1 (`bc420c7`) added the Prisma models and pure `review-memory-gate.ts` math, but had no Prisma persistence repository or feature-flagged wiring into `generateDynamicReviewDraft`.
+- **Root Cause**: Needed a SQLite fail-open repository and `REVIEW_V2_MEMORY_ENABLED === "true"` gated wiring that preserves 100% V1 parity when disabled.
+- **Resolution**:
+  1. **SQLite Fail-Open DB Repository (`src/lib/review-memory-store.ts`)**: Implemented `getMerchantRealityBundle`, `getRecentReviewMemory` (last 50 `COPIED` + last 24h `SERVED`), `recordServedReview`, `markReviewCopied`, and `pruneReviewMemory`, with `try/catch` fail-open wrappers on every DB operation.
+  2. **Feature-Flagged Engine Wiring (`src/lib/dynamic-review-engine.ts` + `src/app/api/reviews/dynamic-draft/route.ts`)**: Gated V2 memory loading, quota planning, Gate A–D validation (max 2 retries with `AVOID PHRASES`, fail-open on exhaustion), and `SERVED` logging behind `REVIEW_V2_MEMORY_ENABLED === "true"`. Default (`false`) keeps exact V1 behavior with zero DB calls.
+  3. **Verification**: `126/126` review/auto-reply/V2 Vitest tests passed (`25` memory-gate + `5` wiring/fail-open/10-niche + `96` existing), `next typegen` + `tsc --noEmit` showed 0 new errors, and `7/7` Adversarial Master Gates passed.
+- **Status**: ✅ Resolved and Verified locally on `feat/review-v2-memory` (NOT pushed or deployed).

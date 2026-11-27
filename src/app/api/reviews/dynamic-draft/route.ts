@@ -51,6 +51,7 @@ export async function GET(req: NextRequest) {
     const menuItemNames = menuItems.map((m: { name: string }) => m.name)
 
     const drafts = await generateDynamicReviewDraft({
+      merchantId: merchant.id,
       businessCategory,
       businessType: merchant.businessType || undefined,
       productName,

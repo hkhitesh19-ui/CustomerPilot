@@ -4,6 +4,8 @@
 // Gender & Grammar Persona, and Zero Food/Delivery Hallucination Guardrails.
 
 import { resolveMerchantKeywordProfile, KeywordProfile } from "./keyword-matrix"
+import { computeGenerationQuota, evaluateAntiSpamGate, type MaskingContext } from "./review-memory-gate"
+import { getMerchantRealityBundle, getRecentReviewMemory, recordServedReview } from "./review-memory-store"
 
 export interface ReviewDraftOptions {
   draft1: string // Quality & Core Experience (with allowed SEO keywords)
@@ -11,6 +13,7 @@ export interface ReviewDraftOptions {
   draft3: string // Short 1-Liner (punchy, high conversion)
   engine_used: "gemini" | "groq" | "tier3_fallback" // Telemetry: which engine generated this
   model_used?: string // Exact model ID used (e.g. gemini-2.5-flash, openai/gpt-oss-20b, tier3_static)
+  memoryLogId?: string | null // Optional V2 ReviewMemoryLog ID when REVIEW_V2_MEMORY_ENABLED=true
 }
 
 /**
@@ -1783,8 +1786,9 @@ export async function generateDynamicReviewDraft(params: {
   merchantCity?: string
   merchantAddress?: string
   pastPublicReviews?: string[]
+  merchantId?: string
 }): Promise<ReviewDraftOptions> {
-  const { businessCategory, businessType, productName, merchantName, menuItems, seed, merchantKeywordProfile, merchantCity, merchantAddress, pastPublicReviews } = params
+  const { businessCategory, businessType, productName, merchantName, menuItems, seed, merchantKeywordProfile, merchantCity, merchantAddress, pastPublicReviews, merchantId } = params
 
   // 1. Resolve merchant's active KeywordProfile (SEO, AEO, GEO, and Blacklist)
   const profile: KeywordProfile = resolveMerchantKeywordProfile({
@@ -2122,104 +2126,190 @@ Return ONLY a valid parseable JSON object (NO <think> tags, NO markdown prose):
   "draft_3": "8 to 14 words punchy 1st-person 1-liner using casual shorthand for ${focalItem}"
 }`
 
-  // A. Try Gemini if configured
-  if (geminiKey) {
-    try {
-      const { GoogleGenerativeAI } = await import("@google/generative-ai")
-      const genAI = new GoogleGenerativeAI(geminiKey)
-      const candidates = ["gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash", "gemini-flash-latest"]
-
-      const geminiPromise = (async (): Promise<{ text: string; modelName: string } | null> => {
-        for (const modelName of candidates) {
-          try {
-            const model = genAI.getGenerativeModel({
-              model: modelName,
-              generationConfig: { temperature: 0.90 }
-            })
-            const res = await model.generateContent(systemPrompt)
-            const text = (await res.response).text().trim()
-            if (text && text.includes("{")) return { text, modelName }
-          } catch (_) {
-            continue
-          }
-        }
-        return null
-      })()
-
-      const timeoutPromise = new Promise<null>((resolve) => setTimeout(() => resolve(null), 6500))
-      const geminiResult = await Promise.race([geminiPromise, timeoutPromise])
-
-      if (geminiResult) {
-        const parsed = extractCleanJsonFromLlmResponse(geminiResult.text)
-        if (parsed && parsed.draft_1 && parsed.draft_2) {
-          return {
-            draft1: sanitizeStrict(String(parsed.draft_1), fallback.draft1),
-            draft2: sanitizeStrict(String(parsed.draft_2), fallback.draft2),
-            draft3: parsed.draft_3 ? sanitizeStrict(String(parsed.draft_3), fallback.draft3) : fallback.draft3,
-            engine_used: "gemini",
-            model_used: geminiResult.modelName
-          }
-        }
-      }
-    } catch (err: any) {
-      console.warn("[DynamicReviewEngine] Gemini attempt failed:", err?.message)
-    }
-  }
-
-  // B. Try Groq / OpenAI compatible LLM with multi-model failover on 429 / error
-  if (groqKey) {
-    const groqCandidates = Array.from(
-      new Set([groqModel, "openai/gpt-oss-20b", "qwen/qwen3.8-27b"])
-    )
-    for (const candidateModel of groqCandidates) {
+  const executeSingleGeneration = async (promptText: string): Promise<ReviewDraftOptions> => {
+    // A. Try Gemini if configured
+    if (geminiKey) {
       try {
-        const controller = new AbortController()
-        const timer = setTimeout(() => controller.abort(), 4500)
+        const { GoogleGenerativeAI } = await import("@google/generative-ai")
+        const genAI = new GoogleGenerativeAI(geminiKey)
+        const candidates = ["gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash", "gemini-flash-latest"]
 
-        const res = await fetch(groqUrl, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${groqKey}`,
-            "User-Agent": "CustomerPilot/1.0"
-          },
-          body: JSON.stringify({
-            model: candidateModel,
-            messages: [
-              { role: "system", content: "You generate authentic Indian Google reviews in strict JSON format. Stay strictly anchored to the requested focal item across all 3 drafts. Output ONLY valid JSON with no <think> tags." },
-              { role: "user", content: systemPrompt }
-            ],
-            temperature: 0.90,
-            response_format: { type: "json_object" }
-          }),
-          signal: controller.signal
-        })
-
-        clearTimeout(timer)
-        if (res.ok) {
-          const data = await res.json()
-          const content = data.choices?.[0]?.message?.content?.trim()
-          if (content) {
-            const parsed = extractCleanJsonFromLlmResponse(content)
-            if (parsed && parsed.draft_1 && parsed.draft_2) {
-              return {
-                draft1: sanitizeStrict(String(parsed.draft_1), fallback.draft1),
-                draft2: sanitizeStrict(String(parsed.draft_2), fallback.draft2),
-                draft3: parsed.draft_3 ? sanitizeStrict(String(parsed.draft_3), fallback.draft3) : fallback.draft3,
-                engine_used: "groq",
-                model_used: candidateModel
-              }
+        const geminiPromise = (async (): Promise<{ text: string; modelName: string } | null> => {
+          for (const modelName of candidates) {
+            try {
+              const model = genAI.getGenerativeModel({
+                model: modelName,
+                generationConfig: { temperature: 0.90 }
+              })
+              const res = await model.generateContent(promptText)
+              const text = (await res.response).text().trim()
+              if (text && text.includes("{")) return { text, modelName }
+            } catch (_) {
+              continue
             }
           }
-        } else {
-          const errText = await res.text().catch(() => "")
-          console.warn(`[DynamicReviewEngine] Groq (${candidateModel}) returned status ${res.status}: ${errText.slice(0, 150)}`)
+          return null
+        })()
+
+        const timeoutPromise = new Promise<null>((resolve) => setTimeout(() => resolve(null), 6500))
+        const geminiResult = await Promise.race([geminiPromise, timeoutPromise])
+
+        if (geminiResult) {
+          const parsed = extractCleanJsonFromLlmResponse(geminiResult.text)
+          if (parsed && parsed.draft_1 && parsed.draft_2) {
+            return {
+              draft1: sanitizeStrict(String(parsed.draft_1), fallback.draft1),
+              draft2: sanitizeStrict(String(parsed.draft_2), fallback.draft2),
+              draft3: parsed.draft_3 ? sanitizeStrict(String(parsed.draft_3), fallback.draft3) : fallback.draft3,
+              engine_used: "gemini",
+              model_used: geminiResult.modelName
+            }
+          }
         }
       } catch (err: any) {
-        console.warn(`[DynamicReviewEngine] Groq (${candidateModel}) attempt failed:`, err?.message)
+        console.warn("[DynamicReviewEngine] Gemini attempt failed:", err?.message)
       }
     }
+
+    // B. Try Groq / OpenAI compatible LLM with multi-model failover on 429 / error
+    if (groqKey) {
+      const groqCandidates = Array.from(
+        new Set([groqModel, "openai/gpt-oss-20b", "qwen/qwen3.8-27b"])
+      )
+      for (const candidateModel of groqCandidates) {
+        try {
+          const controller = new AbortController()
+          const timer = setTimeout(() => controller.abort(), 4500)
+
+          const res = await fetch(groqUrl, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${groqKey}`,
+              "User-Agent": "CustomerPilot/1.0"
+            },
+            body: JSON.stringify({
+              model: candidateModel,
+              messages: [
+                { role: "system", content: "You generate authentic Indian Google reviews in strict JSON format. Stay strictly anchored to the requested focal item across all 3 drafts. Output ONLY valid JSON with no <think> tags." },
+                { role: "user", content: promptText }
+              ],
+              temperature: 0.90,
+              response_format: { type: "json_object" }
+            }),
+            signal: controller.signal
+          })
+
+          clearTimeout(timer)
+          if (res.ok) {
+            const data = await res.json()
+            const content = data.choices?.[0]?.message?.content?.trim()
+            if (content) {
+              const parsed = extractCleanJsonFromLlmResponse(content)
+              if (parsed && parsed.draft_1 && parsed.draft_2) {
+                return {
+                  draft1: sanitizeStrict(String(parsed.draft_1), fallback.draft1),
+                  draft2: sanitizeStrict(String(parsed.draft_2), fallback.draft2),
+                  draft3: parsed.draft_3 ? sanitizeStrict(String(parsed.draft_3), fallback.draft3) : fallback.draft3,
+                  engine_used: "groq",
+                  model_used: candidateModel
+                }
+              }
+            }
+          } else {
+            const errText = await res.text().catch(() => "")
+            console.warn(`[DynamicReviewEngine] Groq (${candidateModel}) returned status ${res.status}: ${errText.slice(0, 150)}`)
+          }
+        } catch (err: any) {
+          console.warn(`[DynamicReviewEngine] Groq (${candidateModel}) attempt failed:`, err?.message)
+        }
+      }
+    }
+
+    return { ...fallback, engine_used: "tier3_fallback", model_used: "tier3_static" }
   }
 
-  return { ...fallback, engine_used: "tier3_fallback", model_used: "tier3_static" }
+  // Feature-Flag Gate: V1 default path when REVIEW_V2_MEMORY_ENABLED !== "true"
+  if (process.env.REVIEW_V2_MEMORY_ENABLED !== "true") {
+    return executeSingleGeneration(systemPrompt)
+  }
+
+  // V2 Memory-Gated Path (SQLite Fail-Open)
+  const realityBundle = merchantId ? await getMerchantRealityBundle(merchantId) : null
+  const memory = merchantId ? await getRecentReviewMemory(merchantId) : { snapshots: [], copiedQuotaRows: [] }
+
+  const geoKeywords = realityBundle?.parsed.geoKeywords || []
+  const quota = computeGenerationQuota(memory.copiedQuotaRows, {
+    geoKeywords,
+    geoInjectionRate: realityBundle?.profile.geoInjectionRate ?? 0.40,
+  })
+
+  const lengthGuide =
+    quota.targetLengthBucket === "SHORT"
+      ? "8-14 words (punchy)"
+      : quota.targetLengthBucket === "DETAILED"
+      ? "45-65 words (detailed)"
+      : "20-35 words (medium)"
+
+  const v2Lines: string[] = [
+    `\n[V2 MEMORY & ANTI-SPAM DIRECTIVES]`,
+    `- Target draft_1 length: ${lengthGuide}.`,
+    quota.injectGeoAnchor && quota.selectedGeoPhrase
+      ? `- Naturally include locality phrase "${quota.selectedGeoPhrase}" once in draft_1.`
+      : `- Do NOT force city/locality keywords in draft_1 unless natural.`,
+  ]
+  if (quota.overusedOpeners.length > 0) {
+    v2Lines.push(`- DO_NOT_START_WITH these overused openers: ${quota.overusedOpeners.join(", ")}.`)
+  }
+  if (realityBundle?.parsed.verifiedPerks.length) {
+    v2Lines.push(`- Verified store perks you may mention naturally: ${realityBundle.parsed.verifiedPerks.join(", ")}.`)
+  }
+  if (realityBundle?.parsed.forbiddenClaims.length) {
+    v2Lines.push(`- STRICTLY FORBIDDEN claims: ${realityBundle.parsed.forbiddenClaims.join(", ")}.`)
+  }
+
+  const maskCtx: MaskingContext = {
+    itemName: focalItem,
+    storeName: merchantName || "",
+    geoPhrases: geoKeywords,
+  }
+
+  let bestCandidate: ReviewDraftOptions | null = null
+  let avoidPhrases: string[] = []
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const avoidLine = avoidPhrases.length > 0 ? `\n- AVOID PHRASES (already used recently): ${avoidPhrases.join(", ")}.` : ""
+    const candidate = await executeSingleGeneration(`${systemPrompt}${v2Lines.join("\n")}${avoidLine}`)
+    bestCandidate = candidate
+
+    if (candidate.engine_used === "tier3_fallback") {
+      break
+    }
+
+    const gateRes = evaluateAntiSpamGate(candidate.draft1, maskCtx, memory.snapshots)
+    if (gateRes.passed) {
+      break
+    }
+    avoidPhrases = Array.from(new Set([...avoidPhrases, ...gateRes.collidedPhrases])).slice(0, 6)
+  }
+
+  const finalResult = bestCandidate || { ...fallback, engine_used: "tier3_fallback", model_used: "tier3_static" }
+
+  if (merchantId) {
+    const hasGeoAnchor = Boolean(
+      quota.selectedGeoPhrase &&
+        finalResult.draft1.toLowerCase().includes(quota.selectedGeoPhrase.toLowerCase())
+    )
+    const memoryLogId = await recordServedReview(merchantId, {
+      subType: profile.categoryKey || businessCategory,
+      draftText: finalResult.draft1,
+      hasGeoAnchor,
+      engineUsed: finalResult.engine_used,
+      modelUsed: finalResult.model_used || "unknown",
+      maskContext: maskCtx,
+    })
+    return { ...finalResult, memoryLogId }
+  }
+
+  return finalResult
 }
