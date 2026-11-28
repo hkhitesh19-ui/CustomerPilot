@@ -68,8 +68,8 @@ function safeParseArray(raw?: string | null): string[] {
 
 export function inferLengthBucket(text: string): LengthBucket {
   const words = text.trim().split(/\s+/).filter(Boolean).length
-  if (words <= 15) return "SHORT"
-  if (words <= 38) return "MEDIUM"
+  if (words <= 17) return "SHORT"
+  if (words <= 40) return "MEDIUM"
   return "DETAILED"
 }
 
@@ -217,21 +217,128 @@ export async function recordServedReview(
   }
 }
 
+export interface MarkReviewCopiedInput {
+  merchantId: string
+  memoryLogId?: string | null
+  copiedText: string
+  offeringId?: string | null
+  itemName?: string
+  storeName?: string
+  language?: string
+  subType?: string
+}
+
+export interface MarkReviewCopiedResult {
+  ok: boolean
+  skipped?: boolean
+  alreadyCopied?: boolean
+  logId?: string | null
+}
+
 /**
- * Marks a SERVED log as COPIED when the customer taps Copy & Post.
- * SQLite Fail-Open: returns false on DB error.
+ * Marks a SERVED log as COPIED (or creates a COPIED log if missing/expired),
+ * recomputing exact n-grams & quota fields from the ACTUAL copiedText.
+ * SQLite Fail-Open: never throws unhandled errors.
  */
-export async function markReviewCopied(logId: string): Promise<boolean> {
-  if (!logId) return false
+export async function markReviewCopied(input: MarkReviewCopiedInput): Promise<MarkReviewCopiedResult> {
+  if (process.env.REVIEW_V2_MEMORY_ENABLED !== "true") {
+    return { ok: true, skipped: true }
+  }
+  const { merchantId, memoryLogId, copiedText, offeringId, itemName, storeName, language, subType } = input
+  if (!merchantId || !copiedText?.trim()) {
+    return { ok: false }
+  }
+
   try {
-    await db.reviewMemoryLog.update({
-      where: { id: logId },
-      data: { status: "COPIED" },
+    const bundle = await getMerchantRealityBundle(merchantId)
+    const geoPhrases = bundle
+      ? Array.from(
+          new Set(
+            [...bundle.parsed.geoKeywords, bundle.profile.localityPrimary, bundle.profile.city]
+              .map((s) => s.trim())
+              .filter(Boolean)
+          )
+        )
+      : []
+
+    const maskedNormalized = normalizeAndMask(copiedText, {
+      itemName: itemName || undefined,
+      storeName: storeName || undefined,
+      geoPhrases,
     })
-    return true
+    const trigramsJson = JSON.stringify(Array.from(extractNgrams(maskedNormalized, 3)))
+    const fourgramsJson = JSON.stringify(Array.from(extractNgrams(maskedNormalized, 4)))
+    const openingBigram = extractOpeningBigram(maskedNormalized)
+    const lengthBucket = inferLengthBucket(copiedText)
+    const lowerText = copiedText.toLowerCase()
+    const hasGeoAnchor = geoPhrases.some((gp) => lowerText.includes(gp.toLowerCase()))
+
+    let savedLogId: string | null = null
+
+    if (memoryLogId) {
+      const existing = await db.reviewMemoryLog.findUnique({
+        where: { id: memoryLogId },
+        select: { id: true, merchantId: true, status: true },
+      })
+
+      if (existing && existing.merchantId === merchantId) {
+        if (existing.status === "COPIED") {
+          return { ok: true, alreadyCopied: true, logId: existing.id }
+        }
+        await db.reviewMemoryLog.update({
+          where: { id: existing.id },
+          data: {
+            draftText: copiedText.trim(),
+            maskedNormalized,
+            trigramsJson,
+            fourgramsJson,
+            openingBigram,
+            lengthBucket,
+            hasGeoAnchor,
+            status: "COPIED",
+            ...(offeringId ? { offeringId } : {}),
+            ...(language ? { language } : {}),
+          },
+        })
+        savedLogId = existing.id
+      }
+    }
+
+    if (!savedLogId) {
+      const created = await db.reviewMemoryLog.create({
+        data: {
+          merchantId,
+          offeringId: offeringId ?? null,
+          subType: subType || bundle?.profile.primaryCategoryId || "general",
+          draftText: copiedText.trim(),
+          maskedNormalized,
+          trigramsJson,
+          fourgramsJson,
+          openingBigram,
+          lengthBucket,
+          language: language || "hinglish",
+          hasGeoAnchor,
+          status: "COPIED",
+          engineUsed: "client_copy",
+          modelUsed: "client_copy",
+        },
+        select: { id: true },
+      })
+      savedLogId = created.id
+    }
+
+    if (offeringId) {
+      await db.merchantVerifiedOffering.updateMany({
+        where: { id: offeringId, merchantId },
+        data: { selectedCount: { increment: 1 } },
+      })
+    }
+
+    await pruneReviewMemory(merchantId)
+    return { ok: true, logId: savedLogId }
   } catch (err: any) {
     console.warn("[ReviewMemoryStore] markReviewCopied fail-open:", err?.message)
-    return false
+    return { ok: false }
   }
 }
 

@@ -8136,3 +8136,15 @@ ext.config.ts Content Security Policy to eliminate browser console CSP warnings.
   2. **Feature-Flagged Engine Wiring (`src/lib/dynamic-review-engine.ts` + `src/app/api/reviews/dynamic-draft/route.ts`)**: Gated V2 memory loading, quota planning, Gate A–D validation (max 2 retries with `AVOID PHRASES`, fail-open on exhaustion), and `SERVED` logging behind `REVIEW_V2_MEMORY_ENABLED === "true"`. Default (`false`) keeps exact V1 behavior with zero DB calls.
   3. **Verification**: `126/126` review/auto-reply/V2 Vitest tests passed (`25` memory-gate + `5` wiring/fail-open/10-niche + `96` existing), `next typegen` + `tsc --noEmit` showed 0 new errors, and `7/7` Adversarial Master Gates passed.
 - **Status**: ✅ Resolved and Verified locally on `feat/review-v2-memory` (NOT pushed or deployed).
+
+
+---
+## [28 Nov 2026] Issue: V2 Commit 3A — Mark-Copied Memory Accuracy, Reality Profile APIs & Test-3 Gap Closure
+- **Symptom**: `generateDynamicReviewDraft` returns 3 drafts with a single `memoryLogId`; simply flipping `status = "COPIED"` would store `draft1` even when the customer copied `draft2` or `draft3`, corrupting the Rolling 50-Review Memory. Additionally, no `POST /api/reviews/mark-copied` or authenticated `GET/PUT /api/merchant/reality-profile` APIs existed, and Test 3 lacked explicit `AVOID PHRASES:` and max-attempt cap assertions.
+- **Root Cause**: `markReviewCopied()` only accepted a `logId` string and updated `status` without recomputing masked n-grams or quota fields from the actual copied draft text.
+- **Resolution**:
+  1. **`markReviewCopied()` Accuracy (`src/lib/review-memory-store.ts`)**: Updated `markReviewCopied(input)` to accept `copiedText`, recompute `maskedNormalized`, `trigramsJson`, `fourgramsJson`, `openingBigram`, `lengthBucket` (`<=17w`/`18-40w`/`>=41w`), and `hasGeoAnchor`, enforce ownership + idempotency (no double-increment of `selectedCount`), create a `COPIED` row if `memoryLogId` is null/missing, prune to 50 `COPIED` / 24h `SERVED`, and stay strictly SQLite fail-open.
+  2. **`POST /api/reviews/mark-copied` (`src/app/api/reviews/mark-copied/route.ts`)**: Added `force-dynamic` Node.js endpoint with 4 KB payload cap, 10–1200 char validation, feature-flag gate (`REVIEW_V2_MEMORY_ENABLED === "true"`), and fast fail-open response.
+  3. **`GET` & `PUT /api/merchant/reality-profile` (`src/app/api/merchant/reality-profile/route.ts`)**: Added `getAuthenticatedMerchant()`-protected CRUD endpoint strictly scoped to `merchant.id` with array caps (5 geoKeywords, 15 perks, 30 forbiddenClaims, 15 offerings), rate/cap clamping (`0.0`–`0.60`, `3`–`50`), transactional upsert, and `memoryStats`.
+  4. **Tests & Gates**: Added `tests/unit/review-v2-apis.test.ts` (12 tests) and closed Test-3 gaps in `tests/unit/review-memory-wiring.test.ts` (6 tests). Verified `142/142` Vitest tests across 9 files, `0` new TS errors in `tsc --noEmit`, and `7/7` Adversarial Master Gates.
+- **Status**: ✅ Resolved and Verified locally on `feat/review-v2-memory` (awaiting user GO before Commit 3B UI).

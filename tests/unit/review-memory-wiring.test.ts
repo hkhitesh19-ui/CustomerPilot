@@ -23,11 +23,13 @@ describe("CustomerPilot V2 — DB Repository & Feature-Flagged Engine Wiring", (
 
   // 1. SQLite Fail-Open Tests on review-memory-store.ts
   it("1. review-memory-store fails open cleanly when SQLite throws SQLITE_BUSY or missing table", async () => {
-    vi.spyOn(db.merchantRealityProfile, "findUnique").mockRejectedValueOnce(new Error("SQLITE_BUSY: database is locked"))
+    process.env.REVIEW_V2_MEMORY_ENABLED = "true"
+    vi.spyOn(db.merchantRealityProfile, "findUnique").mockRejectedValue(new Error("SQLITE_BUSY: database is locked"))
     vi.spyOn(db.reviewMemoryLog, "findMany").mockRejectedValue(new Error("no such table: ReviewMemoryLog"))
-    vi.spyOn(db.reviewMemoryLog, "create").mockRejectedValueOnce(new Error("SQLITE_BUSY"))
-    vi.spyOn(db.reviewMemoryLog, "update").mockRejectedValueOnce(new Error("SQLITE_BUSY"))
-    vi.spyOn(db.reviewMemoryLog, "deleteMany").mockRejectedValueOnce(new Error("SQLITE_BUSY"))
+    vi.spyOn(db.reviewMemoryLog, "findUnique").mockRejectedValue(new Error("SQLITE_BUSY"))
+    vi.spyOn(db.reviewMemoryLog, "create").mockRejectedValue(new Error("SQLITE_BUSY"))
+    vi.spyOn(db.reviewMemoryLog, "update").mockRejectedValue(new Error("SQLITE_BUSY"))
+    vi.spyOn(db.reviewMemoryLog, "deleteMany").mockRejectedValue(new Error("SQLITE_BUSY"))
 
     expect(await getMerchantRealityBundle("m_1")).toBeNull()
     expect(await getRecentReviewMemory("m_1")).toEqual({ snapshots: [], copiedQuotaRows: [] })
@@ -39,7 +41,7 @@ describe("CustomerPilot V2 — DB Repository & Feature-Flagged Engine Wiring", (
         modelUsed: "gemini-3.1-flash-lite",
       })
     ).toBeNull()
-    expect(await markReviewCopied("log_1")).toBe(false)
+    expect(await markReviewCopied({ merchantId: "m_1", memoryLogId: "log_1", copiedText: "Great blue-cut glasses." })).toEqual({ ok: false })
     expect(await pruneReviewMemory("m_1")).toBe(0)
   })
 
@@ -172,9 +174,75 @@ describe("CustomerPilot V2 — DB Repository & Feature-Flagged Engine Wiring", (
     })
 
     expect(fetchSpy).toHaveBeenCalledTimes(2)
+    const secondCallBody = JSON.parse((fetchSpy.mock.calls[1]?.[1] as any)?.body || "{}")
+    const secondPrompt = secondCallBody.messages?.[1]?.content || ""
+    expect(secondPrompt).toContain("AVOID PHRASES")
+    expect(secondPrompt).toContain("explained every single step")
     expect(res.draft1).toContain("Alkapuri")
     expect(res.memoryLogId).toBe("served_log_99")
     expect(createSpy).toHaveBeenCalledTimes(1)
+  })
+
+  // 3b. Hard max-attempt cap (never infinite-loops when all attempts fail anti-spam gate)
+  it("3b. terminates cleanly at max 3 attempts (1 + 2 retries) and fails open if all LLM attempts collide", async () => {
+    process.env.REVIEW_V2_MEMORY_ENABLED = "true"
+    delete process.env.GEMINI_API_KEY
+    process.env.AI_API_KEY = "test_groq_key"
+
+    const dupPhrase = "explained every single step calmly before starting"
+    const maskedHist = normalizeAndMask(dupPhrase, { itemName: "root canal", storeName: "Smile Studio" })
+
+    vi.spyOn(db.merchantRealityProfile, "findUnique").mockResolvedValueOnce(null)
+    vi.spyOn(db.reviewMemoryLog, "findMany")
+      .mockResolvedValueOnce([
+        {
+          id: "old_cap_1",
+          status: "COPIED",
+          trigramsJson: JSON.stringify(Array.from(extractNgrams(maskedHist, 3))),
+          fourgramsJson: JSON.stringify(Array.from(extractNgrams(maskedHist, 4))),
+          openingBigram: extractOpeningBigram(maskedHist),
+          lengthBucket: "MEDIUM",
+          hasGeoAnchor: false,
+          draftText: dupPhrase,
+          createdAt: new Date(),
+        },
+      ] as any)
+      .mockResolvedValueOnce([] as any)
+    vi.spyOn(db.reviewMemoryLog, "create").mockResolvedValueOnce({ id: "cap_log_1" } as any)
+
+    const collidingPayload = {
+      ok: true,
+      json: async () => ({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                draft_1: "Doctor explained every single step calmly before starting my root canal.",
+                draft_2: "Mera root canal comfortable tha.",
+                draft_3: "Smooth root canal.",
+              }),
+            },
+          },
+        ],
+      }),
+    } as any
+
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(collidingPayload)
+      .mockResolvedValueOnce(collidingPayload)
+      .mockResolvedValueOnce(collidingPayload)
+
+    const res = await generateDynamicReviewDraft({
+      merchantId: "m_dental_cap",
+      businessCategory: "dental_clinic",
+      merchantName: "Smile Studio",
+      productName: "root canal",
+    })
+
+    expect(fetchSpy).toHaveBeenCalledTimes(3)
+    expect(res.draft1).toContain("root canal")
+    expect(res.memoryLogId).toBe("cap_log_1")
   })
 
   // 4. Feature-Flag ON + DB error -> fail-open still returns valid drafts
