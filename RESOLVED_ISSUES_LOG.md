@@ -4,6 +4,25 @@ This document serves as a historical record of all major bugs, configuration iss
 
 ---
 
+## [28 Nov 2026] Issue: Shreenath Rajwadi Silk Palace Digital Business Card Expired Trial Wall & Wrong State/Links
+- **Symptom**:
+  1. Opening `https://customerpilot.in/dashboard/digital-card` for `Shreenath Rajwadi Silk Palace` showed a dark/expired trial screen in the simulator and incomplete/incorrect data on the live card (`locationState: "Uttar Pradesh"`, `email: null`, `googleMapsUrl: null`, wrong Instagram handle).
+- **Root Cause**:
+  1. `DigitalBusinessCard.theme` lacked `"subscribed": true` (and `googlePlaceId` lacked `"subscribed"`), causing `DigitalCardView` (`isExpired`) to trigger the 3-Day Free Trial Expired wall after 3 days from `createdAt` (`2026-11-17`), even though the merchant is on active `gear6` plan.
+  2. Auto-provisioned fields defaulted `locationState` to `"Uttar Pradesh"`, left `email` and `googleMapsUrl` null, and used a generic Instagram slug instead of `@shreenath_rajwadi_2017`.
+- **Resolution**:
+  1. Created `scripts/seed_shreenath_digital_card.js` and updated `DigitalBusinessCard` (`shreenath-rajwadi-silk-palace`) on both local and VPS SQLite DBs with:
+     - `theme: {"style":"champagne_luxury","subscribed":true,"googleReviewLink":null}` and `googlePlaceId: "subscribed"`
+     - `locationShort: "Manjalpur, Vadodara"`, `locationState: "Gujarat - 390011"`
+     - `businessHours: "10:00 AM – 9:00 PM"`, `deliveryInfo: "Store Walk-in • Vadodara"`
+     - `whatsappNumber: "919898909032"`, `phoneNumber: "+91 98989 09032"`, `email: "kumawatvasu92@gmail.com"`
+     - `instagramUrl: "https://www.instagram.com/shreenath_rajwadi_2017/"`, `googleMapsUrl: "https://maps.app.goo.gl/nvuMveZ9R297f3E38"`
+     - Saree-specific `orderingLinks` (WhatsApp Inquire, VIP Group `/wg/shreenath-rajwadi-silk-palace`, Store Visit Map).
+  2. Verified live `https://customerpilot.in/c/shreenath-rajwadi-silk-palace` via Playwright (`pageErrors: 0`, zero truncation on status pills, zero dummy data).
+- **Status**: ✅ Resolved and Verified.
+
+---
+
 ## [26 Nov 2026] Issue: Google Reviews Cron Location ID Mismatch & Star-Only Empty Comment Filter Patch
 - **Symptom**: Reviews left by customers on Google Maps after 15 Nov (including Mayurvan Gosai, Rakesh Radadiya, Pradeep Parmar) were not syncing to Cake Connection's dashboard database, leaving them unrecorded.
 - **Root Cause**:
