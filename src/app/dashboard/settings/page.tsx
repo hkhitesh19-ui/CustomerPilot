@@ -36,6 +36,7 @@ import { GoogleBusinessIntegration } from "@/components/google-business-integrat
 import { GbpManagerAccessCard } from "@/components/gbp-manager-access-card"
 import { SmartKeywordControlEngine } from "@/components/smart-keyword-control-engine"
 import { GoogleReviewQRGenerator } from "@/components/google-review-qr-generator"
+import { MerchantRealityProfileCard } from "@/components/dashboard/MerchantRealityProfileCard"
 import { RewardSetupCard } from "@/components/reward-setup-card"
 import { LoyaltyCategoryCard } from "@/components/loyalty-category-card"
 import { MAIN_CATEGORY_GROUPS, getSubcategoriesForGroup, findMainGroupForCategory } from "@/lib/gbp-categories"
@@ -462,6 +463,11 @@ export default function SettingsPage() {
                 <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100">Allowed Product and Services words</h3>
               </div>
               <SmartKeywordControlEngine merchantId={merchant?.id || ""} />
+            </div>
+
+            {/* 2E: Review Engine V2 — 2-Minute Reality Diary & Verified Offerings */}
+            <div className="space-y-3 pt-4">
+              <MerchantRealityProfileCard />
             </div>
           </div>
         </section>

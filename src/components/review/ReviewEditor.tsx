@@ -2,6 +2,12 @@
 
 import { useRef, useState } from "react"
 import { Copy, Check, ExternalLink, Sparkles, Gift, ArrowLeft, Info, MapPin, Camera, ShoppingBag } from "lucide-react"
+import {
+  V2MicroContextBar,
+  V2PhotoNudgeAndShield,
+  fireMarkCopiedKeepalive,
+  type V2OfferingChip,
+} from "./V2MicroContextBar"
 
 export function ReviewEditor({ 
   merchant, 
@@ -15,13 +21,16 @@ export function ReviewEditor({
   isLoyaltyEnabled = true,
   heroChips = [],
   heroServices = [],
-  heroProducts = []
+  heroProducts = [],
+  v2MemoryEnabled = false,
+  v2Offerings = [],
+  ownerWhatsAppPhone = null
 }: { 
   merchant: any, 
   customer: any, 
   initialDraft?: string,
   existingReviewText?: string | null,
-  draftOptions?: { draft1: string; draft2: string; draft3?: string } | null,
+  draftOptions?: { draft1: string; draft2: string; draft3?: string; memoryLogId?: string | null } | null,
   bonusInfo?: {
     googleReviewBonus: number,
     photoBonus: number,
@@ -34,7 +43,10 @@ export function ReviewEditor({
   isLoyaltyEnabled?: boolean,
   heroChips?: string[],
   heroServices?: string[],
-  heroProducts?: string[]
+  heroProducts?: string[],
+  v2MemoryEnabled?: boolean,
+  v2Offerings?: V2OfferingChip[],
+  ownerWhatsAppPhone?: string | null
 }) {
     const reviewBonus = bonusInfo?.googleReviewBonus ?? 2
   const photoBonus = bonusInfo?.photoBonus ?? 2
@@ -148,7 +160,39 @@ export function ReviewEditor({
   const [submitted, setSubmitted] = useState(false)
   const [isEditingExisting, setIsEditingExisting] = useState(!!existingReviewText)
   const [activeProduct, setActiveProduct] = useState(productName || "")
+  const [memoryLogId, setMemoryLogId] = useState<string | null>(initialDraftOptions?.memoryLogId ?? null)
+  const [selectedV2OfferingId, setSelectedV2OfferingId] = useState<string | null>(null)
+  const [selectedV2Vibe, setSelectedV2Vibe] = useState<string | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
+  const lastTrackedLogIdRef = useRef<string | null>(null)
+
+  const fetchV2Drafts = async (product?: string, offeringId?: string | null, vibe?: string | null) => {
+    if (isRegenerating) return
+    setIsRegenerating(true)
+    try {
+      const pParam = product ? `&product=${encodeURIComponent(product)}` : ""
+      const cParam = customer?.id ? `&c=${encodeURIComponent(customer.id)}` : ""
+      const oParam = offeringId ? `&offeringId=${encodeURIComponent(offeringId)}` : ""
+      const vParam = vibe ? `&vibeChip=${encodeURIComponent(vibe)}` : ""
+      const res = await fetch(`/api/reviews/dynamic-draft?m=${encodeURIComponent(merchant.id)}${cParam}${pParam}${oParam}${vParam}`)
+      if (res.ok) {
+        const data = await res.json()
+        const resolvedLogId = data.memoryLogId ?? data.drafts?.memoryLogId ?? null
+        setMemoryLogId(resolvedLogId)
+        if (data.drafts) {
+          setDraftOptions(data.drafts)
+          if (selectedOption === "draft1") setDraft(data.drafts.draft1)
+          else if (selectedOption === "draft2") setDraft(data.drafts.draft2)
+          else if (selectedOption === "draft3" && data.drafts.draft3) setDraft(data.drafts.draft3)
+          else setDraft(data.drafts.draft1)
+        }
+      }
+    } catch (err) {
+      console.warn("[ReviewEditor] Failed to fetch V2 dynamic draft:", err)
+    } finally {
+      setIsRegenerating(false)
+    }
+  }
 
   const handleSelectChip = async (chip: string) => {
     const next = activeProduct.toLowerCase() === chip.toLowerCase() ? "" : chip
@@ -161,9 +205,13 @@ export function ReviewEditor({
     try {
       const pParam = next ? `&product=${encodeURIComponent(next)}` : ""
       const cParam = customer?.id ? `&c=${encodeURIComponent(customer.id)}` : ""
-      const res = await fetch(`/api/reviews/dynamic-draft?m=${encodeURIComponent(merchant.id)}${cParam}${pParam}`)
+      const oParam = selectedV2OfferingId ? `&offeringId=${encodeURIComponent(selectedV2OfferingId)}` : ""
+      const vParam = selectedV2Vibe ? `&vibeChip=${encodeURIComponent(selectedV2Vibe)}` : ""
+      const res = await fetch(`/api/reviews/dynamic-draft?m=${encodeURIComponent(merchant.id)}${cParam}${pParam}${oParam}${vParam}`)
       if (res.ok) {
         const data = await res.json()
+        const resolvedLogId = data.memoryLogId ?? data.drafts?.memoryLogId ?? null
+        if (resolvedLogId) setMemoryLogId(resolvedLogId)
         if (data.drafts) {
           setDraftOptions(data.drafts)
           if (selectedOption === "draft1") setDraft(data.drafts.draft1)
@@ -181,27 +229,8 @@ export function ReviewEditor({
 
   const handleRegenerate = async (e: React.MouseEvent) => {
     e.preventDefault()
-    if (isRegenerating) return
-    setIsRegenerating(true)
-    try {
-      const pParam = productName ? `&product=${encodeURIComponent(productName)}` : ""
-      const cParam = customer?.id ? `&c=${encodeURIComponent(customer.id)}` : ""
-      const res = await fetch(`/api/reviews/dynamic-draft?m=${encodeURIComponent(merchant.id)}${cParam}${pParam}`)
-      if (res.ok) {
-        const data = await res.json()
-        if (data.drafts) {
-          setDraftOptions(data.drafts)
-          if (selectedOption === "draft1") setDraft(data.drafts.draft1)
-          else if (selectedOption === "draft2") setDraft(data.drafts.draft2)
-          else if (selectedOption === "draft3" && data.drafts.draft3) setDraft(data.drafts.draft3)
-          else setDraft(data.drafts.draft1)
-        }
-      }
-    } catch (err) {
-      console.warn("[ReviewEditor] Failed to fetch dynamic draft:", err)
-    } finally {
-      setIsRegenerating(false)
-    }
+    const effectiveProduct = activeProduct || productName || ""
+    await fetchV2Drafts(effectiveProduct, selectedV2OfferingId, selectedV2Vibe)
   }
 
   const fallbackSearchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${merchant.name || "Store"} ${merchant.address || ""}`.trim())}`
@@ -285,6 +314,21 @@ export function ReviewEditor({
         }),
         keepalive: true
       }).catch(() => {})
+
+      if (v2MemoryEnabled) {
+        const selectedDraftIndex: 1 | 2 | 3 =
+          selectedOption === "draft2" ? 2 : selectedOption === "draft3" ? 3 : 1
+        fireMarkCopiedKeepalive(
+          {
+            merchantId: merchant.id,
+            memoryLogId,
+            offeringId: selectedV2OfferingId,
+            selectedDraftIndex,
+            copiedText: draft,
+          },
+          lastTrackedLogIdRef
+        )
+      }
     }
 
     // 3. Reliable Redirection: Mobile deep-links directly, Desktop checks popup blocker
@@ -493,6 +537,29 @@ export function ReviewEditor({
             </div>
           )}
 
+          {/* V2 2-Tap Micro-Context Bar (Feature-Flagged: REVIEW_V2_MEMORY_ENABLED) */}
+          {v2MemoryEnabled && !isEditingExisting && (
+            <V2MicroContextBar
+              offerings={v2Offerings}
+              selectedOfferingId={selectedV2OfferingId}
+              selectedVibe={selectedV2Vibe}
+              disabled={isRegenerating}
+              onSelectOffering={(offering) => {
+                const nextId = offering ? offering.id : null
+                const nextProduct = offering ? offering.displayName : (productName || "")
+                setSelectedV2OfferingId(nextId)
+                setActiveProduct(nextProduct)
+                fetchV2Drafts(nextProduct, nextId, selectedV2Vibe)
+              }}
+              onSelectVibe={(vibe) => {
+                setSelectedV2Vibe(vibe)
+                const activeOff = v2Offerings.find((o) => o.id === selectedV2OfferingId)
+                const effectiveProduct = activeOff ? activeOff.displayName : (activeProduct || productName || "")
+                fetchV2Drafts(effectiveProduct, selectedV2OfferingId, vibe)
+              }}
+            />
+          )}
+
           {/* Multi AI Draft Options Pills (Google-style Filter Chips - 3 Angles) */}
           {draftOptions && !isEditingExisting && (
             <div className="space-y-1">
@@ -659,6 +726,14 @@ export function ReviewEditor({
               </>
             )}
           </button>
+
+          {/* V2 Photo Nudge + Policy-Safe Owner WhatsApp Shield */}
+          {v2MemoryEnabled && (
+            <V2PhotoNudgeAndShield
+              ownerWhatsAppPhone={ownerWhatsAppPhone}
+              merchantName={merchant?.name}
+            />
+          )}
 
           {/* Direct Tap Fallback Link (In case automated redirection was delayed) */}
           <div className="text-center pt-1">

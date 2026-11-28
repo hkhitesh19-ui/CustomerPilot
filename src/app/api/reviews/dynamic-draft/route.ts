@@ -10,6 +10,8 @@ export async function GET(req: NextRequest) {
     const merchantId = searchParams.get("m") || searchParams.get("merchantId")
     const customerId = searchParams.get("c") || undefined
     const productParam = searchParams.get("product") || searchParams.get("item") || undefined
+    const offeringId = searchParams.get("offeringId") || undefined
+    const vibeChip = searchParams.get("vibeChip") || searchParams.get("vibe") || undefined
 
     if (!merchantId) {
       return NextResponse.json({ error: "merchantId is required" }, { status: 400 })
@@ -49,12 +51,15 @@ export async function GET(req: NextRequest) {
 
     const businessCategory = merchant.businessType?.trim() || merchant.category?.trim() || "Retail Store"
     const menuItemNames = menuItems.map((m: { name: string }) => m.name)
+    const effectiveProductName = vibeChip
+      ? `${productName || "Service"} (${vibeChip})`
+      : productName
 
     const drafts = await generateDynamicReviewDraft({
       merchantId: merchant.id,
       businessCategory,
       businessType: merchant.businessType || undefined,
-      productName,
+      productName: effectiveProductName,
       merchantName: merchant.name,
       menuItems: menuItemNames,
       seed: Math.random().toString(36),
@@ -65,7 +70,9 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      drafts
+      drafts,
+      memoryLogId: (drafts as any)?.memoryLogId ?? null,
+      offeringId: offeringId || null,
     })
   } catch (err: any) {
     console.error("[dynamic-draft API error]", err)

@@ -8148,3 +8148,14 @@ ext.config.ts Content Security Policy to eliminate browser console CSP warnings.
   3. **`GET` & `PUT /api/merchant/reality-profile` (`src/app/api/merchant/reality-profile/route.ts`)**: Added `getAuthenticatedMerchant()`-protected CRUD endpoint strictly scoped to `merchant.id` with array caps (5 geoKeywords, 15 perks, 30 forbiddenClaims, 15 offerings), rate/cap clamping (`0.0`–`0.60`, `3`–`50`), transactional upsert, and `memoryStats`.
   4. **Tests & Gates**: Added `tests/unit/review-v2-apis.test.ts` (12 tests) and closed Test-3 gaps in `tests/unit/review-memory-wiring.test.ts` (6 tests). Verified `142/142` Vitest tests across 9 files, `0` new TS errors in `tsc --noEmit`, and `7/7` Adversarial Master Gates.
 - **Status**: ✅ Resolved and Verified locally on `feat/review-v2-memory` (awaiting user GO before Commit 3B UI).
+
+---
+## [28 Nov 2026] Issue: Review Engine V2 Commit 3B (Additive 2-Tap QR UX + Photo Nudge + WhatsApp Shield + Reality Profile UI)
+- **Symptom**: Review Engine V2 backend (Commits 1, 2, 3A) existed behind `REVIEW_V2_MEMORY_ENABLED`, but customers on `/review` had no 2-tap offering/vibe chips, no non-blocking `mark-copied` telemetry, no photo nudge/owner WhatsApp shield, and merchants had no Dashboard UI in `/dashboard/settings` to configure their 2-Minute Reality Diary or Verified Offerings.
+- **Root Cause**: Commit 3A intentionally isolated backend APIs and memory fixes before touching any `.tsx` UI files to protect live merchant demos.
+- **Resolution**:
+  1. Created `src/components/review/V2MicroContextBar.tsx` exporting `V2MicroContextBar` (up to 15 offering chips + 4 vibe chips), `V2PhotoNudgeAndShield` (zero-bribe photo tip + policy-safe `wa.me` owner feedback shield), `buildOwnerWhatsAppShieldUrl`, and `fireMarkCopiedKeepalive` (`keepalive: true` non-blocking telemetry with duplicate-click `memoryLogId` guard).
+  2. Created `src/components/dashboard/MerchantRealityProfileCard.tsx` wired to `GET/PUT /api/merchant/reality-profile` with Rolling-50 Memory status strip, 10-category selector, Geo Injection slider (0–60%, default 40%), authentic perks, forbidden claims, and Verified Offerings CRUD.
+  3. Wired `src/app/review/page.tsx` (server-side `REVIEW_V2_MEMORY_ENABLED` + fail-open `merchantVerifiedOffering` fetch + `merchantId` passed to `generateDynamicReviewDraft`), `src/app/api/reviews/dynamic-draft/route.ts` (`offeringId`, `vibeChip`, `memoryLogId` response), `src/components/review/ReviewEditor.tsx` (feature-flagged V2 UI + non-blocking `mark-copied`), and `src/app/dashboard/settings/page.tsx` (`activeTab === "reviews"` mount).
+  4. Added `tests/unit/review-v2-ui-contract.test.ts` (6 tests) and verified 148/148 Vitest tests + `tsc --noEmit` (23 pre-existing baseline errors, 0 in V2 files).
+- **Status**: ✅ Resolved and Verified (Local Commit on `feat/review-v2-memory`, pending manual user test & approval).
