@@ -24,6 +24,7 @@ export function ReviewEditor({
   heroProducts = [],
   v2MemoryEnabled = false,
   v2Offerings = [],
+  initialMemoryLogId = null,
   ownerWhatsAppPhone = null
 }: { 
   merchant: any, 
@@ -46,6 +47,7 @@ export function ReviewEditor({
   heroProducts?: string[],
   v2MemoryEnabled?: boolean,
   v2Offerings?: V2OfferingChip[],
+  initialMemoryLogId?: string | null,
   ownerWhatsAppPhone?: string | null
 }) {
     const reviewBonus = bonusInfo?.googleReviewBonus ?? 2
@@ -160,7 +162,7 @@ export function ReviewEditor({
   const [submitted, setSubmitted] = useState(false)
   const [isEditingExisting, setIsEditingExisting] = useState(!!existingReviewText)
   const [activeProduct, setActiveProduct] = useState(productName || "")
-  const [memoryLogId, setMemoryLogId] = useState<string | null>(initialDraftOptions?.memoryLogId ?? null)
+  const [memoryLogId, setMemoryLogId] = useState<string | null>(initialMemoryLogId ?? initialDraftOptions?.memoryLogId ?? null)
   const [selectedV2OfferingId, setSelectedV2OfferingId] = useState<string | null>(null)
   const [selectedV2Vibe, setSelectedV2Vibe] = useState<string | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)

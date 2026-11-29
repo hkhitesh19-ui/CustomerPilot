@@ -51,15 +51,14 @@ export async function GET(req: NextRequest) {
 
     const businessCategory = merchant.businessType?.trim() || merchant.category?.trim() || "Retail Store"
     const menuItemNames = menuItems.map((m: { name: string }) => m.name)
-    const effectiveProductName = vibeChip
-      ? `${productName || "Service"} (${vibeChip})`
-      : productName
+    const customerVibe = vibeChip ? vibeChip.replace(/[\r\n]+/g, " ").trim().slice(0, 60) : undefined
 
     const drafts = await generateDynamicReviewDraft({
       merchantId: merchant.id,
       businessCategory,
       businessType: merchant.businessType || undefined,
-      productName: effectiveProductName,
+      productName,
+      customerVibe,
       merchantName: merchant.name,
       menuItems: menuItemNames,
       seed: Math.random().toString(36),

@@ -1787,8 +1787,10 @@ export async function generateDynamicReviewDraft(params: {
   merchantAddress?: string
   pastPublicReviews?: string[]
   merchantId?: string
+  customerVibe?: string
 }): Promise<ReviewDraftOptions> {
-  const { businessCategory, businessType, productName, merchantName, menuItems, seed, merchantKeywordProfile, merchantCity, merchantAddress, pastPublicReviews, merchantId } = params
+  const { businessCategory, businessType, productName, merchantName, menuItems, seed, merchantKeywordProfile, merchantCity, merchantAddress, pastPublicReviews, merchantId, customerVibe } = params
+  const cleanCustomerVibe = customerVibe ? customerVibe.replace(/[\r\n]+/g, " ").trim().slice(0, 60) : ""
 
   // 1. Resolve merchant's active KeywordProfile (SEO, AEO, GEO, and Blacklist)
   const profile: KeywordProfile = resolveMerchantKeywordProfile({
@@ -2106,7 +2108,7 @@ ${allowedSample}
 ${aeoSample}
 
 4. Occasion / Context Angle:
-${randomAngle} (Focus product: ${focalItem})
+${randomAngle} (Focus product: ${focalItem})${cleanCustomerVibe ? `\n- Optional customer visit highlight to weave in naturally if relevant: ${cleanCustomerVibe}` : ""}
 
 5. STRICTLY BANNED ENTITIES (DO NOT EVER MENTION ANY OF THESE):
 ${bannedSample}

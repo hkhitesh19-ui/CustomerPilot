@@ -46,11 +46,14 @@ export function fireMarkCopiedKeepalive(
   if (typeof fetch === "undefined") return false
   if (!payload.merchantId || !payload.copiedText?.trim()) return false
 
-  if (payload.memoryLogId && lastTrackedLogIdRef) {
-    if (lastTrackedLogIdRef.current === payload.memoryLogId) {
+  if (lastTrackedLogIdRef) {
+    const dedupKey = payload.memoryLogId
+      ? payload.memoryLogId
+      : `__text__:${payload.merchantId}:${payload.copiedText.trim().slice(0, 120)}`
+    if (lastTrackedLogIdRef.current === dedupKey) {
       return false
     }
-    lastTrackedLogIdRef.current = payload.memoryLogId
+    lastTrackedLogIdRef.current = dedupKey
   }
 
   fetch("/api/reviews/mark-copied", {

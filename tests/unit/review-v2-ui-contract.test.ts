@@ -71,23 +71,44 @@ describe("Review V2 UI Contract & Helpers", () => {
     })
   })
 
-  it("fireMarkCopiedKeepalive deduplicates repeated clicks for the same memoryLogId", () => {
+  it("fireMarkCopiedKeepalive deduplicates repeated clicks both with memoryLogId and when memoryLogId is null", () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true })
     globalThis.fetch = fetchMock as any
 
-    const ref = { current: "log_123" as string | null }
-    const sent = fireMarkCopiedKeepalive(
+    const refWithId = { current: "log_123" as string | null }
+    const sentWithId = fireMarkCopiedKeepalive(
       {
         merchantId: "m_1",
         memoryLogId: "log_123",
         selectedDraftIndex: 1,
         copiedText: "Great service!",
       },
-      ref
+      refWithId
     )
+    expect(sentWithId).toBe(false)
 
-    expect(sent).toBe(false)
-    expect(fetchMock).not.toHaveBeenCalled()
+    const refNullId = { current: null as string | null }
+    const firstNull = fireMarkCopiedKeepalive(
+      {
+        merchantId: "m_1",
+        memoryLogId: null,
+        selectedDraftIndex: 1,
+        copiedText: "Fresh chocolate truffle cake!",
+      },
+      refNullId
+    )
+    const secondNull = fireMarkCopiedKeepalive(
+      {
+        merchantId: "m_1",
+        memoryLogId: null,
+        selectedDraftIndex: 1,
+        copiedText: "Fresh chocolate truffle cake!",
+      },
+      refNullId
+    )
+    expect(firstNull).toBe(true)
+    expect(secondNull).toBe(false)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   it("fireMarkCopiedKeepalive returns false safely when merchantId or copiedText is missing", () => {
@@ -137,17 +158,17 @@ describe("Review V2 UI Contract & Helpers", () => {
     ])
   })
 
-  it("GET /api/reviews/dynamic-draft forwards vibeChip, offeringId, and returns memoryLogId", async () => {
+  it("GET /api/reviews/dynamic-draft keeps productName strictly pure (never appends vibeChip) and passes customerVibe separately", async () => {
     mockMerchantFindUnique.mockResolvedValue({
       id: "m_1",
-      name: "Sunrise Bakery",
+      name: "Cake Connection",
       businessType: "Bakery",
       category: "Bakery",
-      city: "Surat",
-      address: "Adajan, Surat",
+      city: "Vadodara",
+      address: "Alkapuri, Vadodara",
       keywordProfile: null,
     })
-    mockMenuFindMany.mockResolvedValue([{ name: "Croissant" }])
+    mockMenuFindMany.mockResolvedValue([{ name: "Dutch Chocolate Truffle Cake" }])
     mockGenerateDynamicReviewDraft.mockResolvedValue({
       draft1: "Draft one",
       draft2: "Draft two",
@@ -156,7 +177,7 @@ describe("Review V2 UI Contract & Helpers", () => {
     })
 
     const req = new NextRequest(
-      "http://localhost:3000/api/reviews/dynamic-draft?m=m_1&product=Croissant&offeringId=off_1&vibeChip=Fresh%20%2F%20Quality"
+      "http://localhost:3000/api/reviews/dynamic-draft?m=m_1&product=Dutch%20Chocolate%20Truffle%20Cake&offeringId=off_1&vibeChip=Polite%20Staff"
     )
     const res = await dynamicDraftGET(req)
     expect(res.status).toBe(200)
@@ -168,8 +189,90 @@ describe("Review V2 UI Contract & Helpers", () => {
     expect(mockGenerateDynamicReviewDraft).toHaveBeenCalledWith(
       expect.objectContaining({
         merchantId: "m_1",
-        productName: "Croissant (Fresh / Quality)",
+        productName: "Dutch Chocolate Truffle Cake",
+        customerVibe: "Polite Staff",
       })
     )
+  })
+
+  it("dynamic-review-engine keeps Requested Focal Item pure while injecting customerVibe hint into LLM prompt", async () => {
+    const prevGemini = process.env.GEMINI_API_KEY
+    const prevAiKey = process.env.AI_API_KEY
+    process.env.GEMINI_API_KEY = ""
+    process.env.AI_API_KEY = "test-groq-key"
+
+    let capturedPrompt = ""
+    globalThis.fetch = vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
+      const payload = JSON.parse(String(init?.body || "{}"))
+      capturedPrompt = payload?.messages?.[1]?.content || payload?.messages?.[0]?.content || ""
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  draft_1: "Picked up Dutch Chocolate Truffle Cake from Cake Connection and loved the polite staff.",
+                  draft_2: "Cake Connection ka truffle cake fresh tha aur staff bhi bahut polite tha.",
+                  draft_3: "Loved the truffle cake and polite staff at Cake Connection.",
+                }),
+              },
+            },
+          ],
+        }),
+      }
+    }) as any
+
+    try {
+      const actualEngine = await vi.importActual<typeof import("@/lib/dynamic-review-engine")>(
+        "@/lib/dynamic-review-engine"
+      )
+      await actualEngine.generateDynamicReviewDraft({
+        businessCategory: "Bakery",
+        productName: "Dutch Chocolate Truffle Cake",
+        customerVibe: "Polite Staff",
+        merchantName: "Cake Connection",
+        merchantCity: "Vadodara",
+      })
+
+      expect(capturedPrompt).toContain('Requested Focal Item: "Dutch Chocolate Truffle Cake"')
+      expect(capturedPrompt).toContain("Optional customer visit highlight to weave in naturally if relevant: Polite Staff")
+      expect(capturedPrompt).not.toContain("Dutch Chocolate Truffle Cake (Polite Staff)")
+      expect(capturedPrompt).not.toContain("Dutch Chocolate Truffle Cake - Polite Staff")
+    } finally {
+      process.env.GEMINI_API_KEY = prevGemini
+      process.env.AI_API_KEY = prevAiKey
+    }
+  })
+
+  it("GET /api/reviews/dynamic-draft sanitizes newlines and caps customerVibe to 60 chars", async () => {
+    mockMerchantFindUnique.mockResolvedValue({
+      id: "m_1",
+      name: "Cake Connection",
+      businessType: "Bakery",
+      category: "Bakery",
+      city: "Vadodara",
+      address: "Alkapuri, Vadodara",
+      keywordProfile: null,
+    })
+    mockMenuFindMany.mockResolvedValue([{ name: "Dutch Chocolate Truffle Cake" }])
+    mockGenerateDynamicReviewDraft.mockResolvedValue({
+      draft1: "Draft one",
+      draft2: "Draft two",
+      draft3: "Draft three",
+      memoryLogId: null,
+    })
+
+    const longVibe = "Polite\nStaff " + "x".repeat(80)
+    const req = new NextRequest(
+      `http://localhost:3000/api/reviews/dynamic-draft?m=m_1&product=Dutch%20Chocolate%20Truffle%20Cake&vibeChip=${encodeURIComponent(longVibe)}`
+    )
+    const res = await dynamicDraftGET(req)
+    expect(res.status).toBe(200)
+    const callArg = mockGenerateDynamicReviewDraft.mock.calls[0][0]
+    expect(callArg.productName).toBe("Dutch Chocolate Truffle Cake")
+    expect(callArg.customerVibe).not.toContain("\n")
+    expect(callArg.customerVibe.length).toBeLessThanOrEqual(60)
   })
 })

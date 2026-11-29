@@ -237,6 +237,7 @@ export default async function ReviewPage({
       heroProducts={heroProducts}
       v2MemoryEnabled={v2MemoryEnabled}
       v2Offerings={v2Offerings}
+      initialMemoryLogId={(draftOptions as any)?.memoryLogId ?? null}
       ownerWhatsAppPhone={(merchant as any).whatsappPhone || null}
     />
   )
