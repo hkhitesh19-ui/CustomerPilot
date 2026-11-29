@@ -1064,6 +1064,75 @@ export function FreeAiReviewGeneratorClient() {
           </div>
         </section>
 
+        {/* ============ COMPARISON & INDIAN E-E-A-T PROOF ============ */}
+        <section className="py-12 max-w-5xl mx-auto px-4 sm:px-6 space-y-10">
+          <div className="text-center max-w-2xl mx-auto space-y-2">
+            <h3 className="text-2xl sm:text-3xl font-black text-slate-900">
+              CustomerPilot Free Review Generator vs Alternatives
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-600">
+              Built for Indian retail shops, bakeries, cafes, salons, and clinics in Vadodara, Mumbai, Delhi, Pune &amp; Ahmedabad.
+            </p>
+          </div>
+
+          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+            <table className="w-full text-xs sm:text-sm border-collapse">
+              <thead>
+                <tr className="bg-slate-900 text-white">
+                  <th className="p-3 text-left">Feature</th>
+                  <th className="p-3 text-center text-amber-300">CustomerPilot (Free)</th>
+                  <th className="p-3 text-center">SmartReviewer AI</th>
+                  <th className="p-3 text-center">Manual Writing</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-b border-slate-100">
+                  <td className="p-3 font-semibold text-slate-800">Price &amp; Daily Limit</td>
+                  <td className="p-3 text-center font-bold text-emerald-700">100% Free · Unlimited</td>
+                  <td className="p-3 text-center text-slate-600">Paid plans after trial</td>
+                  <td className="p-3 text-center text-slate-600">Free (slow)</td>
+                </tr>
+                <tr className="border-b border-slate-100">
+                  <td className="p-3 font-semibold text-slate-800">3 Instant Keyword Variations</td>
+                  <td className="p-3 text-center font-bold text-emerald-700">✅ Included</td>
+                  <td className="p-3 text-center text-slate-600">⚠️ Limited templates</td>
+                  <td className="p-3 text-center text-slate-600">❌ Manual typing</td>
+                </tr>
+                <tr className="border-b border-slate-100">
+                  <td className="p-3 font-semibold text-slate-800">Counter QR + WhatsApp Loyalty</td>
+                  <td className="p-3 text-center font-bold text-emerald-700">✅ Built-in Ecosystem</td>
+                  <td className="p-3 text-center text-slate-600">❌ Review only</td>
+                  <td className="p-3 text-center text-slate-600">❌ None</td>
+                </tr>
+                <tr>
+                  <td className="p-3 font-semibold text-slate-800">1-Click AI Review AutoReply</td>
+                  <td className="p-3 text-center font-bold text-emerald-700">✅ Included in Suite</td>
+                  <td className="p-3 text-center text-slate-600">❌ Separate add-on</td>
+                  <td className="p-3 text-center text-slate-600">❌ Manual</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex flex-wrap justify-center gap-3 pt-2">
+            <Link href="/ai-google-review-qr-generator" className="text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 px-3.5 py-2 rounded-xl hover:bg-amber-100 transition">
+              Google Review QR Code Generator →
+            </Link>
+            <Link href="/ai-google-review-autoreply" className="text-xs font-bold bg-slate-100 text-slate-700 px-3.5 py-2 rounded-xl hover:bg-slate-200 transition">
+              AI Review AutoReply →
+            </Link>
+            <Link href="/whatsapp-digital-loyalty-card" className="text-xs font-bold bg-slate-100 text-slate-700 px-3.5 py-2 rounded-xl hover:bg-slate-200 transition">
+              WhatsApp Loyalty Program →
+            </Link>
+            <Link href="/rankpilot" className="text-xs font-bold bg-slate-100 text-slate-700 px-3.5 py-2 rounded-xl hover:bg-slate-200 transition">
+              RankPilot Google Maps Top 3 →
+            </Link>
+            <Link href="/pricing" className="text-xs font-bold bg-slate-100 text-slate-700 px-3.5 py-2 rounded-xl hover:bg-slate-200 transition">
+              View All Pricing Plans →
+            </Link>
+          </div>
+        </section>
+
         {/* ============ DUAL LANGUAGE FAQ ============ */}
         <section className="py-14 sm:py-20 max-w-5xl mx-auto px-4 sm:px-6">
           <DualLangFaq items={FREE_TOOL_FAQS} accentColor="amber" theme="light" />

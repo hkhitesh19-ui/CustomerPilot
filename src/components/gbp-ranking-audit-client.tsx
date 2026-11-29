@@ -948,7 +948,7 @@ export function GbpRankingAuditClient() {
                 <div className="w-10 h-10 rounded-xl bg-cyan-100 text-cyan-800 flex items-center justify-center font-black">
                   1
                 </div>
-                <h4 className="text-lg font-bold text-slate-900">Zero-Ban WhatsApp Review Rule</h4>
+                <h3 className="text-lg font-bold text-slate-900">Zero-Ban WhatsApp Review Rule</h3>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
                   We never review-gate or bribe for 5-stars. Direct Google links reward honest photo feedback, and a private &apos;HELP&apos; keyword escalates grievances directly to the owner.
                 </p>
@@ -958,7 +958,7 @@ export function GbpRankingAuditClient() {
                 <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-800 flex items-center justify-center font-black">
                   2
                 </div>
-                <h4 className="text-lg font-bold text-slate-900">₹500 Signboard Upgrade SOP</h4>
+                <h3 className="text-lg font-bold text-slate-900">₹500 Signboard Upgrade SOP</h3>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
                   Never change GBP names blindly. Clients install a permanent ₹500 acrylic sub-board and update their free Udyam certificate first, ensuring 100% legal &amp; physical verification.
                 </p>
@@ -968,7 +968,7 @@ export function GbpRankingAuditClient() {
                 <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-800 flex items-center justify-center font-black">
                   3
                 </div>
-                <h4 className="text-lg font-bold text-slate-900">Redressal Spam Purge Form</h4>
+                <h3 className="text-lg font-bold text-slate-900">Redressal Spam Purge Form</h3>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
                   We photograph competitor storefronts stuffing fake keywords and file official Google Business Redressal complaints. Google strips their spam in 5-7 days.
                 </p>
@@ -978,7 +978,7 @@ export function GbpRankingAuditClient() {
                 <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-800 flex items-center justify-center font-black">
                   4
                 </div>
-                <h4 className="text-lg font-bold text-slate-900">Outside-GBP GEO AI Mentions</h4>
+                <h3 className="text-lg font-bold text-slate-900">Outside-GBP GEO AI Mentions</h3>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
                   Monthly specialty articles published on Medium, Quora, and LinkedIn train ChatGPT and Gemini search engines to recommend your business in conversational queries.
                 </p>
@@ -988,7 +988,7 @@ export function GbpRankingAuditClient() {
                 <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-black">
                   5
                 </div>
-                <h4 className="text-lg font-bold text-slate-900">Voice Search (AEO) Attributes</h4>
+                <h3 className="text-lg font-bold text-slate-900">Voice Search (AEO) Attributes</h3>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
                   All hidden switches (Wheelchair, UPI, Restroom, Women-Owned) are turned ON, and the GBP &apos;Order Online&apos; button is directly linked to your CustomerPilot WhatsApp card.
                 </p>
@@ -997,7 +997,7 @@ export function GbpRankingAuditClient() {
               <div className="p-6 rounded-2xl bg-cyan-900 text-white space-y-3 flex flex-col justify-between">
                 <div>
                   <div className="text-xs font-black uppercase tracking-wider text-cyan-300">Operations Guarantee</div>
-                  <h4 className="text-lg font-bold mt-2">Zero Premature Bans &amp; Full Transparency</h4>
+                  <h3 className="text-lg font-bold mt-2">Zero Premature Bans &amp; Full Transparency</h3>
                   <p className="text-xs text-slate-300 mt-2 leading-relaxed">
                     Track your live ranking, trust score, and review velocity anytime inside your merchant dashboard at <code>/dashboard/gbp-status</code>.
                   </p>

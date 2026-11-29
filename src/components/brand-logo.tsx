@@ -36,6 +36,8 @@ export function BrandLogo({
       <img
         src="/cplogo_horizontal.png"
         alt="CustomerPilot - Turns Every Walkins into LifeTime Customers"
+        width={1159}
+        height={220}
         className={`${heightClass} w-auto max-w-full object-contain transition-transform duration-200 group-hover:scale-102`}
       />
     </div>
