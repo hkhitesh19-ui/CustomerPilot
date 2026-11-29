@@ -17,7 +17,7 @@ export function WhatsAppFloatingWidget({
   const [showTooltip, setShowTooltip] = useState(true)
 
   // Do not render platform support widget on customer-facing digital cards or stamp pages
-  if (pathname?.startsWith("/c/") || pathname?.startsWith("/s/") || pathname?.startsWith("/queue/")) {
+  if (pathname?.startsWith("/c/") || pathname?.startsWith("/s/") || pathname?.startsWith("/queue/") || pathname?.startsWith("/checkin")) {
     return null
   }
 
