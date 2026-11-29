@@ -3,9 +3,9 @@ import { FreeAiReviewGeneratorClient } from "@/components/free-ai-review-generat
 import { BreadcrumbJsonLd } from "@/components/seo/json-ld"
 
 export const metadata: Metadata = {
-  title: "Free AI Google Review Generator | Create 5-Star Reviews | CustomerPilot",
+  title: "Free AI Google Review Generator (5-Star)",
   description:
-    "Generate authentic, keyword-rich 5-star Google reviews in 3 seconds for free. Enter your business type and key highlight to get 3 ready-to-copy review variations for cafes, bakeries, salons & clinics.",
+    "Generate authentic 5-star Google reviews in 3 seconds for free. Enter your business type & highlight for 3 ready-to-copy drafts in India.",
   keywords: [
     "Free AI Google Review Generator",
     "AI review writer free",
@@ -22,7 +22,8 @@ export const metadata: Metadata = {
     title: "Free AI Google Review Generator — 3 Variations in 3 Seconds",
     description:
       "Generate 5-star Google reviews for free. Tailored for Indian retail shops, restaurants, salons, and bakeries.",
-    url: "https://customerpilot.in/free-ai-google-review-generator"
+    url: "https://customerpilot.in/free-ai-google-review-generator",
+    images: [{ url: "/og-image.png", width: 1200, height: 630 }]
   }
 }
 

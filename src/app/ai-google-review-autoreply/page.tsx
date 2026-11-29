@@ -3,8 +3,8 @@ import { AiGoogleReviewAutoReplyClient } from "@/components/ai-google-review-aut
 import { FAQPageJsonLd, BreadcrumbJsonLd } from "@/components/seo/json-ld"
 
 export const metadata: Metadata = {
-  title: "AI Auto Reply Google Reviews — 1-Click Review Response Tool India | CustomerPilot",
-  description: "Auto reply to 100% of your Google Maps reviews in 1 click. CustomerPilot's AI review reply tool generates context-aware, professional owner responses instantly — boosts Local SEO ranking by 42%.",
+  title: "AI Auto Reply Google Reviews Tool India",
+  description: "Auto reply to 100% of Google Maps reviews in 1 click. AI writes warm, context-aware owner responses to boost Local SEO ranking.",
   keywords: [
     "auto reply google reviews india",
     "ai google review reply tool",
@@ -23,7 +23,8 @@ export const metadata: Metadata = {
   openGraph: {
     title: "AI Auto Reply Google Reviews — 1-Click Review Response Tool India | CustomerPilot",
     description: "Auto reply to all Google Maps reviews in 1 click. AI generates professional, context-aware owner responses — boosts Local SEO and builds customer trust.",
-    url: "https://customerpilot.in/ai-google-review-autoreply"
+    url: "https://customerpilot.in/ai-google-review-autoreply",
+    images: [{ url: "/og-image.png", width: 1200, height: 630 }]
   }
 }
 

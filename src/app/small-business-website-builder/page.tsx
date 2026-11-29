@@ -3,9 +3,9 @@ import Link from "next/link"
 import { BreadcrumbJsonLd } from "@/components/seo/json-ld"
 
 export const metadata: Metadata = {
-  title: "Website for Small Business India — WhatsApp + E-Commerce Builder | CustomerPilot",
+  title: "Mini Website Builder for Small Business",
   description:
-    "Get a professional mini website for your small business in India with WhatsApp ordering and e-commerce in 24 hours. Ideal for bakeries, salons, restaurants, and retail shops. No coding required.",
+    "Get a mobile-ready mini website with WhatsApp ordering & local SEO for your Indian shop in 24 hours. Ideal for bakeries, salons & cafes.",
   keywords: [
     "mini website for small business india",
     "whatsapp store website builder",
@@ -26,7 +26,8 @@ export const metadata: Metadata = {
     description:
       "Get a professional mini website with WhatsApp ordering and e-commerce for your Indian small business in 24 hours. No coding required.",
     url: "https://customerpilot.in/small-business-website-builder",
-    type: "website"
+    type: "website",
+    images: [{ url: "/og-image.png", width: 1200, height: 630 }]
   }
 }
 

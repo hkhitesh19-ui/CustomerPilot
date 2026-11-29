@@ -3,9 +3,9 @@ import Link from "next/link"
 import { BreadcrumbJsonLd } from "@/components/seo/json-ld"
 
 export const metadata: Metadata = {
-  title: "Free QR Code Digital Menu Maker with WhatsApp Ordering India | CustomerPilot",
+  title: "Free QR Code Digital Menu Maker India",
   description:
-    "Create a free contactless QR code digital menu for your restaurant, cafe, or bakery in India. Customers scan the QR, view your menu, and order directly on WhatsApp in 1 tap. No app download needed.",
+    "Create a free contactless QR code digital menu with 1-tap WhatsApp ordering for Indian restaurants, cafes & bakeries. No app download needed.",
   keywords: [
     "qr code menu maker free india",
     "digital menu with whatsapp ordering",
@@ -26,7 +26,8 @@ export const metadata: Metadata = {
     description:
       "Create a contactless digital menu QR for your restaurant or cafe. Customers scan → view menu → order on WhatsApp in 1 tap. Free setup.",
     url: "https://customerpilot.in/digital-qr-menu",
-    type: "website"
+    type: "website",
+    images: [{ url: "/og-image.png", width: 1200, height: 630 }]
   }
 }
 

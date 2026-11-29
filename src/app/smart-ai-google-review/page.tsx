@@ -3,9 +3,9 @@ import { AiGoogleReviewQrClient } from "@/components/ai-google-review-qr-client"
 import { BreadcrumbJsonLd } from "@/components/seo/json-ld"
 
 export const metadata: Metadata = {
-  title: "Smart AI Google Review QR Code & Automation Software India | CustomerPilot",
+  title: "Smart AI Google Review QR Automation",
   description:
-    "CustomerPilot's AI Google Review QR Code and automation software auto-generates 5-star Google reviews via WhatsApp for Indian shops. Zero customer typing — AI writes the review, customer submits in 1 tap.",
+    "Automate 5-star Google reviews via WhatsApp & QR codes for Indian shops. Zero customer typing — AI writes keyword-rich reviews in 1 tap.",
   keywords: [
     "AI Google review QR code software",
     "google review qr code generator",
@@ -25,7 +25,8 @@ export const metadata: Metadata = {
     title: "Smart AI Google Review QR Code & Automation Software India | CustomerPilot",
     description:
       "AI-powered Google Review QR Code software — customers scan, AI writes the review, 1-tap submit. Automate 100+ Google reviews monthly for Indian retail shops.",
-    url: "https://customerpilot.in/smart-ai-google-review"
+    url: "https://customerpilot.in/smart-ai-google-review",
+    images: [{ url: "/og-image.png", width: 1200, height: 630 }]
   }
 }
 

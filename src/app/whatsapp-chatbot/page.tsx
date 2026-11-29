@@ -3,9 +3,9 @@ import Link from "next/link"
 import { BreadcrumbJsonLd } from "@/components/seo/json-ld"
 
 export const metadata: Metadata = {
-  title: "WhatsApp AI ChatBot for Small Business India — 24/7 Auto Reply | CustomerPilot",
+  title: "WhatsApp AI ChatBot for Small Business",
   description:
-    "Deploy a 24/7 WhatsApp AI ChatBot for your shop in minutes. Auto-reply customer inquiries, take orders, send menus, and confirm bookings on WhatsApp — no coding needed. Trusted by 500+ Indian retailers.",
+    "24/7 WhatsApp AI ChatBot for Indian shops. Auto-reply inquiries, take orders, send menus & confirm bookings via official API — no coding.",
   keywords: [
     "whatsapp chatbot for small business india",
     "whatsapp auto reply bot for shop",
@@ -26,7 +26,8 @@ export const metadata: Metadata = {
     description:
       "24/7 WhatsApp AI ChatBot — auto-reply orders, inquiries & menus for Indian retail shops, cafes, and bakeries. No coding. No app. Start free.",
     url: "https://customerpilot.in/whatsapp-chatbot",
-    type: "website"
+    type: "website",
+    images: [{ url: "/og-image.png", width: 1200, height: 630 }]
   }
 }
 

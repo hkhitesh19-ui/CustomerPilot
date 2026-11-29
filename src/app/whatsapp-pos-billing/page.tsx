@@ -3,9 +3,9 @@ import Link from "next/link"
 import { BreadcrumbJsonLd } from "@/components/seo/json-ld"
 
 export const metadata: Metadata = {
-  title: "WhatsApp PDF Billing Software India — POS Invoice on WhatsApp | CustomerPilot",
+  title: "WhatsApp PDF Billing & POS Software India",
   description:
-    "Send instant GST-compliant PDF invoices via WhatsApp after every sale. India's smartest POS billing software for small shops — generate bills in 10 seconds, send automatically on WhatsApp. Free trial.",
+    "Send GST-compliant PDF invoices on WhatsApp in 10 seconds. Simple POS billing software for Indian retail shops, cafes, bakeries & salons.",
   keywords: [
     "pos billing software with whatsapp invoice india",
     "gst billing software for small shop free",
@@ -26,7 +26,8 @@ export const metadata: Metadata = {
     description:
       "Generate GST-compliant PDF invoices in 10 seconds and send automatically on WhatsApp. India's simplest POS billing for small shops.",
     url: "https://customerpilot.in/whatsapp-pos-billing",
-    type: "website"
+    type: "website",
+    images: [{ url: "/og-image.png", width: 1200, height: 630 }]
   }
 }
 

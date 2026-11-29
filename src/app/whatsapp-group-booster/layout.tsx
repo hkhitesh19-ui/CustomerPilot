@@ -1,9 +1,9 @@
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "WhatsApp Group QR Code — Lead Capture & Group Booster for Indian Shops | CustomerPilot",
+  title: "WhatsApp Group QR Code Lead Capture",
   description:
-    "Grow your WhatsApp group with a smart QR code lead capture system. Add 100s of customers to your WhatsApp broadcast list from your billing counter — no manual number saving. Perfect for Indian retailers.",
+    "Grow your WhatsApp broadcast list with a smart QR code lead capture system at your billing counter. Built for Indian retail shops.",
   keywords: [
     "whatsapp group qr code lead capture",
     "whatsapp group booster india",
@@ -24,7 +24,8 @@ export const metadata: Metadata = {
     description:
       "Grow your WhatsApp customer list automatically with a smart QR code. 100s of customers join your broadcast list from your billing counter — no manual work.",
     url: "https://customerpilot.in/whatsapp-group-booster",
-    type: "website"
+    type: "website",
+    images: [{ url: "/og-image.png", width: 1200, height: 630 }]
   }
 }
 

@@ -3,8 +3,8 @@ import { SmartDigitalBusinessCardClient } from "@/components/smart-digital-busin
 import { FAQPageJsonLd, BreadcrumbJsonLd } from "@/components/seo/json-ld"
 
 export const metadata: Metadata = {
-  title: "Smart Digital Business Card — NFC QR vCard for Indian Shops | CustomerPilot",
-  description: "Create a smart digital business card with NFC + QR code for your shop in India. 1-tap vCard save, WhatsApp connect, Google Reviews, and digital menu — all in one shareable link.",
+  title: "Smart Digital Business Card (NFC + QR)",
+  description: "Create a smart NFC & QR digital business card for your Indian shop. 1-tap vCard save, WhatsApp connect, Google Reviews & digital menu link.",
   keywords: [
     "nfc business card india",
     "digital vcard qr india",
@@ -25,6 +25,7 @@ export const metadata: Metadata = {
     description: "NFC + QR Code digital visiting card for Indian shops. 1-tap contact save, WhatsApp chat, Google Reviews, and digital menu — all in one smart card.",
     url: "https://customerpilot.in/smart-digital-business-card",
     type: "website",
+    images: [{ url: "/og-image.png", width: 1200, height: 630 }]
   },
 }
 

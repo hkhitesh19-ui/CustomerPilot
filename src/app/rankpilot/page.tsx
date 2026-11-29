@@ -2,9 +2,9 @@ import type { Metadata } from "next"
 import { RankPilotLandingClient } from "@/components/rankpilot/rankpilot-landing-client"
 
 export const metadata: Metadata = {
-  title: "RankPilot AI™ — Google Business Profile Optimization Service India | Top 3 Maps | CustomerPilot",
+  title: "RankPilot AI™ — Google Maps Top 3 SEO",
   description:
-    "RankPilot AI™ is India's #1 Google Business Profile optimization service — move from Page 10 to Google Maps Top 3 in 30 days. Automated GBP posts, 10+10 product matrix, Local SEO for Indian retail shops.",
+    "Google Business Profile optimization service in India. Move from Page 10 to Google Maps Top 3 in 30 days with automated GBP posts & local SEO.",
   keywords: [
     "google business profile optimization service india",
     "RankPilot AI",

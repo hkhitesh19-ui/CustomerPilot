@@ -3,9 +3,9 @@ import { GbpRankingAuditClient } from "@/components/gbp-ranking-audit-client"
 import { BreadcrumbJsonLd } from "@/components/seo/json-ld"
 
 export const metadata: Metadata = {
-  title: "Free Google Business Profile Audit Tool + Top 3 Google Maps Ranking India | CustomerPilot",
+  title: "Free Google Business Profile Audit Tool",
   description:
-    "Free 100-point Google Business Profile (GBP) audit + Local SEO ranking service for Indian shops. Move from Page 10 to Google Maps Top 3 Local Pack in 30 days. Zero-ban sandbox protection.",
+    "Free 100-point Google Business Profile audit & Top 3 Local Pack ranking tool for Indian shops. Zero-ban sandbox protection & local SEO.",
   keywords: [
     "free google business profile audit tool",
     "google business profile optimization india",
@@ -26,7 +26,8 @@ export const metadata: Metadata = {
     description:
       "Free 100-Point Google Business Profile (GBP) audit tool and Top 3 Local Pack ranking accelerator for retail shops in India. 100% video verification, zero-ban sandbox velocity protection, and competitor spam redressal.",
     url: "https://customerpilot.in/google-business-profile-ranking",
-    type: "website"
+    type: "website",
+    images: [{ url: "/og-image.png", width: 1200, height: 630 }]
   }
 }
 

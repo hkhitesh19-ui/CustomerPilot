@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const securityHeaders = [
+  // Enforce HTTPS (HSTS)
+  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+  // Prevent clickjacking
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
   // Prevent MIME sniffing
   { key: "X-Content-Type-Options", value: "nosniff" },
   // Referrer policy
@@ -33,6 +37,16 @@ const nextConfig: NextConfig = {
   },
   allowedDevOrigins: ["192.168.0.200:3001", "192.168.0.200", "localhost:3001", "localhost:3000"],
   reactStrictMode: true,
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.customerpilot.in" }],
+        destination: "https://customerpilot.in/:path*",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

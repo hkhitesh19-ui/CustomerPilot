@@ -3,9 +3,9 @@ import { AiReviewStandeeClient } from "@/components/ai-review-standee-client"
 import { BreadcrumbJsonLd } from "@/components/seo/json-ld"
 
 export const metadata: Metadata = {
-  title: "Google Review QR Code Generator for Shops India — AI 5-Star Reviews | CustomerPilot",
+  title: "Google Review QR Code Generator India",
   description:
-    "Free Google Review QR code generator for Indian shops, cafes, and restaurants. Customers scan your billing counter QR → AI auto-writes a 5-star review → 1-tap submit to Google Maps. Boost ratings fast.",
+    "Free Google Review QR code generator for Indian shops. Customers scan counter QR, AI writes a 5-star review & submits to Google Maps in 1 tap.",
   keywords: [
     "google review qr code generator india",
     "qr code for google reviews",
@@ -25,7 +25,8 @@ export const metadata: Metadata = {
     title: "Google Review QR Code Generator for Shops India | CustomerPilot",
     description:
       "Free Google Review QR code generator — customers scan, AI writes 5-star review, 1-tap submit. Best AI review tool for Indian retail, cafes & restaurants.",
-    url: "https://customerpilot.in/ai-google-review-qr-generator"
+    url: "https://customerpilot.in/ai-google-review-qr-generator",
+    images: [{ url: "/og-image.png", width: 1200, height: 630 }]
   }
 }
 

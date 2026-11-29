@@ -3,8 +3,8 @@ import { WhatsAppDigitalLoyaltyClient } from "@/components/whatsapp-digital-loya
 import { FAQPageJsonLd, BreadcrumbJsonLd } from "@/components/seo/json-ld"
 
 export const metadata: Metadata = {
-  title: "WhatsApp Loyalty Program — Digital Stamp Card for Indian Shops | CustomerPilot",
-  description: "Replace paper punch cards with India's best WhatsApp digital loyalty card system. Automated WhatsApp stamp cards, reward points, and repeat customer drives for retail shops, cafes, and bakeries.",
+  title: "WhatsApp Loyalty Program & Stamp Card",
+  description: "Replace paper punch cards with automated WhatsApp digital stamp cards. App-free loyalty rewards to drive 2X repeat visits for Indian shops.",
   keywords: [
     "whatsapp loyalty program india",
     "digital stamp card for shop india",
@@ -25,6 +25,7 @@ export const metadata: Metadata = {
     description: "India's #1 WhatsApp digital loyalty program — replace paper punch cards with automated digital stamp cards. Track rewards, drive repeat visits for cafes, bakeries, and salons.",
     url: "https://customerpilot.in/whatsapp-digital-loyalty-card",
     type: "website",
+    images: [{ url: "/og-image.png", width: 1200, height: 630 }]
   },
 }
 
