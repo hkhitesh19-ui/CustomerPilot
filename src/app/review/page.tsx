@@ -123,6 +123,7 @@ export default async function ReviewPage({
 
   // Generate dynamic, anti-repetitive AI / multi-angle rotating drafts
   const draftOptions = await generateDynamicReviewDraft({
+    merchantId: merchant.id,
     businessCategory: kwProfile.categoryKey || businessCategory,
     businessType: merchant.businessType || undefined,
     productName,
@@ -182,6 +183,28 @@ export default async function ReviewPage({
   const existingReviewText = existingReview?.finalText || existingReview?.aiDraft || null
   const hasPreviousPhoto = !!(existingReview?.photoUrl)
 
+  const v2MemoryEnabled = process.env.REVIEW_V2_MEMORY_ENABLED === "true"
+  let v2Offerings: Array<{ id: string; displayName: string; subType?: string }> = []
+  if (v2MemoryEnabled) {
+    try {
+      const rows = await (db as any).merchantVerifiedOffering.findMany({
+        where: { merchantId: merchant.id, isActive: true },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+        take: 15,
+        select: { id: true, displayName: true, subType: true },
+      })
+      v2Offerings = Array.isArray(rows)
+        ? rows.map((r: any) => ({
+            id: String(r.id),
+            displayName: String(r.displayName),
+            subType: r.subType ? String(r.subType) : undefined,
+          }))
+        : []
+    } catch (e) {
+      console.warn("[ReviewPage V2] Failed to fetch v2Offerings (fail-open):", e)
+    }
+  }
+
   return (
     <ReviewEditor 
       initialDraft={dynamicDraft}
@@ -212,6 +235,10 @@ export default async function ReviewPage({
       heroChips={heroChips}
       heroServices={heroServices}
       heroProducts={heroProducts}
+      v2MemoryEnabled={v2MemoryEnabled}
+      v2Offerings={v2Offerings}
+      initialMemoryLogId={(draftOptions as any)?.memoryLogId ?? null}
+      ownerWhatsAppPhone={(merchant as any).whatsappPhone || null}
     />
   )
 }

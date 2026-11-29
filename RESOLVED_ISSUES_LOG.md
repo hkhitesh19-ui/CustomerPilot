@@ -4,6 +4,25 @@ This document serves as a historical record of all major bugs, configuration iss
 
 ---
 
+## [28 Nov 2026] Issue: Shreenath Rajwadi Silk Palace Digital Business Card Expired Trial Wall & Wrong State/Links
+- **Symptom**:
+  1. Opening `https://customerpilot.in/dashboard/digital-card` for `Shreenath Rajwadi Silk Palace` showed a dark/expired trial screen in the simulator and incomplete/incorrect data on the live card (`locationState: "Uttar Pradesh"`, `email: null`, `googleMapsUrl: null`, wrong Instagram handle).
+- **Root Cause**:
+  1. `DigitalBusinessCard.theme` lacked `"subscribed": true` (and `googlePlaceId` lacked `"subscribed"`), causing `DigitalCardView` (`isExpired`) to trigger the 3-Day Free Trial Expired wall after 3 days from `createdAt` (`2026-11-17`), even though the merchant is on active `gear6` plan.
+  2. Auto-provisioned fields defaulted `locationState` to `"Uttar Pradesh"`, left `email` and `googleMapsUrl` null, and used a generic Instagram slug instead of `@shreenath_rajwadi_2017`.
+- **Resolution**:
+  1. Created `scripts/seed_shreenath_digital_card.js` and updated `DigitalBusinessCard` (`shreenath-rajwadi-silk-palace`) on both local and VPS SQLite DBs with:
+     - `theme: {"style":"champagne_luxury","subscribed":true,"googleReviewLink":null}` and `googlePlaceId: "subscribed"`
+     - `locationShort: "Manjalpur, Vadodara"`, `locationState: "Gujarat - 390011"`
+     - `businessHours: "10:00 AM – 9:00 PM"`, `deliveryInfo: "Store Walk-in • Vadodara"`
+     - `whatsappNumber: "919898909032"`, `phoneNumber: "+91 98989 09032"`, `email: "kumawatvasu92@gmail.com"`
+     - `instagramUrl: "https://www.instagram.com/shreenath_rajwadi_2017/"`, `googleMapsUrl: "https://maps.app.goo.gl/nvuMveZ9R297f3E38"`
+     - Saree-specific `orderingLinks` (WhatsApp Inquire, VIP Group `/wg/shreenath-rajwadi-silk-palace`, Store Visit Map).
+  2. Verified live `https://customerpilot.in/c/shreenath-rajwadi-silk-palace` via Playwright (`pageErrors: 0`, zero truncation on status pills, zero dummy data).
+- **Status**: ✅ Resolved and Verified.
+
+---
+
 ## [26 Nov 2026] Issue: Google Reviews Cron Location ID Mismatch & Star-Only Empty Comment Filter Patch
 - **Symptom**: Reviews left by customers on Google Maps after 15 Nov (including Mayurvan Gosai, Rakesh Radadiya, Pradeep Parmar) were not syncing to Cake Connection's dashboard database, leaving them unrecorded.
 - **Root Cause**:
@@ -8095,3 +8114,48 @@ ext.config.ts Content Security Policy to eliminate browser console CSP warnings.
   4. **Staff-Name Guard (`src/lib/dynamic-review-engine.ts`)**: Added explicit prompt prohibition against inventing staff/stylist/barber/doctor names.
   5. **Verification**: 96/96 Vitest tests passed, 7/7 Adversarial Master Gates passed, and 120/120 live LLM Auto-Reply calls (100 positive + 20 negative) passed with `0/90` cake leaks, `0` Vadodara leaks, `0` delivery leaks, `0` buzzwords, `0` broken grammar, and `0/20` negative tone failures.
 - **Status**: ✅ Resolved and Verified locally (awaiting user GO before push/deploy).
+
+
+---
+## [27 Nov 2026] Issue: V2 Commit 1 — Merchant Reality Schema & Rolling 50-Review Anti-Spam Memory Gate
+- **Symptom**: V1 review generation had no persistent merchant reality profile or rolling 50-review n-gram memory to prevent cross-customer phrasing repetition, opening bigram footprints (`"I visited"`), or same-counter `SERVED` collisions.
+- **Root Cause**: `prisma/schema.prisma` lacked V2 reality/offering/memory tables and a deterministic in-memory n-gram/quota evaluator.
+- **Resolution**:
+  1. **3 Portable Prisma Models (`prisma/schema.prisma`)**: Added `MerchantRealityProfile`, `MerchantVerifiedOffering`, and `ReviewMemoryLog` (with `onDelete: Cascade` to `Merchant` / `MerchantRealityProfile` and SQLite+Postgres-portable JSON-serialized string fields). Verified with `npx prisma validate` and `npx prisma generate`.
+  2. **Pure Anti-Spam & Quota Engine (`src/lib/review-memory-gate.ts`)**: Implemented `normalizeAndMask` (NFKC + Unicode dash normalization + longest-first entity masking `__ITEM__`, `__STORE__`, `__LOC__`), `extractNgrams` (with `__ITEM__` 4-gram exemption), `evaluateAntiSpamGate` (Gates A/B/C/D), `computeGenerationQuota` (40% geo-anchor rotation, 30/45/25 length bucket planner, `DO_NOT_START_WITH` top-10 openers), `computePruneIds` (latest 50 `COPIED` + 24h `SERVED` TTL), and safe JSON parsers.
+  3. **Verification**: `121/121` Vitest tests passed (`25/25` in `tests/unit/review-memory-gate.test.ts` + `96/96` existing review/auto-reply tests) and `7/7` Adversarial Master Gates passed. Zero live production code (`dynamic-review-engine.ts`, `ai-review-reply.ts`, UI/API) modified.
+- **Status**: ✅ Resolved and Verified locally on `feat/review-v2-memory` (awaiting user GO for Commit 2).
+
+
+---
+## [27 Nov 2026] Issue: V2 Commit 2 — DB Repository (`review-memory-store.ts`) & Feature-Flagged Engine Wiring
+- **Symptom**: Commit 1 (`bc420c7`) added the Prisma models and pure `review-memory-gate.ts` math, but had no Prisma persistence repository or feature-flagged wiring into `generateDynamicReviewDraft`.
+- **Root Cause**: Needed a SQLite fail-open repository and `REVIEW_V2_MEMORY_ENABLED === "true"` gated wiring that preserves 100% V1 parity when disabled.
+- **Resolution**:
+  1. **SQLite Fail-Open DB Repository (`src/lib/review-memory-store.ts`)**: Implemented `getMerchantRealityBundle`, `getRecentReviewMemory` (last 50 `COPIED` + last 24h `SERVED`), `recordServedReview`, `markReviewCopied`, and `pruneReviewMemory`, with `try/catch` fail-open wrappers on every DB operation.
+  2. **Feature-Flagged Engine Wiring (`src/lib/dynamic-review-engine.ts` + `src/app/api/reviews/dynamic-draft/route.ts`)**: Gated V2 memory loading, quota planning, Gate A–D validation (max 2 retries with `AVOID PHRASES`, fail-open on exhaustion), and `SERVED` logging behind `REVIEW_V2_MEMORY_ENABLED === "true"`. Default (`false`) keeps exact V1 behavior with zero DB calls.
+  3. **Verification**: `126/126` review/auto-reply/V2 Vitest tests passed (`25` memory-gate + `5` wiring/fail-open/10-niche + `96` existing), `next typegen` + `tsc --noEmit` showed 0 new errors, and `7/7` Adversarial Master Gates passed.
+- **Status**: ✅ Resolved and Verified locally on `feat/review-v2-memory` (NOT pushed or deployed).
+
+
+---
+## [28 Nov 2026] Issue: V2 Commit 3A — Mark-Copied Memory Accuracy, Reality Profile APIs & Test-3 Gap Closure
+- **Symptom**: `generateDynamicReviewDraft` returns 3 drafts with a single `memoryLogId`; simply flipping `status = "COPIED"` would store `draft1` even when the customer copied `draft2` or `draft3`, corrupting the Rolling 50-Review Memory. Additionally, no `POST /api/reviews/mark-copied` or authenticated `GET/PUT /api/merchant/reality-profile` APIs existed, and Test 3 lacked explicit `AVOID PHRASES:` and max-attempt cap assertions.
+- **Root Cause**: `markReviewCopied()` only accepted a `logId` string and updated `status` without recomputing masked n-grams or quota fields from the actual copied draft text.
+- **Resolution**:
+  1. **`markReviewCopied()` Accuracy (`src/lib/review-memory-store.ts`)**: Updated `markReviewCopied(input)` to accept `copiedText`, recompute `maskedNormalized`, `trigramsJson`, `fourgramsJson`, `openingBigram`, `lengthBucket` (`<=17w`/`18-40w`/`>=41w`), and `hasGeoAnchor`, enforce ownership + idempotency (no double-increment of `selectedCount`), create a `COPIED` row if `memoryLogId` is null/missing, prune to 50 `COPIED` / 24h `SERVED`, and stay strictly SQLite fail-open.
+  2. **`POST /api/reviews/mark-copied` (`src/app/api/reviews/mark-copied/route.ts`)**: Added `force-dynamic` Node.js endpoint with 4 KB payload cap, 10–1200 char validation, feature-flag gate (`REVIEW_V2_MEMORY_ENABLED === "true"`), and fast fail-open response.
+  3. **`GET` & `PUT /api/merchant/reality-profile` (`src/app/api/merchant/reality-profile/route.ts`)**: Added `getAuthenticatedMerchant()`-protected CRUD endpoint strictly scoped to `merchant.id` with array caps (5 geoKeywords, 15 perks, 30 forbiddenClaims, 15 offerings), rate/cap clamping (`0.0`–`0.60`, `3`–`50`), transactional upsert, and `memoryStats`.
+  4. **Tests & Gates**: Added `tests/unit/review-v2-apis.test.ts` (12 tests) and closed Test-3 gaps in `tests/unit/review-memory-wiring.test.ts` (6 tests). Verified `142/142` Vitest tests across 9 files, `0` new TS errors in `tsc --noEmit`, and `7/7` Adversarial Master Gates.
+- **Status**: ✅ Resolved and Verified locally on `feat/review-v2-memory` (awaiting user GO before Commit 3B UI).
+
+---
+## [28 Nov 2026] Issue: Review Engine V2 Commit 3B (Additive 2-Tap QR UX + Photo Nudge + WhatsApp Shield + Reality Profile UI)
+- **Symptom**: Review Engine V2 backend (Commits 1, 2, 3A) existed behind `REVIEW_V2_MEMORY_ENABLED`, but customers on `/review` had no 2-tap offering/vibe chips, no non-blocking `mark-copied` telemetry, no photo nudge/owner WhatsApp shield, and merchants had no Dashboard UI in `/dashboard/settings` to configure their 2-Minute Reality Diary or Verified Offerings.
+- **Root Cause**: Commit 3A intentionally isolated backend APIs and memory fixes before touching any `.tsx` UI files to protect live merchant demos.
+- **Resolution**:
+  1. Created `src/components/review/V2MicroContextBar.tsx` exporting `V2MicroContextBar` (up to 15 offering chips + 4 vibe chips), `V2PhotoNudgeAndShield` (zero-bribe photo tip + policy-safe `wa.me` owner feedback shield), `buildOwnerWhatsAppShieldUrl`, and `fireMarkCopiedKeepalive` (`keepalive: true` non-blocking telemetry with duplicate-click `memoryLogId` guard).
+  2. Created `src/components/dashboard/MerchantRealityProfileCard.tsx` wired to `GET/PUT /api/merchant/reality-profile` with Rolling-50 Memory status strip, 10-category selector, Geo Injection slider (0–60%, default 40%), authentic perks, forbidden claims, and Verified Offerings CRUD.
+  3. Wired `src/app/review/page.tsx` (server-side `REVIEW_V2_MEMORY_ENABLED` + fail-open `merchantVerifiedOffering` fetch + `merchantId` passed to `generateDynamicReviewDraft`), `src/app/api/reviews/dynamic-draft/route.ts` (`offeringId`, `vibeChip`, `memoryLogId` response), `src/components/review/ReviewEditor.tsx` (feature-flagged V2 UI + non-blocking `mark-copied`), and `src/app/dashboard/settings/page.tsx` (`activeTab === "reviews"` mount).
+  4. Added `tests/unit/review-v2-ui-contract.test.ts` (6 tests) and verified 148/148 Vitest tests + `tsc --noEmit` (23 pre-existing baseline errors, 0 in V2 files).
+- **Status**: ✅ Resolved and Verified (Local Commit on `feat/review-v2-memory`, pending manual user test & approval).
