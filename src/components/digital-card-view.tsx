@@ -842,6 +842,17 @@ export function DigitalCardView({ card, referralInfo }: { card: DigitalCardData;
                 </div>
               </a>
             </div>
+            {Boolean(card.merchantId) && (
+              <div className="mt-2 text-center">
+                <a
+                  href={`/checkin?m=${encodeURIComponent(card.merchantId!)}&slug=${encodeURIComponent(card.slug)}&source=digital_card${referralInfo?.referralCode ? `&ref=${encodeURIComponent(referralInfo.referralCode)}` : ""}`}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700/90 hover:text-emerald-800 underline underline-offset-2"
+                >
+                  <span>WhatsApp slow hai? Instant Web Check-In karein</span>
+                  <ChevronRight className="w-3 h-3" />
+                </a>
+              </div>
+            )}
           </div>
 
           {/* ═══════════════════════════════════════════════════════════════ */}
