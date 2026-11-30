@@ -36,6 +36,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/vs/birdeye",
     "/vs/bingage",
     "/vs/stamp-me",
+    "/vs/smartreviewer",
+    "/vs/wati-interakt",
     "/customerpilot-vs-stamp-me",
     // Industry-specific programmatic SEO pages
     "/industry/cafe-loyalty-program",
