@@ -8159,3 +8159,18 @@ ext.config.ts Content Security Policy to eliminate browser console CSP warnings.
   3. Wired `src/app/review/page.tsx` (server-side `REVIEW_V2_MEMORY_ENABLED` + fail-open `merchantVerifiedOffering` fetch + `merchantId` passed to `generateDynamicReviewDraft`), `src/app/api/reviews/dynamic-draft/route.ts` (`offeringId`, `vibeChip`, `memoryLogId` response), `src/components/review/ReviewEditor.tsx` (feature-flagged V2 UI + non-blocking `mark-copied`), and `src/app/dashboard/settings/page.tsx` (`activeTab === "reviews"` mount).
   4. Added `tests/unit/review-v2-ui-contract.test.ts` (6 tests) and verified 148/148 Vitest tests + `tsc --noEmit` (23 pre-existing baseline errors, 0 in V2 files).
 - **Status**: ✅ Resolved and Verified (Local Commit on `feat/review-v2-memory`, pending manual user test & approval).
+
+
+---
+## [30 Nov 2026] Issue: Direct Non-Incentivized Review Link, Auto-Stamp Rollback & LiveQueue 1-Time Rule-Based Review/IG Manual Stamps
+- **Symptom**:
+  1. `review_request` message included `"unlock a Bonus Loyalty Stamp"` wording and required a `"YES"` reply before sending the review link, and always sent the AI Review page without checking if the merchant had the `REVIEWS` module.
+  2. `src/app/api/webhooks/whatsapp-review/route.ts` still auto-credited `+1 Loyalty Stamp` on screenshot verification.
+  3. LiveQueue lacked a direct WhatsApp number search bar and 1-time rule-based manual stamp buttons for Google Review and Instagram Follow & Story Tag.
+- **Root Cause**: Legacy `review-scheduler.ts` and `cron/automations/route.ts` still used `AWAITING_REVIEW_CONSENT` + incentive copy, `whatsapp-review` bypassed the manual-only stamp policy, and `manual-stamps` lacked a `GET` lookup and `GOOGLE_REVIEW` 1-time lock.
+- **Resolution**:
+  1. Added `resolveMerchantReviewUrl()` and `buildDirectReviewRequestMessage()` in `src/lib/review-scheduler.ts` (and reused in `src/app/api/cron/automations/route.ts`) to send either the Smart AI Google Review URL (if `hasModule(merchant, "REVIEWS")`) or `merchant.googleReviewLink` directly in the delayed `review_request` with zero stamp/bonus incentive words.
+  2. Rolled back automatic `+1` stamp credit in `src/app/api/webhooks/whatsapp-review/route.ts` (`stampsCredited: 0`).
+  3. Added `GET /api/customers/manual-stamps?phone=...` lookup + 1-time per customer lock (`409`) and rule-based stamp counts for `GOOGLE_REVIEW` (`template.googleReviewBonus || 1`) and `INSTAGRAM_FOLLOW_STORY` in `src/app/api/customers/manual-stamps/route.ts`.
+  4. Added LiveQueue WhatsApp number search bar in `src/app/dashboard/queue/page.tsx` wired to `ManualStampModal.tsx` with 1-click verified buttons and 1-time awarded badges.
+- **Status**: ✅ Resolved and Verified locally via 7/7 Adversarial Master Gates (NOT pushed or deployed yet; awaiting user `approved`).

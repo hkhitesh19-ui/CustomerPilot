@@ -190,34 +190,16 @@ export async function POST(req: NextRequest) {
         starRating: verification.starRating,
         hasKeywordMatch: verification.matchedKeywords.length > 0,
         hasPhotoAttached: verification.hasUploadedPhotoInReview,
-        stampsCredited: isApproved ? 1 : 0,
+        stampsCredited: 0,
         status: isApproved ? "APPROVED" : "REJECTED",
         rejectionReason: isApproved ? null : (verification.rejectionReasonIfAny || "Verification failed"),
       }
     });
 
     if (isApproved) {
-      // Award Bonus Loyalty Stamp in Customer Record if available
-      try {
-        const customer = await db.customer.findFirst({
-          where: { merchantId: merchant.id, phone: customerPhone }
-        });
-        if (customer) {
-          await db.customer.update({
-            where: { id: customer.id },
-            data: {
-              lifetimeStamps: { increment: 1 }
-            }
-          });
-        }
-      } catch (custErr) {
-        console.warn("[Customer Stamp Update Warning]:", custErr);
-      }
-
-      const successMsg = `🎉 Badhai ho! Aapka Google Review verify ho gaya hai.\n\n` +
-        `⭐ Rating: ${verification.starRating} Stars\n` +
-        `🎁 Bonus Reward: *+1 Loyalty Stamp* aapke account me credit kar diya gaya hai!\n\n` +
-        `Thank you for supporting *${merchant.name}*! Visit us again soon. ✨`;
+      // Manual verification policy: stamps are awarded manually by merchant/cashier in LiveQueue.
+      const successMsg = `🙏 Thank you! Aapka Google Review screenshot receive ho gaya hai.\n\n` +
+        `Store team counter par verify karke aapke loyalty rules ke hisaab se stamps credit kar degi. ✨`;
 
       await sendWhatsAppReply(instanceName || merchant.id, remoteJid, successMsg);
 
@@ -225,7 +207,7 @@ export async function POST(req: NextRequest) {
         ok: true,
         status: "APPROVED",
         verificationId: logRecord.id,
-        stampsCredited: 1,
+        stampsCredited: 0,
         verification,
       });
     } else {

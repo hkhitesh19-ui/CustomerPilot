@@ -4,6 +4,7 @@ import { getMessageWorker } from '@/lib/message-worker';
 import { getCompiledTemplate } from "@/lib/template-engine";
 import { resolveWhatsappInstanceName } from '@/lib/whatsapp-service';
 import { hasModule } from '@/lib/feature-gate';
+import { resolveMerchantReviewUrl, buildDirectReviewRequestMessage } from '@/lib/review-scheduler';
 
 
 const EVOLUTION_API_URL = process.env.EVOLUTION_API_URL
@@ -100,19 +101,6 @@ export async function GET(req: Request) {
           }
         });
 
-        // ✅ CRITICAL FIX: When a review_request is dispatched, set botState so the
-        // webhook can correctly identify the customer's "Yes" reply as review consent.
-        if (res.ok && msg.template === "review_request" && msg.customerId) {
-          await db.customer.update({
-            where: { id: msg.customerId },
-            data: {
-              botState: "AWAITING_REVIEW_CONSENT",
-              botStateUpdatedAt: new Date()
-            }
-          }).catch((e: any) => log(`[botState Error] ${e.message}`));
-          log(`[botState] ✅ Set AWAITING_REVIEW_CONSENT for customer ${msg.customerId}`);
-        }
-
         log(`[Dispatched] ✉️ Sent ${msg.template} to +${msg.toPhone} via ${instanceName} (Status: ${res.ok ? 'OK' : 'FAIL'})`);
       } catch (err: any) {
         log(`[Dispatch Error] Failed to send msg ${msg.id}: ${err.message}`);
@@ -164,9 +152,9 @@ export async function GET(req: Request) {
       if (processedCustomersForReview.has(bill.customerId)) continue;
       processedCustomersForReview.add(bill.customerId);
 
-      // Only send review requests if merchant has REVIEWS module enabled
-      if (!hasModule(bill.merchant, "REVIEWS")) {
-        log(`[Skip Review Request] Merchant ${bill.merchant.name} does not have REVIEWS module.`);
+      const reviewUrl = resolveMerchantReviewUrl(bill.merchant, bill.customerId);
+      if (!reviewUrl) {
+        log(`[Skip Review Request] Merchant ${bill.merchant.name} has neither REVIEWS module nor googleReviewLink.`);
         continue;
       }
 
@@ -189,18 +177,14 @@ export async function GET(req: Request) {
       }
 
       reviewsRequested++;
-      const reviewMsg = await getCompiledTemplate(bill.merchantId, "REVIEW_REQUEST", {
-        customerName: bill.customer.name,
-        merchantName: bill.merchant.name
-      });
+      const reviewMsg = buildDirectReviewRequestMessage(
+        bill.customer.name || "there",
+        bill.merchant.name,
+        reviewUrl
+      );
       
-      log(`[WhatsApp -> ${bill.customer.name}] Review Request sent.`);
+      log(`[WhatsApp -> ${bill.customer.name}] Direct Review Request sent.`);
       await sendWhatsApp(bill.merchantId, bill.customer.phone, reviewMsg, 'review_request', bill.customerId);
-
-      await db.customer.update({
-        where: { id: bill.customerId },
-        data: { botState: 'AWAITING_REVIEW_CONSENT', botStateUpdatedAt: new Date() }
-      });
     }
 
     // -------------------------------------------------------------

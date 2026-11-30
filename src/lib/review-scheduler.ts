@@ -1,4 +1,27 @@
 import { db } from "@/lib/db"
+import { hasModule } from "@/lib/feature-gate"
+
+/** Resolve Smart AI Google Review URL (if REVIEWS module enabled) or merchant's normal Google Review link. */
+export function resolveMerchantReviewUrl(
+  merchant: { id: string; enabledModules?: string | null; googleReviewLink?: string | null },
+  customerId: string
+): string {
+  if (hasModule(merchant, "REVIEWS")) {
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://customerpilot.in"
+    return `${baseUrl}/review?c=${customerId}&m=${merchant.id}`
+  }
+  return merchant.googleReviewLink?.trim() || ""
+}
+
+/** Build direct review request message with zero stamp/point/bonus incentive wording. */
+export function buildDirectReviewRequestMessage(
+  customerName: string,
+  merchantName: string,
+  reviewUrl: string
+): string {
+  const linkLine = reviewUrl ? `\n👉 ${reviewUrl}\n` : ""
+  return `Hi ${customerName} ❤️\n\nHope you loved your visit to *${merchantName}*! 😊\n\nWe would truly appreciate your honest feedback on Google:${linkLine}\nThank you for visiting us! 🙏`
+}
 
 export async function scheduleGoogleReviewRequest({
   merchantId,
@@ -55,7 +78,16 @@ export async function scheduleGoogleReviewRequest({
       : null
     const status = delayMinutes > 0 ? "scheduled" : "queued"
 
-    const reviewMsg = `Hi ${customer.name} ❤️\n\nHope you loved your visit to *${merchant.name}*! 😊\n\nShare your honest Google review with a photo to unlock a 🎁 *Bonus Loyalty Stamp* on your VIP Card! Reply *YES* to get your 1-Click link.\n\nOrder me koi dikkat thi? Yahan *HELP* likh kar reply karein taaki maalik aapse seedha baat kar sakein.`
+    const reviewUrl = resolveMerchantReviewUrl(merchant, customer.id)
+    if (!reviewUrl) {
+      return { scheduled: false, reason: "No Google review link or Smart AI Review module configured" }
+    }
+
+    const reviewMsg = buildDirectReviewRequestMessage(
+      customer.name || "there",
+      merchant.name,
+      reviewUrl
+    )
 
     const msg = await db.whatsAppMessage.create({
       data: {
@@ -68,18 +100,6 @@ export async function scheduleGoogleReviewRequest({
         scheduledFor,
       }
     })
-
-    // ✅ CRITICAL FIX: If message is sent immediately (queued/no delay),
-    // set botState right away. If delayed (scheduled), cron will set it on dispatch.
-    if (status === "queued" || !scheduledFor) {
-      await db.customer.update({
-        where: { id: customer.id },
-        data: {
-          botState: "AWAITING_REVIEW_CONSENT",
-          botStateUpdatedAt: new Date()
-        }
-      }).catch(() => {})
-    }
 
     return { scheduled: true, messageId: msg.id, status, scheduledFor, delayMinutes }
   } catch (error) {

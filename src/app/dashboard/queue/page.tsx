@@ -13,6 +13,7 @@ export default function QueuePage() {
   const [selectedWaitingCustomer, setSelectedWaitingCustomer] = useState<any>(null)
   const [isRewardModalOpen, setIsRewardModalOpen] = useState(false)
   const [isManualStampModalOpen, setIsManualStampModalOpen] = useState(false)
+  const [searchPhone, setSearchPhone] = useState("")
 
   if (isLoading) {
     return <div className="p-8 text-slate-400 animate-pulse">Loading Live Queue...</div>
@@ -53,6 +54,27 @@ export default function QueuePage() {
                 <Zap className="w-3.5 h-3.5 fill-current" />
                 <span>Manual Stamp Override</span>
               </button>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (searchPhone.trim()) setIsManualStampModalOpen(true);
+                }}
+                className="flex items-center gap-1.5"
+              >
+                <input
+                  type="tel"
+                  value={searchPhone}
+                  onChange={(e) => setSearchPhone(e.target.value)}
+                  placeholder="Search WA No. (Review / IG)"
+                  className="text-xs px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 w-44 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                />
+                <button
+                  type="submit"
+                  className="text-xs font-bold px-2.5 py-1.5 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-xl cursor-pointer hover:opacity-90"
+                >
+                  Find
+                </button>
+              </form>
             </div>
             {waitingCustomers.some((wc: any) => wc.customer?.referredBy || wc.customer?.referralsReceived?.[0]?.referrer || wc.referrer) && (
               <span className="flex items-center gap-1.5 text-xs font-black px-3 py-1 bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-400/40 rounded-full animate-pulse shadow-xs">
@@ -180,6 +202,7 @@ export default function QueuePage() {
 
       <ManualStampModal
         isOpen={isManualStampModalOpen}
+        initialPhone={searchPhone}
         onClose={() => setIsManualStampModalOpen(false)}
         onSuccess={() => refetch()}
       />

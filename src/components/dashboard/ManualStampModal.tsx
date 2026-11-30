@@ -10,6 +10,7 @@ import { Sparkles, CheckCircle2, AlertCircle, Phone, User, Award, ShieldCheck, Z
 interface ManualStampModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialPhone?: string;
   customer?: {
     id?: string;
     name?: string;
@@ -28,44 +29,67 @@ const PRESET_REASONS = [
   "Offline Register Bill Compensation"
 ];
 
-export function ManualStampModal({ isOpen, onClose, customer, onSuccess }: ManualStampModalProps) {
+export function ManualStampModal({ isOpen, onClose, initialPhone, customer, onSuccess }: ManualStampModalProps) {
   const [phone, setPhone] = useState("");
   const [stamps, setStamps] = useState<number>(1);
   const [reason, setReason] = useState<string>("System / Network Scan Resolution");
   const [customNote, setCustomNote] = useState("");
   const [loading, setLoading] = useState(false);
+  const [lookupLoading, setLookupLoading] = useState(false);
+  const [lookupData, setLookupData] = useState<any | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successResult, setSuccessResult] = useState<any | null>(null);
 
-  useEffect(() => {
-    if (customer?.phone) {
-      setPhone(customer.phone);
-    } else {
-      setPhone("");
+  const lookupByPhone = async (targetPhone: string) => {
+    const clean = targetPhone.replace(/[^0-9]/g, "");
+    if (clean.length < 10) return;
+    try {
+      setLookupLoading(true);
+      setErrorMessage(null);
+      const res = await fetch(`/api/customers/manual-stamps?phone=${encodeURIComponent(clean)}`);
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setLookupData(null);
+        setErrorMessage(data.error || "Customer not found");
+        return;
+      }
+      setLookupData(data);
+    } catch {
+      setLookupData(null);
+    } finally {
+      setLookupLoading(false);
     }
+  };
+
+  useEffect(() => {
+    const startPhone = customer?.phone || initialPhone || "";
+    setPhone(startPhone);
     setStamps(1);
     setReason("System / Network Scan Resolution");
     setCustomNote("");
     setErrorMessage(null);
     setSuccessResult(null);
-  }, [customer, isOpen]);
+    setLookupData(null);
+    if (isOpen && startPhone.replace(/[^0-9]/g, "").length >= 10) {
+      void lookupByPhone(startPhone);
+    }
+  }, [customer, initialPhone, isOpen]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitStamp = async (actionType?: "GOOGLE_REVIEW" | "INSTAGRAM_FOLLOW_STORY") => {
     try {
       setLoading(true);
       setErrorMessage(null);
       setSuccessResult(null);
 
       const finalReason = customNote.trim() ? `${reason}: ${customNote.trim()}` : reason;
-
-      const payload: any = {
-        stamps,
-        reason: finalReason
-      };
+      const payload: any = actionType
+        ? { actionType }
+        : { stamps, reason: finalReason };
 
       if (customer?.id) {
         payload.customerId = customer.id;
+      } else if (lookupData?.customer?.id) {
+        payload.customerId = lookupData.customer.id;
       } else if (phone.trim()) {
         payload.phone = phone.trim();
       } else {
@@ -92,8 +116,13 @@ export function ManualStampModal({ isOpen, onClose, customer, onSuccess }: Manua
     }
   };
 
-  const currentStamps = customer?.currentStamps ?? 0;
-  const stampsRequired = customer?.stampsRequired ?? 10;
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitStamp();
+  };
+
+  const currentStamps = lookupData?.customer?.currentStamps ?? customer?.currentStamps ?? 0;
+  const stampsRequired = lookupData?.customer?.stampsRequired ?? customer?.stampsRequired ?? 10;
   const projectedStamps = Math.min(stampsRequired, currentStamps + stamps);
 
   return (
@@ -166,13 +195,66 @@ export function ManualStampModal({ isOpen, onClose, customer, onSuccess }: Manua
                   <Phone className="w-3.5 h-3.5 text-indigo-500" />
                   Customer WhatsApp Phone Number <span className="text-rose-500">*</span>
                 </Label>
-                <Input
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="e.g. 919033304707 or 9033304707"
-                  className="mt-1 text-xs rounded-xl"
-                  required
-                />
+                <div className="flex gap-2 mt-1">
+                  <Input
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="e.g. 919033304707 or 9033304707"
+                    className="text-xs rounded-xl"
+                    required
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={lookupLoading || phone.replace(/[^0-9]/g, "").length < 10}
+                    onClick={() => void lookupByPhone(phone)}
+                    className="text-xs rounded-xl shrink-0"
+                  >
+                    {lookupLoading ? "..." : "Find"}
+                  </Button>
+                </div>
+                {lookupData?.customer && (
+                  <div className="mt-2 p-2.5 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-xl flex items-center justify-between text-xs">
+                    <div>
+                      <span className="font-bold text-slate-900 dark:text-slate-100">{lookupData.customer.name}</span>
+                      <span className="block text-[11px] text-slate-500">{lookupData.customer.phone}</span>
+                    </div>
+                    <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                      {currentStamps} / {stampsRequired} ⭐
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 1-Time Verified Rule Actions (Google Review & Instagram) */}
+            {(lookupData?.customer || customer?.id) && (
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+                <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block">
+                  1-Click Verified Bonus (1 Time Per Customer)
+                </span>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    disabled={loading || lookupData?.awarded?.googleReview}
+                    onClick={() => void submitStamp("GOOGLE_REVIEW")}
+                    className="text-[11px] h-auto py-2 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold disabled:opacity-50"
+                  >
+                    {lookupData?.awarded?.googleReview
+                      ? "✓ Google Review Given"
+                      : `★ Google Review (+${lookupData?.rules?.googleReviewStamps ?? 1})`}
+                  </Button>
+                  <Button
+                    type="button"
+                    disabled={loading || lookupData?.awarded?.instagram}
+                    onClick={() => void submitStamp("INSTAGRAM_FOLLOW_STORY")}
+                    className="text-[11px] h-auto py-2 px-2.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-bold disabled:opacity-50"
+                  >
+                    {lookupData?.awarded?.instagram
+                      ? "✓ Instagram Given"
+                      : `📸 IG Follow+Story (+${lookupData?.rules?.instagramStamps ?? 1})`}
+                  </Button>
+                </div>
               </div>
             )}
 

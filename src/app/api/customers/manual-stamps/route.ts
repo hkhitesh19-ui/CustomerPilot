@@ -4,7 +4,104 @@ import { getAuthenticatedMerchant } from "@/lib/api";
 import { sendCentralWhatsAppMessage } from "@/lib/whatsapp-service";
 
 const IG_REASON_PREFIX = "Instagram Follow / Story Reward";
-class InstagramBonusAlreadyGiven extends Error {}
+const GOOGLE_REVIEW_REASON_PREFIX = "Google Review Bonus";
+class BonusAlreadyGivenError extends Error {
+  constructor(public readonly label: string) {
+    super(`${label} bonus already given to this customer`);
+  }
+}
+
+function buildPhoneVariants(rawPhone: string): string[] {
+  const clean = String(rawPhone).replace(/[^0-9]/g, "");
+  if (!clean) return [];
+  return clean.startsWith("91") ? [clean, clean.slice(2)] : [clean, `91${clean}`];
+}
+
+async function hasOneTimeBonus(
+  tx: any,
+  merchantId: string,
+  customerId: string,
+  source: string,
+  reasonPrefix: string
+): Promise<boolean> {
+  const [byStamp, byAudit] = await Promise.all([
+    tx.stamp.findFirst({
+      where: { merchantId, customerId, source, deletedAt: null },
+      select: { id: true }
+    }),
+    tx.auditLog.findFirst({
+      where: {
+        merchantId,
+        action: "MANUAL_STAMP_OVERRIDE",
+        AND: [
+          { metadata: { contains: customerId } },
+          { metadata: { contains: reasonPrefix } }
+        ]
+      },
+      select: { id: true }
+    })
+  ]);
+  return Boolean(byStamp || byAudit);
+}
+
+export async function GET(req: NextRequest) {
+  try {
+    const merchant = await getAuthenticatedMerchant();
+    if (!merchant) {
+      return NextResponse.json({ error: "Unauthorized: Merchant session required" }, { status: 401 });
+    }
+
+    const phone = req.nextUrl.searchParams.get("phone") || "";
+    const variants = buildPhoneVariants(phone);
+    if (variants.length === 0) {
+      return NextResponse.json({ error: "Valid WhatsApp phone number required" }, { status: 400 });
+    }
+
+    const customer = await db.customer.findFirst({
+      where: { merchantId: merchant.id, phone: { in: variants } }
+    });
+    if (!customer) {
+      return NextResponse.json({ error: "Customer not found for this store" }, { status: 404 });
+    }
+
+    const template =
+      (await db.stampCard.findFirst({ where: { merchantId: merchant.id, active: true }, orderBy: { createdAt: "asc" } })) ||
+      (await db.stampCard.findFirst({ where: { merchantId: merchant.id }, orderBy: { createdAt: "asc" } }));
+
+    const [activeCard, googleReviewAwarded, instagramAwarded] = await Promise.all([
+      template
+        ? db.customerStampCard.findFirst({
+            where: { customerId: customer.id, stampCardId: template.id, completed: false, redeemed: false },
+            orderBy: { createdAt: "desc" }
+          })
+        : null,
+      hasOneTimeBonus(db, merchant.id, customer.id, "manual_google_review_bonus", GOOGLE_REVIEW_REASON_PREFIX),
+      hasOneTimeBonus(db, merchant.id, customer.id, "manual_instagram_bonus", IG_REASON_PREFIX)
+    ]);
+
+    return NextResponse.json({
+      success: true,
+      customer: {
+        id: customer.id,
+        name: customer.name,
+        phone: customer.phone,
+        currentStamps: activeCard?.stampsCollected ?? 0,
+        stampsRequired: template?.stampsRequired ?? 10
+      },
+      rules: {
+        googleReviewStamps: Math.max(1, Number(template?.googleReviewBonus) || 1),
+        instagramStamps: 1
+      },
+      awarded: {
+        googleReview: googleReviewAwarded,
+        instagram: instagramAwarded
+      }
+    });
+  } catch (error: any) {
+    console.error("[Manual Stamp Lookup Error]:", error);
+    return NextResponse.json({ error: "Failed to lookup customer" }, { status: 500 });
+  }
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -14,9 +111,15 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json().catch(() => ({}));
-    const { customerId, phone, stamps = 1, reason = "Manual merchant adjustment" } = body;
+    const { customerId, phone, stamps = 1, reason = "Manual merchant adjustment", actionType } = body;
 
-    const count = Math.max(1, Math.min(20, Math.floor(Number(stamps) || 1)));
+    const isGoogleReviewBonus = actionType === "GOOGLE_REVIEW" || String(reason).startsWith(GOOGLE_REVIEW_REASON_PREFIX);
+    const isInstagramBonus = actionType === "INSTAGRAM_FOLLOW_STORY" || String(reason).startsWith(IG_REASON_PREFIX);
+    const finalReason = isGoogleReviewBonus
+      ? `${GOOGLE_REVIEW_REASON_PREFIX} Credit`
+      : isInstagramBonus
+      ? `${IG_REASON_PREFIX} (Follow & Story Tag)`
+      : String(reason);
 
     // Find customer by customerId or phone
     let customer: any = null;
@@ -25,16 +128,12 @@ export async function POST(req: NextRequest) {
         where: { id: customerId, merchantId: merchant.id }
       });
     } else if (phone) {
-      const cleanPhone = String(phone).replace(/[^0-9]/g, "");
-      customer = await db.customer.findFirst({
-        where: {
-          merchantId: merchant.id,
-          OR: [
-            { phone: cleanPhone },
-            { phone: cleanPhone.startsWith("91") ? cleanPhone.slice(2) : `91${cleanPhone}` }
-          ]
-        }
-      });
+      const variants = buildPhoneVariants(phone);
+      if (variants.length > 0) {
+        customer = await db.customer.findFirst({
+          where: { merchantId: merchant.id, phone: { in: variants } }
+        });
+      }
     }
 
     if (!customer) {
@@ -57,40 +156,27 @@ export async function POST(req: NextRequest) {
     }
 
     const stampsRequired = template.stampsRequired || 10;
-
-    const isInstagramBonus = String(reason).startsWith(IG_REASON_PREFIX);
+    const ruleStamps = isGoogleReviewBonus
+      ? (Number(template.googleReviewBonus) || 1)
+      : isInstagramBonus
+      ? 1
+      : Number(stamps) || 1;
+    const count = Math.max(1, Math.min(20, Math.floor(ruleStamps)));
 
     // Atomic transaction
     const result = await db.$transaction(async (tx) => {
-      if (isInstagramBonus) {
+      if (isInstagramBonus || isGoogleReviewBonus) {
         // row lock: two simultaneous requests for same customer run one after another
         await tx.customer.update({
           where: { id: customer.id },
           data: { lastActiveAt: new Date() }
         });
-        const [alreadyByStamp, alreadyByAudit] = await Promise.all([
-          tx.stamp.findFirst({
-            where: {
-              merchantId: merchant.id,
-              customerId: customer.id,
-              source: "manual_instagram_bonus",
-              deletedAt: null
-            },
-            select: { id: true }
-          }),
-          tx.auditLog.findFirst({
-            where: {
-              merchantId: merchant.id,
-              action: "MANUAL_STAMP_OVERRIDE",
-              AND: [
-                { metadata: { contains: customer.id } },
-                { metadata: { contains: IG_REASON_PREFIX } }
-              ]
-            },
-            select: { id: true }
-          })
-        ]);
-        if (alreadyByStamp || alreadyByAudit) throw new InstagramBonusAlreadyGiven();
+        const checkSource = isGoogleReviewBonus ? "manual_google_review_bonus" : "manual_instagram_bonus";
+        const checkPrefix = isGoogleReviewBonus ? GOOGLE_REVIEW_REASON_PREFIX : IG_REASON_PREFIX;
+        const label = isGoogleReviewBonus ? "Google Review" : "Instagram";
+        if (await hasOneTimeBonus(tx, merchant.id, customer.id, checkSource, checkPrefix)) {
+          throw new BonusAlreadyGivenError(label);
+        }
       }
       // Find or create active CustomerStampCard
       let card = await tx.customerStampCard.findFirst({
@@ -122,7 +208,7 @@ export async function POST(req: NextRequest) {
           stampCardId: template.id,
           customerStampCardId: card.id,
           merchantId: merchant.id,
-          source: isInstagramBonus ? "manual_instagram_bonus" : "manual_override"
+          source: isGoogleReviewBonus ? "manual_google_review_bonus" : isInstagramBonus ? "manual_instagram_bonus" : "manual_override"
         });
       }
       await tx.stamp.createMany({ data: stampData });
@@ -159,7 +245,7 @@ export async function POST(req: NextRequest) {
             customerId: customer.id,
             customerPhone: customer.phone,
             stampsAwarded: count,
-            reason,
+            reason: finalReason,
             newBalance: updatedCard.stampsCollected,
             isCompleted
           })
@@ -182,7 +268,7 @@ export async function POST(req: NextRequest) {
 
     const waText = `⭐ *${cleanStoreName} — Bonus Stamps Added!* 🎁\n\n` +
       `Hey ${customer.name || "VIP Member"}! Aapke account me store team ne *+${count} Stamp(s)* credit kar diye hain!\n\n` +
-      `📋 *Reason:* ${reason}\n` +
+      `📋 *Reason:* ${finalReason}\n` +
       `🎟️ *Current Wallet Balance:* ${result.card.stampsCollected} / ${stampsRequired} Stamps` +
       rewardNotice + `\n\n` +
       `👇 *Apna Live Stamp Card check karein:*\n👉 ${walletUrl}`;
@@ -208,9 +294,9 @@ export async function POST(req: NextRequest) {
       }
     });
   } catch (error: any) {
-    if (error instanceof InstagramBonusAlreadyGiven) {
+    if (error instanceof BonusAlreadyGivenError) {
       return NextResponse.json(
-        { error: "Instagram bonus already given to this customer" },
+        { error: error.message },
         { status: 409 }
       );
     }
