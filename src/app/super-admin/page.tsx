@@ -15,6 +15,7 @@ import { SubscriptionPlansManager } from "@/components/super-admin/subscription-
 import { SuperAdminDigitalCardsManager } from "@/components/super-admin/digital-cards-manager"
 import { DefaultMerchantSettingsManager } from "@/components/super-admin/default-merchant-settings-manager"
 import { GbpOperationsDashboard } from "@/components/super-admin/gbp-operations-dashboard"
+import { GscDailySerpDashboard } from "@/components/super-admin/gsc-daily-serp-dashboard"
 import { WhatsAppFleetMonitor } from "@/components/super-admin/whatsapp-fleet-monitor"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -43,6 +44,7 @@ export default function SuperAdminPage() {
         { id: "subscriptions", label: "Subscriptions & Pricing", icon: CreditCard },
         { id: "analytics", label: "Global Intelligence", icon: Globe },
         { id: "gbp-operations", label: "GMB Optimization", icon: MapPin, badge: "PRO" },
+        { id: "gsc-serp", label: "12-Service SEO SERP", icon: TrendingUp, badge: "9 AM" },
         { id: "whatsapp-fleet", label: "WhatsApp Fleet & Alerts", icon: Smartphone, badge: "DEFENSE" },
       ]
     },
@@ -347,6 +349,7 @@ export default function SuperAdminPage() {
               {activeSection === "digital-cards" && <SuperAdminDigitalCardsManager />}
               {activeSection === "subscriptions" && <SubscriptionManagement />}
               {activeSection === "gbp-operations" && <GbpOperationsDashboard />}
+              {activeSection === "gsc-serp" && <GscDailySerpDashboard />}
               {activeSection === "whatsapp-fleet" && <WhatsAppFleetMonitor />}
               {activeSection === "features" && <FeatureFlags />}
               {activeSection === "ai" && <AIContentStudio />}

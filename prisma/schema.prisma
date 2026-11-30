@@ -1089,6 +1089,26 @@ model GbpKeywordDailyRank {
   @@index([merchantId, keywordType])
 }
 
+model GscKeywordDailyRank {
+  id               String   @id @default(cuid())
+  serviceId        Int
+  serviceName      String
+  targetUrl        String
+  keyword          String
+  position         Float?
+  previousPosition Float?
+  clicks           Int      @default(0)
+  impressions      Int      @default(0)
+  ctr              Float    @default(0)
+  gscDate          String
+  snapshotDate     String
+  capturedAt       DateTime @default(now())
+
+  @@unique([keyword, snapshotDate])
+  @@index([serviceId, snapshotDate])
+  @@index([snapshotDate])
+}
+
 model MerchantTrackedKeyword {
   id                 String    @id @default(cuid())
   merchantId         String

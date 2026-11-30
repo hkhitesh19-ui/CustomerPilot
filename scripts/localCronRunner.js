@@ -97,6 +97,7 @@ function runTick() {
     lastRun.dailySerpDate = ist.dateStr;
     console.log(`[RankLocal Cron] ⏰ 09:00 AM IST Daily Keyword SERP Capture (${ist.dateStr})...`);
     callLocalEndpoint('/api/cron/gbp-daily-serp', 240000);
+    callLocalEndpoint('/api/cron/gsc-daily-serp', 120000);
   }
 
   // 3. Every Monday at 09:30 AM IST: Generate 4 Weekly Posts + Dispatch WhatsApp Approval
