@@ -1,6 +1,6 @@
-import { NextResponse } from "next/server"
+import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
-import { GSC_MASTER_KEYWORDS } from "@/lib/seo/gsc-keywords-catalog"
+import { getActiveGscTrackedKeywords } from "@/lib/seo/gsc-keywords-seed"
 import { fetchGscSearchAnalytics, isGscConfigured } from "@/lib/seo/gsc-client"
 
 export const dynamic = "force-dynamic"
@@ -11,13 +11,20 @@ function getIstDateStr(): string {
   return new Date(Date.now() + istOffsetMs).toISOString().slice(0, 10)
 }
 
+function parseWindowDays(raw: string | null): number {
+  const n = Number(raw || 7)
+  return [7, 14, 28, 90].includes(n) ? n : 7
+}
+
 /**
  * Daily 09:00 AM IST Google Search Console SERP Sync
- * Fetches live GSC Search Analytics for all 120 master keywords (12 services x 10 keywords)
+ * Fetches live GSC Search Analytics for all active tracked keywords
  * and persists daily snapshots to GscKeywordDailyRank without fabricating missing metrics.
  */
-async function handleSync() {
+async function handleSync(req: NextRequest) {
   try {
+    const { searchParams } = new URL(req.url)
+    const windowDays = parseWindowDays(searchParams.get("days"))
     const snapshotDate = getIstDateStr()
 
     if (!isGscConfigured()) {
@@ -25,24 +32,26 @@ async function handleSync() {
         ok: false,
         configured: false,
         snapshotDate,
+        windowDays,
         error: "GSC_CLIENT_EMAIL and GSC_PRIVATE_KEY are not configured. Set them in .env to enable live GSC sync.",
       })
     }
 
-    const gscResult = await fetchGscSearchAnalytics()
+    const activeKeywords = await getActiveGscTrackedKeywords()
+    const gscResult = await fetchGscSearchAnalytics(windowDays)
     if (gscResult.error) {
       return NextResponse.json(
         {
           ok: false,
           configured: gscResult.configured,
           snapshotDate,
+          windowDays,
           error: gscResult.error,
         },
         { status: 502 }
       )
     }
 
-    // Load most recent prior snapshot per keyword for delta calculation
     const previousRows = await db.gscKeywordDailyRank.findMany({
       where: { snapshotDate: { lt: snapshotDate } },
       orderBy: { snapshotDate: "desc" },
@@ -60,7 +69,7 @@ async function handleSync() {
     let top10Count = 0
 
     await db.$transaction(
-      GSC_MASTER_KEYWORDS.map((item) => {
+      activeKeywords.map((item) => {
         const match = gscResult.rows.get(item.keyword.toLowerCase())
         const position = match && match.position > 0 ? Number(match.position.toFixed(1)) : null
         const previousPosition = prevPosMap.get(item.keyword) ?? null
@@ -90,6 +99,7 @@ async function handleSync() {
             clicks,
             impressions,
             ctr,
+            windowDays,
             gscDate: gscResult.endDate,
             capturedAt: new Date(),
           },
@@ -103,6 +113,7 @@ async function handleSync() {
             clicks,
             impressions,
             ctr,
+            windowDays,
             gscDate: gscResult.endDate,
             snapshotDate,
           },
@@ -114,12 +125,13 @@ async function handleSync() {
       ok: true,
       configured: true,
       snapshotDate,
+      windowDays,
       gscWindow: `${gscResult.startDate} to ${gscResult.endDate}`,
-      totalTracked: GSC_MASTER_KEYWORDS.length,
+      totalTracked: activeKeywords.length,
       rankedCount,
       top3Count,
       top10Count,
-      zeroImpressionsCount: GSC_MASTER_KEYWORDS.length - rankedCount,
+      zeroImpressionsCount: activeKeywords.length - rankedCount,
     })
   } catch (err) {
     console.error("[gsc-daily-serp] Sync error:", err)
@@ -130,10 +142,10 @@ async function handleSync() {
   }
 }
 
-export async function GET() {
-  return handleSync()
+export async function GET(req: NextRequest) {
+  return handleSync(req)
 }
 
-export async function POST() {
-  return handleSync()
+export async function POST(req: NextRequest) {
+  return handleSync(req)
 }

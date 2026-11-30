@@ -10,9 +10,15 @@ import {
   AlertTriangle,
   CheckCircle2,
   ExternalLink,
+  Plus,
+  Pencil,
+  Trash2,
+  Check,
+  X,
 } from "lucide-react"
 
 interface GscKeywordItem {
+  id: string
   serviceId: number
   serviceName: string
   targetUrl: string
@@ -22,6 +28,7 @@ interface GscKeywordItem {
   clicks: number
   impressions: number
   ctr: number
+  windowDays: number
   gscDate: string | null
   snapshotDate: string | null
 }
@@ -38,6 +45,7 @@ interface GscPayload {
   siteUrl: string
   snapshotDate: string | null
   gscDate: string | null
+  windowDays: number
   lastCapturedAt: string | null
   availableDates: string[]
   services: GscServiceSummary[]
@@ -65,6 +73,20 @@ export function GscDailySerpDashboard() {
   const [rankBucket, setRankBucket] = useState<RankBucket>("all")
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedDate, setSelectedDate] = useState<string>("")
+  const [windowDays, setWindowDays] = useState<number>(7)
+
+  // Add Keyword State
+  const [showAddForm, setShowAddForm] = useState(false)
+  const [newServiceId, setNewServiceId] = useState<number>(1)
+  const [newKeyword, setNewKeyword] = useState("")
+  const [newTargetUrl, setNewTargetUrl] = useState("")
+  const [savingCrud, setSavingCrud] = useState(false)
+
+  // Edit Keyword State
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editKeyword, setEditKeyword] = useState("")
+  const [editTargetUrl, setEditTargetUrl] = useState("")
+  const [editServiceId, setEditServiceId] = useState<number>(1)
 
   const loadData = async (dateOverride?: string) => {
     setLoading(true)
@@ -75,6 +97,7 @@ export function GscDailySerpDashboard() {
       if (json.ok) {
         setData(json)
         if (!dateOverride && json.snapshotDate) setSelectedDate(json.snapshotDate)
+        if (json.windowDays) setWindowDays(json.windowDays)
       }
     } catch (e) {
       console.error("Failed to fetch GSC SERP data:", e)
@@ -91,11 +114,11 @@ export function GscDailySerpDashboard() {
     setSyncing(true)
     setSyncMessage(null)
     try {
-      const res = await fetch("/api/cron/gsc-daily-serp", { method: "POST" })
+      const res = await fetch(`/api/cron/gsc-daily-serp?days=${windowDays}`, { method: "POST" })
       const json = await res.json()
       if (json.ok) {
         setSyncMessage(
-          `Synced ${json.totalTracked} keywords (${json.rankedCount} ranked, ${json.top3Count} in Top 3) for GSC window ${json.gscWindow}.`
+          `Synced ${json.totalTracked} keywords (${json.rankedCount} ranked, ${json.top3Count} in Top 3) for ${json.windowDays}-day GSC window (${json.gscWindow}).`
         )
         await loadData()
       } else {
@@ -105,6 +128,88 @@ export function GscDailySerpDashboard() {
       setSyncMessage("Network error while syncing GSC.")
     } finally {
       setSyncing(false)
+    }
+  }
+
+  const handleAddKeyword = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newKeyword.trim()) return
+    setSavingCrud(true)
+    setSyncMessage(null)
+    try {
+      const res = await fetch("/api/admin/gsc-daily-serp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          serviceId: newServiceId,
+          keyword: newKeyword.trim(),
+          targetUrl: newTargetUrl.trim() || undefined,
+        }),
+      })
+      const json = await res.json()
+      if (json.ok) {
+        setNewKeyword("")
+        setNewTargetUrl("")
+        setShowAddForm(false)
+        setSyncMessage(`Added keyword "${json.item.keyword}". Click "Sync GSC Now" to fetch its rank.`)
+        await loadData(selectedDate || undefined)
+      } else {
+        setSyncMessage(json.error || "Failed to add keyword")
+      }
+    } finally {
+      setSavingCrud(false)
+    }
+  }
+
+  const startEdit = (row: GscKeywordItem) => {
+    setEditingId(row.id)
+    setEditKeyword(row.keyword)
+    setEditTargetUrl(row.targetUrl)
+    setEditServiceId(row.serviceId)
+  }
+
+  const handleSaveEdit = async (id: string) => {
+    setSavingCrud(true)
+    setSyncMessage(null)
+    try {
+      const res = await fetch("/api/admin/gsc-daily-serp", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id,
+          serviceId: editServiceId,
+          keyword: editKeyword.trim(),
+          targetUrl: editTargetUrl.trim(),
+        }),
+      })
+      const json = await res.json()
+      if (json.ok) {
+        setEditingId(null)
+        await loadData(selectedDate || undefined)
+      } else {
+        setSyncMessage(json.error || "Failed to update keyword")
+      }
+    } finally {
+      setSavingCrud(false)
+    }
+  }
+
+  const handleDeleteKeyword = async (row: GscKeywordItem) => {
+    if (!window.confirm(`Delete keyword "${row.keyword}"?`)) return
+    setSavingCrud(true)
+    setSyncMessage(null)
+    try {
+      const res = await fetch(`/api/admin/gsc-daily-serp?id=${encodeURIComponent(row.id)}`, {
+        method: "DELETE",
+      })
+      const json = await res.json()
+      if (json.ok) {
+        await loadData(selectedDate || undefined)
+      } else {
+        setSyncMessage(json.error || "Failed to delete keyword")
+      }
+    } finally {
+      setSavingCrud(false)
     }
   }
 
@@ -137,18 +242,33 @@ export function GscDailySerpDashboard() {
   return (
     <div className="space-y-6">
       {/* Header & Controls */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/70 border border-slate-800 rounded-2xl p-5">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 bg-slate-900/70 border border-slate-800 rounded-2xl p-5">
         <div>
           <h2 className="text-xl font-black text-white flex items-center gap-2">
             12-Service Google Search Console SERP Tracker
           </h2>
           <p className="text-xs text-slate-400 mt-1">
             Daily 09:00 AM IST sync · {data?.siteUrl || "sc-domain:customerpilot.in"} ·{" "}
-            {data?.gscDate ? `GSC Data Through: ${data.gscDate} (1-2 day official Google lag)` : "Not synced yet"}
+            {data?.gscDate
+              ? `GSC Data Through: ${data.gscDate} (${data.windowDays}d window, 1-2d official lag)`
+              : "Not synced yet"}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* Time Duration Selector */}
+          <select
+            value={windowDays}
+            onChange={(e) => setWindowDays(Number(e.target.value))}
+            aria-label="GSC Time Duration"
+            className="bg-slate-800 border border-slate-700 text-xs text-slate-200 rounded-lg px-3 py-2"
+          >
+            <option value={7}>Duration: Last 7 Days</option>
+            <option value={14}>Duration: Last 14 Days</option>
+            <option value={28}>Duration: Last 28 Days</option>
+            <option value={90}>Duration: Last 90 Days</option>
+          </select>
+
           {data?.availableDates && data.availableDates.length > 0 && (
             <select
               value={selectedDate}
@@ -165,6 +285,14 @@ export function GscDailySerpDashboard() {
               ))}
             </select>
           )}
+
+          <button
+            onClick={() => setShowAddForm((v) => !v)}
+            className="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Add Keyword
+          </button>
 
           <button
             onClick={handleSyncNow}
@@ -184,6 +312,66 @@ export function GscDailySerpDashboard() {
           </a>
         </div>
       </div>
+
+      {/* Add Keyword Inline Form */}
+      {showAddForm && (
+        <form
+          onSubmit={handleAddKeyword}
+          className="bg-slate-900/90 border border-indigo-500/40 rounded-2xl p-4 grid grid-cols-1 md:grid-cols-4 gap-3 items-end"
+        >
+          <div>
+            <label className="block text-[11px] text-slate-400 mb-1">Service (1–12)</label>
+            <select
+              value={newServiceId}
+              onChange={(e) => setNewServiceId(Number(e.target.value))}
+              className="w-full bg-slate-800 border border-slate-700 text-xs text-slate-200 rounded-lg px-3 py-2"
+            >
+              {data?.services.map((s) => (
+                <option key={s.serviceId} value={s.serviceId}>
+                  #{s.serviceId} {s.serviceName}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-[11px] text-slate-400 mb-1">Target Keyword</label>
+            <input
+              type="text"
+              required
+              value={newKeyword}
+              onChange={(e) => setNewKeyword(e.target.value)}
+              placeholder="e.g. best bakery loyalty app india"
+              className="w-full bg-slate-800 border border-slate-700 text-xs text-slate-200 rounded-lg px-3 py-2"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] text-slate-400 mb-1">Target URL (optional)</label>
+            <input
+              type="text"
+              value={newTargetUrl}
+              onChange={(e) => setNewTargetUrl(e.target.value)}
+              placeholder="/whatsapp-digital-loyalty-card"
+              className="w-full bg-slate-800 border border-slate-700 text-xs text-slate-200 rounded-lg px-3 py-2"
+            />
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              disabled={savingCrud}
+              className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold px-4 py-2 rounded-lg cursor-pointer"
+            >
+              {savingCrud ? "Saving..." : "Save Keyword"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowAddForm(false)}
+              className="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* GSC Configuration Status Banner */}
       {data && !data.gscConfigured && (
@@ -223,8 +411,8 @@ export function GscDailySerpDashboard() {
             { label: "Top 3 (Pos <= 3.5)", val: data.summary.top3Count, color: "text-emerald-400" },
             { label: "Top 10 (Page 1)", val: data.summary.top10Count, color: "text-cyan-400" },
             { label: "Near Page 1 (11-20)", val: data.summary.nearPage1Count, color: "text-amber-400" },
-            { label: "Total Clicks (7d)", val: data.summary.totalClicks, color: "text-blue-400" },
-            { label: "Impressions (7d)", val: data.summary.totalImpressions, color: "text-purple-400" },
+            { label: `Total Clicks (${windowDays}d)`, val: data.summary.totalClicks, color: "text-blue-400" },
+            { label: `Impressions (${windowDays}d)`, val: data.summary.totalImpressions, color: "text-purple-400" },
           ].map((kpi) => (
             <div key={kpi.label} className="bg-slate-900/70 border border-slate-800 rounded-xl p-4">
               <div className="text-[11px] text-slate-400 font-medium">{kpi.label}</div>
@@ -300,31 +488,67 @@ export function GscDailySerpDashboard() {
               <th className="p-3 text-right">Clicks</th>
               <th className="p-3 text-right">Impressions</th>
               <th className="p-3 text-right">CTR</th>
+              <th className="p-3 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/70">
             {filteredItems.map((row) => {
+              const isEditing = editingId === row.id
               const delta =
                 row.position !== null && row.previousPosition !== null
                   ? Number((row.previousPosition - row.position).toFixed(1))
                   : null
 
               return (
-                <tr key={`${row.serviceId}-${row.keyword}`} className="hover:bg-slate-800/40">
+                <tr key={row.id} className="hover:bg-slate-800/40">
                   <td className="p-3 font-semibold text-slate-300 whitespace-nowrap">
-                    #{row.serviceId} {row.serviceName}
+                    {isEditing ? (
+                      <select
+                        value={editServiceId}
+                        onChange={(e) => setEditServiceId(Number(e.target.value))}
+                        className="bg-slate-800 border border-slate-700 text-xs text-slate-200 rounded px-2 py-1"
+                      >
+                        {data?.services.map((s) => (
+                          <option key={s.serviceId} value={s.serviceId}>
+                            #{s.serviceId} {s.serviceName}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      `#${row.serviceId} ${row.serviceName}`
+                    )}
                   </td>
-                  <td className="p-3 font-medium text-white">{row.keyword}</td>
+                  <td className="p-3 font-medium text-white">
+                    {isEditing ? (
+                      <input
+                        type="text"
+                        value={editKeyword}
+                        onChange={(e) => setEditKeyword(e.target.value)}
+                        className="bg-slate-800 border border-slate-700 text-xs text-white rounded px-2 py-1 w-full min-w-[200px]"
+                      />
+                    ) : (
+                      row.keyword
+                    )}
+                  </td>
                   <td className="p-3">
-                    <a
-                      href={`https://customerpilot.in${row.targetUrl}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-cyan-400 hover:underline"
-                    >
-                      {row.targetUrl}
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
+                    {isEditing ? (
+                      <input
+                        type="text"
+                        value={editTargetUrl}
+                        onChange={(e) => setEditTargetUrl(e.target.value)}
+                        className="bg-slate-800 border border-slate-700 text-xs text-cyan-300 rounded px-2 py-1 w-full min-w-[160px]"
+                      />
+                    ) : (
+                      <a
+                        href={`https://customerpilot.in${row.targetUrl}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-cyan-400 hover:underline"
+                      >
+                        {row.targetUrl}
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
                   </td>
                   <td className="p-3 text-right font-black">
                     {row.position === null ? (
@@ -357,6 +581,45 @@ export function GscDailySerpDashboard() {
                   <td className="p-3 text-right text-slate-200">{row.clicks}</td>
                   <td className="p-3 text-right text-slate-300">{row.impressions}</td>
                   <td className="p-3 text-right text-slate-400">{row.ctr}%</td>
+                  <td className="p-3 text-right whitespace-nowrap">
+                    {isEditing ? (
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          onClick={() => handleSaveEdit(row.id)}
+                          disabled={savingCrud}
+                          title="Save"
+                          className="p-1 text-emerald-400 hover:bg-slate-800 rounded cursor-pointer"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => setEditingId(null)}
+                          title="Cancel"
+                          className="p-1 text-slate-400 hover:bg-slate-800 rounded cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          onClick={() => startEdit(row)}
+                          title="Edit keyword"
+                          className="p-1 text-slate-400 hover:text-cyan-300 hover:bg-slate-800 rounded cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteKeyword(row)}
+                          disabled={savingCrud}
+                          title="Delete keyword"
+                          className="p-1 text-slate-400 hover:text-rose-400 hover:bg-slate-800 rounded cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </td>
                 </tr>
               )
             })}

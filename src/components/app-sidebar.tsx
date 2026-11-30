@@ -121,6 +121,10 @@ const referralNav = [
 
 ]
 
+const websiteSeoNav = [
+  { name: "12-Service SEO SERP", href: "/dashboard/website-seo", icon: TrendingUp },
+]
+
 
 
 const bottomNav = [
@@ -406,6 +410,11 @@ export function AppSidebar() {
         {/* Referrals Section */}
 
         <NavGroup label="Referrals" items={referralNav} pathname={pathname} onItemClick={handleNavClick} />
+
+        {/* Website SEO Section (CustomerPilot HQ Merchant Only) */}
+        {merchant?.email?.toLowerCase() === "customerpilot1@gmail.com" && (
+          <NavGroup label="Website SEO" items={websiteSeoNav} pathname={pathname} onItemClick={handleNavClick} />
+        )}
 
 
 

@@ -1100,6 +1100,7 @@ model GscKeywordDailyRank {
   clicks           Int      @default(0)
   impressions      Int      @default(0)
   ctr              Float    @default(0)
+  windowDays       Int      @default(7)
   gscDate          String
   snapshotDate     String
   capturedAt       DateTime @default(now())
@@ -1107,6 +1108,19 @@ model GscKeywordDailyRank {
   @@unique([keyword, snapshotDate])
   @@index([serviceId, snapshotDate])
   @@index([snapshotDate])
+}
+
+model GscTrackedKeyword {
+  id          String   @id @default(cuid())
+  serviceId   Int
+  serviceName String
+  targetUrl   String
+  keyword     String   @unique
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([serviceId, isActive])
 }
 
 model MerchantTrackedKeyword {

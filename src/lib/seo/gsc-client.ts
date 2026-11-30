@@ -24,15 +24,17 @@ export function isGscConfigured(): boolean {
   return Boolean(process.env.GSC_CLIENT_EMAIL && process.env.GSC_PRIVATE_KEY)
 }
 
-function getGscDateWindow(): { startDate: string; endDate: string } {
+function getGscDateWindow(windowDays = 7): { startDate: string; endDate: string; windowDays: number } {
+  const safeDays = [7, 14, 28, 90].includes(windowDays) ? windowDays : 7
   // Google Search Console Search Analytics has an official 1-2 day processing lag.
-  // Querying a 7-day window ending 2 days ago returns reliable finalized rankings.
+  // Querying a window ending 2 days ago returns reliable finalized rankings.
   const now = new Date()
   const end = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000)
-  const start = new Date(end.getTime() - 6 * 24 * 60 * 60 * 1000)
+  const start = new Date(end.getTime() - (safeDays - 1) * 24 * 60 * 60 * 1000)
   return {
     startDate: start.toISOString().slice(0, 10),
     endDate: end.toISOString().slice(0, 10),
+    windowDays: safeDays,
   }
 }
 
@@ -78,9 +80,9 @@ async function getGscAccessToken(clientEmail: string, privateKeyRaw: string): Pr
  * Fetches Search Analytics query rows from Google Search Console API v3.
  * Never fabricates metrics when credentials are missing or API fails.
  */
-export async function fetchGscSearchAnalytics(): Promise<GscFetchResult> {
+export async function fetchGscSearchAnalytics(requestedDays = 7): Promise<GscFetchResult> {
   const siteUrl = process.env.GSC_SITE_URL || "sc-domain:customerpilot.in"
-  const { startDate, endDate } = getGscDateWindow()
+  const { startDate, endDate } = getGscDateWindow(requestedDays)
   const rows = new Map<string, GscQueryMetrics>()
 
   const clientEmail = process.env.GSC_CLIENT_EMAIL
