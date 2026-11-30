@@ -8,7 +8,7 @@ import {
   Settings, Globe, Shield, Code, Zap, Crown, Store, Check, X, Search,
   MessageSquare, RefreshCw, RotateCcw, Activity, Server, Cpu, Sparkles,
   Layers, ArrowUpRight, Lock, CheckCircle2, ChevronRight, Trash2, AlertTriangle, Eye, UserX, LogOut,
-  MapPin, Menu, ExternalLink, Clock, Rocket, Loader2, Edit3, Smartphone, Gift, Calendar, Plus
+  MapPin, Menu, ExternalLink, Clock, Rocket, Loader2, Edit3, Smartphone, Gift, Calendar, Plus, TrendingUp
 } from "lucide-react"
 import { WhatsAppTemplateManager } from "@/components/whatsapp-template-manager"
 import { SubscriptionPlansManager } from "@/components/super-admin/subscription-plans-manager"
