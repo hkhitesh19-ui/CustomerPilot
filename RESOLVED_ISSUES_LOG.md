@@ -8174,3 +8174,11 @@ ext.config.ts Content Security Policy to eliminate browser console CSP warnings.
   3. Added `GET /api/customers/manual-stamps?phone=...` lookup + 1-time per customer lock (`409`) and rule-based stamp counts for `GOOGLE_REVIEW` (`template.googleReviewBonus || 1`) and `INSTAGRAM_FOLLOW_STORY` in `src/app/api/customers/manual-stamps/route.ts`.
   4. Added LiveQueue WhatsApp number search bar in `src/app/dashboard/queue/page.tsx` wired to `ManualStampModal.tsx` with 1-click verified buttons and 1-time awarded badges.
 - **Status**: ✅ Resolved and Verified locally via 7/7 Adversarial Master Gates (NOT pushed or deployed yet; awaiting user `approved`).
+
+
+---
+## [01 Dec 2026] Issue: "Reset Test Customers (Fresh Testing)" Button Re-Seeding Hitesh Kumar (CP-4707) After Wipe
+- **Symptom**: Clicking `"Reset Test Customers (Fresh Testing)"` in SuperAdmin impersonation mode for Cake Connection reported success, yet scanning the Loyalty QR immediately afterward triggered `"Welcome back, Hitesh Kumar!"` (`QR_WELCOME_RETURNING`) instead of treating the user as a brand-new customer.
+- **Root Cause**: In `src/app/api/admin/merchants/route.ts` (`action === 'reset_customers'`), right after `tx.customer.deleteMany({ where: { merchantId } })`, a legacy `9b. Deterministic Re-Seed` block immediately ran `tx.customer.create(...)` to recreate `Hitesh Kumar` (`919033304707`, `referralCode: 'CP-4707'`, `lifetimeStamps: 2`) whenever `merchantId === 'cmtymavfx0002kx008lbfvp57'` or the name matched `'cake connection'`.
+- **Resolution**: Removed the legacy `9b. Deterministic Re-Seed` block from `src/app/api/admin/merchants/route.ts` so `reset_customers` wipes all customer records cleanly to `0` (`Remaining Customers: 0, Stamps: 0`) for genuine fresh testing.
+- **Status**: ✅ Resolved and Verified locally (committed locally; awaiting user confirmation before push & VPS deploy).
