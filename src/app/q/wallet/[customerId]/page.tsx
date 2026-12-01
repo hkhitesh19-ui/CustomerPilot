@@ -1,6 +1,7 @@
 import { db } from "@/lib/db"
 import { notFound } from "next/navigation"
 import { DigitalWalletClient } from "@/components/wallet/DigitalWalletClient"
+import { resolveMerchantReviewUrl } from "@/lib/review-scheduler"
 
 export const dynamic = "force-dynamic"
 
@@ -199,7 +200,7 @@ export default async function WalletPage({
     reviewStatus: {
       hasPostedReview,
       hasPostedPhoto,
-      reviewUrl: `/review?c=${customer.id}&m=${customer.merchantId}`
+      reviewUrl: resolveMerchantReviewUrl(customer.merchant, customer.id)
     }
   }
 

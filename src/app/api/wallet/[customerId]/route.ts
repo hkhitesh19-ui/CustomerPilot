@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
+import { resolveMerchantReviewUrl } from "@/lib/review-scheduler"
 
 export const dynamic = "force-dynamic"
 
@@ -131,7 +132,7 @@ export async function GET(
       reviewStatus: {
         hasPostedReview,
         hasPostedPhoto,
-        reviewUrl: `/review?c=${customer.id}&m=${customer.merchantId}`
+        reviewUrl: resolveMerchantReviewUrl(customer.merchant, customer.id)
       }
     })
   } catch (error: any) {

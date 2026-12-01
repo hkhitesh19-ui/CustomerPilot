@@ -1,5 +1,6 @@
 import { db } from "@/lib/db"
 import { sendCentralWhatsAppMessage } from "@/lib/whatsapp-service"
+import { resolveMerchantReviewUrl } from "@/lib/review-scheduler"
 
 export interface ParsedOrderItem {
   name: string
@@ -461,11 +462,12 @@ export async function updateOrderStatus(params: {
         : `🛵 Delivery partner aapki taraf nikal chuka hai!`) +
       `\n\nThank you! ❤️`
   } else if (status === "DELIVERED") {
+    const reviewUrl = resolveMerchantReviewUrl(order.merchant, order.customerId)
     msgText =
       `🎉 *Order #${order.orderNo} Complete!*\n\n` +
       `${order.customerName || "Customer"} ji, hope you enjoy your delicious treat from *${order.merchant.name}*! 🍰✨\n\n` +
       `Agar aapko pasand aaya to hume Google par 5-Star review zaroor dein:\n` +
-      `👉 https://customerpilot.in/review?m=${order.merchantId}\n\n` +
+      `👉 ${reviewUrl}\n\n` +
       `Have a wonderful day! ❤️`
   }
 

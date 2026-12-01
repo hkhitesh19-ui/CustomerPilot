@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef, useState } from "react"
-import { Copy, Check, ExternalLink, Sparkles, Gift, ArrowLeft, Info, MapPin, Camera, ShoppingBag } from "lucide-react"
+import { Copy, Check, ExternalLink, Sparkles, ArrowLeft, Info, MapPin, ShoppingBag } from "lucide-react"
 import {
   V2MicroContextBar,
   V2PhotoNudgeAndShield,
@@ -50,9 +50,6 @@ export function ReviewEditor({
   initialMemoryLogId?: string | null,
   ownerWhatsAppPhone?: string | null
 }) {
-    const reviewBonus = bonusInfo?.googleReviewBonus ?? 2
-  const photoBonus = bonusInfo?.photoBonus ?? 2
-  const maxPossibleBonus = reviewBonus + photoBonus
 
   // Category-Aware Labels & Emojis
   const cLower = ((category || "") + " " + (merchant?.name || "")).toLowerCase()
@@ -388,18 +385,11 @@ export function ReviewEditor({
             </div>
           </div>
 
-          {/* CustomerPilot VIP Bonus Pill (Only if Loyalty Enabled) */}
-          {isLoyaltyEnabled ? (
-            <div className="flex items-center gap-1 bg-[#E6F4EA] border border-[#CEEAD6] text-[#137333] px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold shrink-0">
-              <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#137333]" />
-              <span>+{maxPossibleBonus} Bonus Stamps</span>
-            </div>
-          ) : (
-            <div className="flex items-center gap-1 bg-amber-50 border border-amber-200 text-amber-800 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold shrink-0 shadow-2xs">
-              <span className="text-amber-500 text-[10px]">⭐</span>
-              <span>5-Star Verified</span>
-            </div>
-          )}
+          {/* Policy-Safe 5-Star Verified Pill */}
+          <div className="flex items-center gap-1 bg-amber-50 border border-amber-200 text-amber-800 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold shrink-0 shadow-2xs">
+            <span className="text-amber-500 text-[10px]">⭐</span>
+            <span>5-Star Verified</span>
+          </div>
         </header>
 
         <div className="p-3 sm:p-6 space-y-2.5 sm:space-y-4">
@@ -680,30 +670,6 @@ export function ReviewEditor({
             )}
           </div>
 
-          {/* Photo Bonus Incentive Strip (Ultra-Compact on Mobile) */}
-          {isLoyaltyEnabled && (
-            <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-amber-50/90 via-emerald-50/80 to-amber-50/90 border border-emerald-300 p-2 sm:p-3 shadow-2xs">
-              <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-gradient-to-br from-amber-400 via-emerald-500 to-emerald-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
-                  <Camera className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] sm:text-xs font-bold text-slate-900 tracking-tight">
-                      🎁 +{photoBonus || 2} Photo Reward
-                    </span>
-                    <span className="px-1.5 py-0.2 rounded-full bg-emerald-600 text-white text-[9px] font-black uppercase">
-                      Bonus
-                    </span>
-                  </div>
-                  <p className="text-[10px] sm:text-[11px] text-slate-700 font-medium truncate">
-                    Attach photo on Google Maps for +{photoBonus || 2} extra stamps! 📸
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
           {/* 1-Click Copy & Open Google Button (Compact High-Impact CTA) */}
           <button 
             type="button"
@@ -751,16 +717,16 @@ export function ReviewEditor({
             </a>
           </div>
 
-          {/* Live Digital Wallet Button on Submitted (Only for Loyalty) */}
-          {submitted && isLoyaltyEnabled && (
+          {/* Live Digital Wallet Button on Submitted (Only for Loyalty, zero bonus/stamp claims) */}
+          {submitted && isLoyaltyEnabled && customer?.id && (
             <div className="p-4 bg-[#E6F4EA] border border-[#CEEAD6] rounded-2xl text-center space-y-3 animate-in fade-in zoom-in-95 duration-300">
               <div className="inline-flex p-2 bg-white rounded-full text-[#137333] shadow-xs">
                 <Sparkles className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="font-bold text-[#137333] text-sm">Review Submitted! Bonus Added 🎉</h3>
+                <h3 className="font-bold text-[#137333] text-sm">Thank You for Your Review! ⭐</h3>
                 <p className="text-xs text-[#3C4043] mt-1">
-                  We have credited your bonus stamps to your mobile VIP Wallet!
+                  Your authentic feedback helps {merchant.name || "us"} serve you better.
                 </p>
               </div>
               <a
@@ -779,16 +745,8 @@ export function ReviewEditor({
             <p className="text-xs text-[#5F6368] leading-relaxed">
               {isEditingExisting 
                 ? "💡 Google will open your previous review. Select the text, paste this new draft, and hit Post!" 
-                : isLoyaltyEnabled
-                ? "After posting, our system will automatically credit bonus stamps to your VIP Wallet! 🎁"
                 : "Thank you for supporting our business! Your authentic Google review helps us grow. ⭐"}
             </p>
-            {isLoyaltyEnabled && (
-              <p className="text-[11px] text-emerald-700 font-semibold flex items-center justify-center gap-1">
-                <Camera className="w-3.5 h-3.5 text-emerald-600 shrink-0 inline" />
-                <span>Attach a photo on Google Maps for +{photoBonus || 2} extra stamps!</span>
-              </p>
-            )}
           </div>
         </div>
 

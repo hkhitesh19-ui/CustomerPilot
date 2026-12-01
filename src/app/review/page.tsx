@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation"
 import { hasModule } from "@/lib/feature-gate"
 import { db } from "@/lib/db"
 import { ReviewEditor } from "@/components/review/ReviewEditor"
@@ -163,6 +164,11 @@ export default async function ReviewPage({
   }
   if (!googleReviewLink && !googlePlaceId) {
     googleReviewLink = fallbackMapsSearchUrl
+  }
+
+  // Merchants without the AI Google Review (REVIEWS) module go straight to their normal Google Review link.
+  if (!hasModule(merchant, "REVIEWS")) {
+    redirect(googleReviewLink || fallbackMapsSearchUrl)
   }
 
   // Fetch existing review if customer already posted previously

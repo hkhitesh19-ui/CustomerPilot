@@ -3,14 +3,22 @@ import { hasModule } from "@/lib/feature-gate"
 
 /** Resolve Smart AI Google Review URL (if REVIEWS module enabled) or merchant's normal Google Review link. */
 export function resolveMerchantReviewUrl(
-  merchant: { id: string; enabledModules?: string | null; googleReviewLink?: string | null },
-  customerId: string
+  merchant: { id: string; enabledModules?: string | null; googleReviewLink?: string | null; googlePlaceId?: string | null; name?: string | null; address?: string | null },
+  customerId?: string | null
 ): string {
   if (hasModule(merchant, "REVIEWS")) {
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://customerpilot.in"
-    return `${baseUrl}/review?c=${customerId}&m=${merchant.id}`
+    return customerId
+      ? `${baseUrl}/review?c=${customerId}&m=${merchant.id}`
+      : `${baseUrl}/review?m=${merchant.id}`
   }
-  return merchant.googleReviewLink?.trim() || ""
+  if (merchant.googleReviewLink?.trim()) {
+    return merchant.googleReviewLink.trim()
+  }
+  if (merchant.googlePlaceId && merchant.googlePlaceId !== "ChIJnv3BJRZhpx5DLTbjrz7FNVdlt19") {
+    return `https://search.google.com/local/writereview?placeid=${merchant.googlePlaceId}`
+  }
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${merchant.name || "Store"} ${merchant.address || ""}`.trim())}`
 }
 
 /** Build direct review request message with zero stamp/point/bonus incentive wording. */

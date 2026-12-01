@@ -4,9 +4,6 @@
 import { NextRequest } from "next/server"
 import { db } from "@/lib/db"
 import { ok, err, requireMerchant } from "@/lib/api"
-import { calculateReviewBonus } from "@/lib/review-engine"
-import { awardStampsForBill } from "@/lib/stamp-engine"
-import { CommunicationService } from "@/communication/services/CommunicationService"
 
 export async function POST(req: NextRequest) {
   const merchant = await requireMerchant()
@@ -49,7 +46,8 @@ export async function POST(req: NextRequest) {
     }
   }
   // -----------------------------------------------------------------------------
-  const bonus = calculateReviewBonus({ rating: review.rating, hasPhoto: !!hasPhoto })
+  // Manual verification policy: Google Review stamps are awarded manually by the merchant.
+  const bonus = 0
 
   const updated = await db.review.update({
     where: { id: reviewId },
@@ -58,50 +56,10 @@ export async function POST(req: NextRequest) {
       photoUrl: hasPhoto ? "https://example.com/photo.jpg" : null,
       status: "submitted",
       submittedAt: new Date(),
-      bonusStampsAwarded: bonus,
-      photoBonusStamps: hasPhoto ? 2 : 0,
+      bonusStampsAwarded: 0,
+      photoBonusStamps: 0,
     },
   })
-
-  // Award bonus stamps to customer
-  const customer = await db.customer.findUnique({ where: { id: review.customerId } })
-  if (customer) {
-    const template = await db.stampCard.findFirst({ where: { merchantId: merchant.id, active: true } })
-    if (template) {
-      let card = await db.customerStampCard.findFirst({
-        where: { customerId: customer.id, stampCardId: template.id, completed: false, redeemed: false },
-      })
-      if (!card) {
-        card = await db.customerStampCard.create({
-          data: { customerId: customer.id, stampCardId: template.id, merchantId: merchant.id, stampsCollected: 0 },
-        })
-      }
-      for (let i = 0; i < bonus; i++) {
-        await db.stamp.create({
-          data: { customerId: customer.id, stampCardId: template.id, customerStampCardId: card.id, merchantId: merchant.id, source: "review_bonus" },
-        })
-      }
-      const newCount = Math.min(card.stampsCollected + bonus, template.stampsRequired)
-      await db.customerStampCard.update({
-        where: { id: card.id },
-        data: { stampsCollected: newCount, completed: newCount >= template.stampsRequired },
-      })
-      await db.customer.update({
-        where: { id: customer.id },
-        data: { lifetimeStamps: { increment: bonus } },
-      })
-    }
-
-    // WhatsApp thank-you via CommunicationService
-    if (customer.whatsappOptIn && customer.phone) {
-      await CommunicationService.dispatch({
-        to: customer.phone,
-        templateName: "review_thank_you",
-        variables: { name: customer.name, bonus: String(bonus) },
-        metadata: { merchantId: merchant.id, customerId: customer.id }
-      }).catch(e => console.error("[ReviewSubmit] Dispatch Error:", e))
-    }
-  }
 
   await db.auditLog.create({
     data: {

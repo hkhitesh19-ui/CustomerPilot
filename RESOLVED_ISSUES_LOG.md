@@ -8182,3 +8182,17 @@ ext.config.ts Content Security Policy to eliminate browser console CSP warnings.
 - **Root Cause**: In `src/app/api/admin/merchants/route.ts` (`action === 'reset_customers'`), right after `tx.customer.deleteMany({ where: { merchantId } })`, a legacy `9b. Deterministic Re-Seed` block immediately ran `tx.customer.create(...)` to recreate `Hitesh Kumar` (`919033304707`, `referralCode: 'CP-4707'`, `lifetimeStamps: 2`) whenever `merchantId === 'cmtymavfx0002kx008lbfvp57'` or the name matched `'cake connection'`.
 - **Resolution**: Removed the legacy `9b. Deterministic Re-Seed` block from `src/app/api/admin/merchants/route.ts` so `reset_customers` wipes all customer records cleanly to `0` (`Remaining Customers: 0, Stamps: 0`) for genuine fresh testing.
 - **Status**: ✅ Resolved and Verified locally (committed locally; awaiting user confirmation before push & VPS deploy).
+
+
+---
+## [01 Dec 2026] Issue: Remove Auto Google Review WhatsApp/Stamp Flow, Clean Review UI Incentive Copy & Route Non-AI-Review Merchants to Direct Google Link
+- **Symptom**:
+  1. Clicking "Copy & Post on Google Maps" on the review page triggered `POST /api/reviews/record-google-post`, which still dispatched an automatic WhatsApp wallet/thank-you message (`review_bonus_reward`), and `POST /api/reviews/submit` still auto-credited `review_bonus` stamps.
+  2. The customer AI Google Review page (`ReviewEditor.tsx`) still showed `+0 Bonus Stamps`, `🎁 +2 Photo Reward BONUS — Attach photo on Google Maps for +2 extra stamps!`, and `Review Submitted! Bonus Added 🎉` / `automatically credit bonus stamps`.
+  3. Several links (`/review`, `order-bot.ts`, `webhook/evolution/route.ts`, `wallet`) still opened `/review?...` even for merchants without the `REVIEWS` (AI Google Review) module.
+- **Root Cause**: Legacy incentive UI blocks in `ReviewEditor.tsx`, leftover `sendCentralWhatsAppMessage` / stamp-awarding blocks in `record-google-post/route.ts` and `submit/route.ts`, and hardcoded `/review?` URLs bypassing `resolveMerchantReviewUrl()`.
+- **Resolution**:
+  1. Removed automatic WhatsApp `review_bonus_reward` dispatch from `src/app/api/reviews/record-google-post/route.ts` and automatic `review_bonus` stamp creation from `src/app/api/reviews/submit/route.ts` (manual merchant approval via `/api/customers/manual-stamps` remains the sole path for Google Review & Instagram stamps).
+  2. Removed all `stamps`, `reward`, and `bonus` UI text/badges from `src/components/review/ReviewEditor.tsx`.
+  3. Added `!hasModule(merchant, "REVIEWS")` redirect to `merchant.googleReviewLink` in `src/app/review/page.tsx` and updated `order-bot.ts`, `webhook/evolution/route.ts`, `q/wallet/[customerId]/page.tsx`, and `api/wallet/[customerId]/route.ts` to use `resolveMerchantReviewUrl()`.
+- **Status**: ✅ Resolved and Verified locally via 7/7 Adversarial Master Gates (awaiting user `approved` before push & VPS deploy).

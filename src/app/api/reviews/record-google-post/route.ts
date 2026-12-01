@@ -2,59 +2,9 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { generateAIReviewReply, getCleanMerchantName } from '@/lib/ai-review-reply';
 import { postReviewReplyToGBP } from '@/lib/google-reviews-service';
-import { sendCentralWhatsAppMessage } from '@/lib/whatsapp-service';
 import { hasModule } from '@/lib/feature-gate';
 
 // Stamps for Google Reviews are awarded manually by the merchant/cashier after verification.
-
-const EVOLUTION_API_URL = process.env.EVOLUTION_API_URL;
-const EVOLUTION_API_KEY = process.env.EVOLUTION_API_KEY;
-
-async function sendWhatsApp(merchantId: string, toPhone: string, text: string, template: string, customerId?: string) {
-  try {
-    if (!EVOLUTION_API_URL || !EVOLUTION_API_KEY) {
-      console.error("[Review Post Action] EVOLUTION_API_URL or EVOLUTION_API_KEY not configured — skipping WhatsApp dispatch");
-      return { ok: false };
-    }
-    const merchant = await db.merchant.findUnique({ where: { id: merchantId } });
-    const instanceName = merchant?.whatsappInstanceName || `CP_M_${merchantId}`;
-    
-    console.log(`[Review Post Action] 🚀 Attempting WhatsApp send via instance: ${instanceName} to +${toPhone}`);
-
-    const res = await fetch(`${EVOLUTION_API_URL}/message/sendText/${instanceName}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "apikey": EVOLUTION_API_KEY },
-      body: JSON.stringify({
-        number: toPhone,
-        text: text
-      })
-    });
-    const data = await res.json().catch(() => ({}));
-    
-    const isSuccess = res.ok && data?.key?.id;
-
-    await db.whatsAppMessage.create({
-      data: {
-        merchantId,
-        customerId,
-        toPhone,
-        template,
-        body: text.substring(0, 500),
-        status: isSuccess ? "sent" : "failed",
-        errorMessage: isSuccess ? null : JSON.stringify(data),
-        metaMessageId: data?.key?.id || `${template}_${Date.now()}`
-      }
-    }).catch(() => {});
-    
-    if (isSuccess) {
-      console.log(`[Review Post Action] ✅ Sent ${template} to +${toPhone} via ${instanceName}`);
-    } else {
-      console.error(`[Review Post Action] ❌ Evolution API send failed (${res.status}):`, data);
-    }
-  } catch (e: any) {
-    console.error(`[Review Post Action] WhatsApp error for ${template}:`, e.message);
-  }
-}
 
 export async function POST(req: Request) {
   try {
@@ -235,43 +185,12 @@ export async function POST(req: Request) {
       }
     }
 
-    // Read current wallet balance (stamps for Google Reviews are awarded manually by merchant)
-    let finalStampsInWallet = 0;
-
-    if (template) {
-      const currentCard = await db.customerStampCard.findFirst({
-        where: { customerId: customer.id, stampCardId: template.id, completed: false },
-        orderBy: { createdAt: "desc" }
-      });
-      finalStampsInWallet = currentCard?.stampsCollected ?? customer.lifetimeStamps ?? 0;
-    }
-
-    // 6. Send WhatsApp confirmation to Customer (instructing manual counter check)
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-    const walletUrl = `${appUrl}/q/wallet/${customer.id}`;
-    const stampsRequired = template?.stampsRequired || 10;
-    const remaining = Math.max(0, stampsRequired - finalStampsInWallet);
-
-    const customerMsg = `⭐ *Thank you ${customer.name || "VIP"}!* ❤️\n\n` +
-      `Thank you for sharing your feedback for *${merchant.name}*!\n\n` +
-      `📊 *Wallet:* ${finalStampsInWallet} / ${stampsRequired} Stamps\n` +
-      `🎁 *Next Reward:* ${template?.rewardName || "FREE Reward"} (${remaining} more needed)\n\n` +
-      `📱 *View Your Live Digital Stamp Card:*\n${walletUrl}`;
-
-    await sendCentralWhatsAppMessage({
-      merchantId: merchant.id,
-      toPhone: customer.phone,
-      text: customerMsg,
-      template: 'review_bonus_reward',
-      customerId: customer.id
-    });
-
-    // 7. Merchant WhatsApp alert disabled per merchant preference
-    // (Google Review Received & AI Auto-Reply notification is not sent to merchant)
+    // Automatic WhatsApp wallet/bonus notifications and automatic stamp credits are disabled.
+    // Stamps for Google Reviews are awarded manually by the merchant after verification.
 
     return NextResponse.json({
       success: true,
-      bonusStamps: bonusCount,
+      bonusStamps: 0,
       aiReply: replyText,
       reviewId: reviewRecord.id
     });
