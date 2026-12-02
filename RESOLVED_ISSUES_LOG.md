@@ -8196,3 +8196,17 @@ ext.config.ts Content Security Policy to eliminate browser console CSP warnings.
   2. Removed all `stamps`, `reward`, and `bonus` UI text/badges from `src/components/review/ReviewEditor.tsx`.
   3. Added `!hasModule(merchant, "REVIEWS")` redirect to `merchant.googleReviewLink` in `src/app/review/page.tsx` and updated `order-bot.ts`, `webhook/evolution/route.ts`, `q/wallet/[customerId]/page.tsx`, and `api/wallet/[customerId]/route.ts` to use `resolveMerchantReviewUrl()`.
 - **Status**: ✅ Resolved and Verified locally via 7/7 Adversarial Master Gates (awaiting user `approved` before push & VPS deploy).
+
+
+---
+## [02 Dec 2026] Issue: Wallet API Missing Instagram Handle & Loyalty Card Check-in Using Stale DigitalCard WhatsApp Number Instead of Linked Merchant Bot Number
+- **Symptom**:
+  1. `GET /api/wallet/[customerId]` did not return `merchant.instagramUsername`, unlike the SSR wallet page.
+  2. For Maw & Paw (`cmwgac6hc0d9gkv94sz2b8bsr`), WhatsApp was linked to `+919033456106` (`Merchant.whatsappPhone`), yet scanning the Loyalty QR opened `wa.me/918401232325` and never appeared in LiveQueue.
+- **Root Cause**:
+  1. `src/app/api/wallet/[customerId]/route.ts` omitted `instagramConnection` / `digitalBusinessCard` includes and `instagramUsername` resolution.
+  2. `src/app/c/[slug]/page.tsx` prioritized `card.whatsappNumber` (`918401232325` in `DigitalBusinessCard`) over `card.merchant?.whatsappPhone` (`919033456106`), routing customer check-in messages to the old unlinked number so Evolution API (`CP_918401232325_cmwgac6h_mx5oa996`) never received the webhook.
+- **Resolution**:
+  1. Added `instagramUsername` resolution (from `instagramConnection` or `digitalBusinessCard.instagramUrl`) to `src/app/api/wallet/[customerId]/route.ts` (commit `5e15980`).
+  2. Updated `src/app/c/[slug]/page.tsx` to prioritize `card.merchant?.whatsappPhone` over `card.whatsappNumber` so loyalty check-ins always route to the active linked WhatsApp bot number.
+- **Status**: ✅ Resolved and Verified locally via 7/7 Adversarial Master Gates (awaiting user `approved` before push, VPS deploy, and syncing `DigitalBusinessCard.whatsappNumber` for Maw & Paw).

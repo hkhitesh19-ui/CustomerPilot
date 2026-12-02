@@ -132,7 +132,7 @@ export default async function PublicDigitalCardPage({ params, searchParams }: Pa
     locationState: card.locationState,
     businessHours: card.businessHours,
     deliveryInfo: card.deliveryInfo,
-    whatsappNumber: card.whatsappNumber || card.merchant?.whatsappPhone || card.phoneNumber || "",
+    whatsappNumber: card.merchant?.whatsappPhone || card.whatsappNumber || card.phoneNumber || "",
     phoneNumber: card.phoneNumber,
     email: card.email || (effectiveTheme && effectiveTheme.startsWith("{") ? (JSON.parse(effectiveTheme).email || null) : null) || card.merchant?.email || null,
     instagramUrl: card.instagramUrl,
