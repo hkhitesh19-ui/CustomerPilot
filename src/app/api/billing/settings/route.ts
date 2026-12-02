@@ -31,6 +31,7 @@ export async function GET() {
       gstSeriesPrefix: `${defaultPrefix}-G`,
       nonGstSeriesPrefix: `${defaultPrefix}-N`,
       defaultHsn: "2106 90 99",
+      upiId: "",
       bankDetails: "",
       terms: "Thank you for your business!",
     },
@@ -79,6 +80,7 @@ export async function PUT(req: Request) {
     gstSeriesPrefix,
     nonGstSeriesPrefix,
     defaultHsn: String(body.defaultHsn || "2106 90 99").trim(),
+    upiId: body.upiId ? String(body.upiId).trim() : null,
     bankDetails: body.bankDetails ? String(body.bankDetails).trim() : null,
     terms: body.terms ? String(body.terms).trim() : null,
   }

@@ -38,7 +38,7 @@
 | Google Review + AI Reply (Groq/Gemini) | `src/app/api/reviews/**`, `src/lib/google-reviews-service.ts` |
 | Automation Timers & Cron | `src/app/api/cron/**`, `src/lib/review-scheduler.ts` |
 | Digital Business Card | `src/app/c/[slug]/**`, `src/components/digital-card-view.tsx` |
-| Itemized Billing & POS | `src/app/dashboard/billing/**`, `src/lib/invoice-pdf-generator.ts`, `src/lib/billing-gst.ts`, `src/app/api/billing/**`, `src/app/api/invoices/**` |
+| Itemized Billing & POS | `src/app/dashboard/billing/**`, `src/lib/invoice-pdf-generator.ts`, `src/lib/billing-gst.ts`, `src/lib/billing-wa-bot.ts`, `src/lib/simple-zip.ts`, `src/app/api/billing/**`, `src/app/api/invoices/**` |
 
 ---
 

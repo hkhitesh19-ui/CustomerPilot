@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest"
 import { calcGstPaise, isValidGstin, getIndianFinancialYear } from "@/lib/billing-gst"
+import { parseWhatsAppBillText, isWhatsAppBillingCommand } from "@/lib/billing-wa-bot"
+import { buildZipBuffer } from "@/lib/simple-zip"
+import { generateInvoicePdf } from "@/lib/invoice-pdf-generator"
 
 describe("Billing GST Engine", () => {
   it("validates GSTIN format and Mod-36 checksum", () => {
@@ -48,5 +51,50 @@ describe("Billing GST Engine", () => {
     expect(res.sgst).toBe(0)
     expect(res.igst).toBe(0)
     expect(res.total).toBe(18000)
+  })
+
+  it("parses WhatsApp billing commands accurately", () => {
+    expect(isWhatsAppBillingCommand("BILL 9824092759 Ekta | Cake 650")).toBe(true)
+    expect(isWhatsAppBillingCommand("GSTBILL 9033304707 Rahul | Pastry 90 x2")).toBe(true)
+    expect(isWhatsAppBillingCommand("Hi hello")).toBe(false)
+
+    const parsed = parseWhatsAppBillText("GSTBILL 9033304707 Rahul | Truffle Cake 650, Pastry 90 x2")
+    expect(parsed.isGst).toBe(true)
+    expect(parsed.customerPhone).toBe("9033304707")
+    expect(parsed.customerName).toBe("Rahul")
+    expect(parsed.items).toEqual([
+      { name: "Truffle Cake", quantity: 1, unitPrice: 650 },
+      { name: "Pastry", quantity: 2, unitPrice: 90 },
+    ])
+  })
+
+  it("builds valid PKZIP buffer and embeds UPI QR in PDF", () => {
+    const pdf = generateInvoicePdf({
+      documentType: "NON_GST_RECEIPT",
+      orderNo: "CC-N/26-27/0001",
+      date: "02 Dec 2026",
+      merchantName: "Cake Connection",
+      customerPhone: "9824092759",
+      upiId: "cakeconnection@upi",
+      paymentMethod: "UPI",
+      items: [{ name: "Cake", quantity: 1, unitPrice: 500, totalPrice: 500 }],
+      subtotal: 500,
+      discount: 0,
+      taxableAmount: 500,
+      gstRate: 0,
+      gstType: "CGST_SGST",
+      cgst: 0,
+      sgst: 0,
+      igst: 0,
+      grandTotal: 500,
+    })
+    expect(pdf.subarray(0, 5).toString("latin1")).toBe("%PDF-")
+    expect(pdf.toString("latin1")).toContain("SCAN & PAY")
+
+    const zip = buildZipBuffer([
+      { name: "NonGST_Bills/CC-N_26-27_0001.pdf", data: pdf },
+      { name: "summary.csv", data: Buffer.from("a,b\n1,2", "utf8") },
+    ])
+    expect(zip.readUInt32LE(0)).toBe(0x04034b50) // PK\x03\x04
   })
 })

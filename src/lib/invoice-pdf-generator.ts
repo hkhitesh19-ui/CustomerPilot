@@ -7,6 +7,7 @@
 
 import fs from "fs"
 import path from "path"
+import QRCode from "qrcode"
 
 export interface InvoicePdfItem {
   name: string
@@ -141,6 +142,31 @@ export class SimplePdfWriter {
     if (stroke) this.stream.push(`${strokeR} ${strokeG} ${strokeB} RG`)
     this.stream.push(`${x} ${y} ${w} ${h} re ${fill && stroke ? "B" : fill ? "f" : "S"}`)
     this.stream.push(`Q`)
+  }
+
+  drawQrCode(x: number, y: number, size: number, payload: string) {
+    try {
+      const qr = QRCode.create(payload, { errorCorrectionLevel: "M" })
+      const count = qr.modules.size
+      const pad = 4
+      const cell = (size - pad * 2) / count
+      // Crisp white quiet-zone box with border
+      this.addRect(x, y, size, size, true, true, 1, 1, 1, 0.78, 0.82, 0.86)
+      this.stream.push(`q 0.05 0.07 0.12 rg`)
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (qr.modules.get(r, c)) {
+            const rx = (x + pad + c * cell).toFixed(2)
+            const ry = (y + size - pad - (r + 1) * cell).toFixed(2)
+            const cs = (cell + 0.08).toFixed(2)
+            this.stream.push(`${rx} ${ry} ${cs} ${cs} re f`)
+          }
+        }
+      }
+      this.stream.push(`Q`)
+    } catch {
+      // Skip QR if payload fails encoding
+    }
   }
 
   build(): Buffer {
@@ -368,7 +394,16 @@ function renderNonGstSalesReceiptPdf(pdf: SimplePdfWriter, data: InvoicePdfData)
   y -= 13
   pdf.addText("F1", 8.5, 75, y, `Change Returned: Rs. ${chg.toFixed(2)}`, [0.25, 0.3, 0.35])
   pdf.addText("F1", 8.5, 275, y, `Balance Due:     Rs. ${bal.toFixed(2)}`, [0.07, 0.09, 0.15])
-  y -= 16
+
+  if (data.upiId && Number(data.grandTotal) > 0) {
+    const upiUri = `upi://pay?pa=${encodeURIComponent(data.upiId)}&pn=${encodeURIComponent(data.merchantName)}&am=${Number(data.grandTotal).toFixed(2)}&cu=INR&tn=${encodeURIComponent(data.orderNo)}`
+    pdf.drawQrCode(458, y - 6, 66, upiUri)
+    pdf.addText("F2", 7, 459, y + 63, "SCAN & PAY (UPI)", [0.06, 0.45, 0.35])
+    pdf.addText("F1", 6.5, 456, y - 14, data.upiId.slice(0, 22), [0.3, 0.35, 0.4])
+    y -= 24
+  } else {
+    y -= 16
+  }
 
   // Dashed Divider
   pdf.addLine(65, y, 530, y, 0.8, true, [0.75, 0.78, 0.82])
@@ -527,7 +562,15 @@ function renderGstTaxInvoicePdf(pdf: SimplePdfWriter, data: InvoicePdfData) {
     pdf.addText("F1", 8, 150, currentY, data.bankDetails.slice(0, 85), [0.07, 0.09, 0.15])
   }
 
-  // 7. Footer
+  // 7. UPI Scan & Pay QR Code (if merchant UPI ID configured) + Footer
+  if (data.upiId && Number(data.grandTotal) > 0) {
+    const upiUri = `upi://pay?pa=${encodeURIComponent(data.upiId)}&pn=${encodeURIComponent(data.merchantName)}&am=${Number(data.grandTotal).toFixed(2)}&cu=INR&tn=${encodeURIComponent(data.orderNo)}`
+    const qrY = Math.max(currentY - 78, 125)
+    pdf.addText("F2", 7.5, 480, qrY + 72, "SCAN & PAY (UPI)", [0.05, 0.25, 0.5])
+    pdf.drawQrCode(480, qrY, 68, upiUri)
+    pdf.addText("F1", 6.5, 476, qrY - 9, data.upiId.slice(0, 24), [0.3, 0.35, 0.4])
+  }
+
   const footerY = Math.max(currentY - 50, 90)
   pdf.addLine(40, footerY + 22, 555, footerY + 22, 0.5)
   pdf.addText("F2", 9, 55, footerY + 10, "Thank You for Your Business!", [0.07, 0.09, 0.15])

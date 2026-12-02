@@ -100,9 +100,35 @@ export default function SmartBillingPage() {
     gstSeriesPrefix: "CP-G",
     nonGstSeriesPrefix: "CP-N",
     defaultHsn: "2106 90 99",
+    upiId: "",
     bankDetails: "",
     terms: "Thank you for your business!",
   })
+
+  // Monthly / Quarterly Sales Summary & ZIP Export State
+  const nowDate = new Date()
+  const initMonth = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, "0")}`
+  const initFyStart = nowDate.getMonth() >= 3 ? nowDate.getFullYear() : nowDate.getFullYear() - 1
+  const [periodMode, setPeriodMode] = useState<"monthly" | "quarterly" | "custom">("monthly")
+  const [selectedMonth, setSelectedMonth] = useState(initMonth)
+  const [selectedQuarter, setSelectedQuarter] = useState<"Q1" | "Q2" | "Q3" | "Q4">(
+    nowDate.getMonth() >= 3 && nowDate.getMonth() <= 5 ? "Q1"
+      : nowDate.getMonth() >= 6 && nowDate.getMonth() <= 8 ? "Q2"
+      : nowDate.getMonth() >= 9 && nowDate.getMonth() <= 11 ? "Q3"
+      : "Q4"
+  )
+  const [selectedFyStart, setSelectedFyStart] = useState(initFyStart)
+  const [customFrom, setCustomFrom] = useState(`${initMonth}-01`)
+  const [customTo, setCustomTo] = useState(nowDate.toISOString().slice(0, 10))
+  const [salesSummary, setSalesSummary] = useState<{
+    from: string
+    to: string
+    gst: { count: number; subtotal: number; discount: number; taxable: number; cgst: number; sgst: number; igst: number; roundOff: number; grandTotal: number }
+    nonGst: { count: number; subtotal: number; discount: number; netTotal: number }
+    combinedTotal: number
+  } | null>(null)
+  const [loadingSummary, setLoadingSummary] = useState(false)
+  const [downloadingZip, setDownloadingZip] = useState<string | null>(null)
 
   // Invoices History & Thermal Modal State
   const [invoices, setInvoices] = useState<any[]>([])
@@ -142,6 +168,7 @@ export default function SmartBillingPage() {
           gstSeriesPrefix: data.settings.gstSeriesPrefix || "CP-G",
           nonGstSeriesPrefix: data.settings.nonGstSeriesPrefix || "CP-N",
           defaultHsn: data.settings.defaultHsn || "2106 90 99",
+          upiId: data.settings.upiId || "",
           bankDetails: data.settings.bankDetails || "",
           terms: data.settings.terms || "Thank you for your business!",
         })
@@ -214,11 +241,80 @@ export default function SmartBillingPage() {
     }
   }
 
+  const getActiveDateRange = () => {
+    if (periodMode === "monthly") {
+      const [yStr, mStr] = selectedMonth.split("-")
+      const y = parseInt(yStr, 10)
+      const m = parseInt(mStr, 10)
+      const lastDay = new Date(y, m, 0).getDate()
+      return { from: `${y}-${String(m).padStart(2, "0")}-01`, to: `${y}-${String(m).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}` }
+    }
+    if (periodMode === "quarterly") {
+      const y = selectedFyStart
+      if (selectedQuarter === "Q1") return { from: `${y}-04-01`, to: `${y}-06-30` }
+      if (selectedQuarter === "Q2") return { from: `${y}-07-01`, to: `${y}-09-30` }
+      if (selectedQuarter === "Q3") return { from: `${y}-10-01`, to: `${y}-12-31` }
+      return { from: `${y + 1}-01-01`, to: `${y + 1}-03-31` }
+    }
+    return { from: customFrom, to: customTo }
+  }
+
+  const fetchSalesSummary = async () => {
+    const { from, to } = getActiveDateRange()
+    setLoadingSummary(true)
+    try {
+      const res = await fetch(`/api/invoices/summary?from=${from}&to=${to}`)
+      const data = await res.json()
+      if (data.success) {
+        setSalesSummary(data)
+      }
+    } catch {
+      console.warn("Failed to load sales summary")
+    } finally {
+      setLoadingSummary(false)
+    }
+  }
+
+  const handleDownloadZip = async (series: "GST" | "NON" | "ALL") => {
+    const { from, to } = getActiveDateRange()
+    setDownloadingZip(series)
+    try {
+      const res = await fetch(`/api/invoices/export-zip?from=${from}&to=${to}&series=${series}`)
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        toast({
+          title: "No Bills Found",
+          description: err.error || `No ${series} bills found for ${from} to ${to}.`,
+          variant: "destructive",
+        })
+        return
+      }
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = url
+      a.download = `CustomerPilot_${series}_Bills_${from}_to_${to}.zip`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+      toast({ title: "ZIP Downloaded! 📦", description: `${series} bills & CSV register saved.` })
+    } catch {
+      toast({ title: "Export Failed", description: "Could not download ZIP archive.", variant: "destructive" })
+    } finally {
+      setDownloadingZip(null)
+    }
+  }
+
   useEffect(() => {
     fetchInvoices()
     fetchMenuItems()
     fetchBillingSettings()
   }, [])
+
+  useEffect(() => {
+    fetchSalesSummary()
+  }, [periodMode, selectedMonth, selectedQuarter, selectedFyStart, customFrom, customTo])
 
   useEffect(() => {
     fetchNextPreview(docType === "GST_TAX_INVOICE" ? "GST" : "NON")
@@ -470,6 +566,7 @@ export default function SmartBillingPage() {
         setAmountReceived("")
         setUpiUtrRef("")
         fetchInvoices()
+        fetchSalesSummary()
         fetchNextPreview(docType === "GST_TAX_INVOICE" ? "GST" : "NON")
 
         // Open thermal modal automatically
@@ -966,6 +1063,202 @@ export default function SmartBillingPage() {
           </Card>
         </div>
       </div>
+
+      {/* 3B. Monthly / Quarterly Sales Summary (GST & Non-GST Separately) + ZIP Download */}
+      <Card className="border-slate-200 shadow-sm rounded-2xl bg-white">
+        <CardHeader className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <CardTitle className="text-sm font-bold text-slate-900">
+              Monthly &amp; Quarterly Sales Summary + Bulk ZIP Export
+            </CardTitle>
+            <CardDescription className="text-[11px] text-slate-500">
+              Select Month, Quarter, or Custom dates to view GST vs Non-GST totals and download all PDFs + CSV in a ZIP file.
+            </CardDescription>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+            {(["monthly", "quarterly", "custom"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setPeriodMode(m)}
+                className={`px-3 py-1 rounded-lg text-xs font-bold capitalize transition ${
+                  periodMode === m ? "bg-indigo-600 text-white shadow-xs" : "text-slate-600 hover:bg-white"
+                }`}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+        </CardHeader>
+        <CardContent className="p-4 space-y-4">
+          {/* Date Selector Controls */}
+          <div className="flex flex-wrap items-end gap-3">
+            {periodMode === "monthly" && (
+              <div className="space-y-1">
+                <Label className="text-[11px] font-semibold text-slate-600">Select Month</Label>
+                <Input
+                  type="month"
+                  value={selectedMonth}
+                  onChange={(e) => setSelectedMonth(e.target.value)}
+                  className="h-9 rounded-xl text-xs w-44"
+                />
+              </div>
+            )}
+            {periodMode === "quarterly" && (
+              <>
+                <div className="space-y-1">
+                  <Label className="text-[11px] font-semibold text-slate-600">Financial Year</Label>
+                  <select
+                    value={selectedFyStart}
+                    onChange={(e) => setSelectedFyStart(parseInt(e.target.value, 10))}
+                    className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold"
+                  >
+                    {[initFyStart - 1, initFyStart, initFyStart + 1].map((yr) => (
+                      <option key={yr} value={yr}>
+                        FY {String(yr).slice(2)}-{String(yr + 1).slice(2)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-[11px] font-semibold text-slate-600">Quarter</Label>
+                  <select
+                    value={selectedQuarter}
+                    onChange={(e) => setSelectedQuarter(e.target.value as "Q1" | "Q2" | "Q3" | "Q4")}
+                    className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold"
+                  >
+                    <option value="Q1">Q1 (Apr - Jun)</option>
+                    <option value="Q2">Q2 (Jul - Sep)</option>
+                    <option value="Q3">Q3 (Oct - Dec)</option>
+                    <option value="Q4">Q4 (Jan - Mar)</option>
+                  </select>
+                </div>
+              </>
+            )}
+            {periodMode === "custom" && (
+              <>
+                <div className="space-y-1">
+                  <Label className="text-[11px] font-semibold text-slate-600">From Date</Label>
+                  <Input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} className="h-9 rounded-xl text-xs w-40" />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-[11px] font-semibold text-slate-600">To Date</Label>
+                  <Input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} className="h-9 rounded-xl text-xs w-40" />
+                </div>
+              </>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2 ml-auto">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={downloadingZip !== null}
+                onClick={() => handleDownloadZip("GST")}
+                className="rounded-xl text-xs font-bold border-indigo-200 text-indigo-700 hover:bg-indigo-50 gap-1.5"
+              >
+                <Download className="w-3.5 h-3.5" />
+                {downloadingZip === "GST" ? "Zipping..." : "Download GST Bills (ZIP)"}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={downloadingZip !== null}
+                onClick={() => handleDownloadZip("NON")}
+                className="rounded-xl text-xs font-bold border-emerald-200 text-emerald-700 hover:bg-emerald-50 gap-1.5"
+              >
+                <Download className="w-3.5 h-3.5" />
+                {downloadingZip === "NON" ? "Zipping..." : "Download Non-GST Bills (ZIP)"}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={downloadingZip !== null}
+                onClick={() => handleDownloadZip("ALL")}
+                className="rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white gap-1.5"
+              >
+                <Download className="w-3.5 h-3.5" />
+                {downloadingZip === "ALL" ? "Zipping..." : "All Bills + CSV (ZIP)"}
+              </Button>
+            </div>
+          </div>
+
+          {/* GST vs Non-GST Separate Summary Boxes */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="p-4 rounded-2xl border border-indigo-200 bg-indigo-50/40 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold text-indigo-900 uppercase tracking-wide">
+                  GST Sales Summary
+                </span>
+                <Badge className="bg-indigo-600 text-white text-[10px]">
+                  {salesSummary?.gst.count ?? 0} Bills
+                </Badge>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs pt-1">
+                <div>
+                  <p className="text-[10px] text-slate-500">Taxable</p>
+                  <p className="font-mono font-bold text-slate-900">
+                    ₹{(salesSummary?.gst.taxable ?? 0).toFixed(2)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-slate-500">CGST + SGST</p>
+                  <p className="font-mono font-bold text-slate-900">
+                    ₹{((salesSummary?.gst.cgst ?? 0) + (salesSummary?.gst.sgst ?? 0)).toFixed(2)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-slate-500">IGST</p>
+                  <p className="font-mono font-bold text-slate-900">
+                    ₹{(salesSummary?.gst.igst ?? 0).toFixed(2)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-slate-500">GST Total</p>
+                  <p className="font-mono font-extrabold text-indigo-700">
+                    ₹{(salesSummary?.gst.grandTotal ?? 0).toFixed(2)}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/40 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold text-emerald-900 uppercase tracking-wide">
+                  Non-GST Sales Summary
+                </span>
+                <Badge className="bg-emerald-600 text-white text-[10px]">
+                  {salesSummary?.nonGst.count ?? 0} Bills
+                </Badge>
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-xs pt-1">
+                <div>
+                  <p className="text-[10px] text-slate-500">Subtotal</p>
+                  <p className="font-mono font-bold text-slate-900">
+                    ₹{(salesSummary?.nonGst.subtotal ?? 0).toFixed(2)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-slate-500">Discount</p>
+                  <p className="font-mono font-bold text-rose-600">
+                    -₹{(salesSummary?.nonGst.discount ?? 0).toFixed(2)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-slate-500">Non-GST Net</p>
+                  <p className="font-mono font-extrabold text-emerald-700">
+                    ₹{(salesSummary?.nonGst.netTotal ?? 0).toFixed(2)}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+          {loadingSummary && (
+            <p className="text-[11px] text-slate-400">Refreshing sales summary...</p>
+          )}
+        </CardContent>
+      </Card>
 
       {/* 4. Thermal Receipt Modal (58mm / 80mm Preview & Direct Print) */}
       {thermalModalOpen && activeThermalBill && (
@@ -1489,14 +1782,23 @@ export default function SmartBillingPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs font-semibold">Bank / UPI Details (on GST PDF)</Label>
+                <Label className="text-xs font-semibold">Merchant UPI ID (For Bill QR Code)</Label>
                 <Input
-                  placeholder="HDFC Bank • A/c ... • IFSC ..."
-                  value={billingSettings.bankDetails}
-                  onChange={(e) => setBillingSettings((s) => ({ ...s, bankDetails: e.target.value }))}
-                  className="rounded-xl text-xs"
+                  placeholder="e.g. cakeconnection@upi"
+                  value={billingSettings.upiId}
+                  onChange={(e) => setBillingSettings((s) => ({ ...s, upiId: e.target.value }))}
+                  className="rounded-xl font-mono text-xs"
                 />
               </div>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Bank Details (on GST PDF)</Label>
+              <Input
+                placeholder="HDFC Bank • A/c ... • IFSC ..."
+                value={billingSettings.bankDetails}
+                onChange={(e) => setBillingSettings((s) => ({ ...s, bankDetails: e.target.value }))}
+                className="rounded-xl text-xs"
+              />
             </div>
             <div className="space-y-1">
               <Label className="text-xs font-semibold">Invoice Terms &amp; Footer Note</Label>

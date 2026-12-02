@@ -5,6 +5,7 @@ import { normalizePhone } from "@/lib/utils"
 import { getCompiledTemplate } from "@/lib/template-engine"
 import { isOrderTriggerMessage, isOrderStatusInquiry, processIncomingWhatsAppOrder } from "@/lib/order-bot"
 import { isGbpPostApprovalCommand, handleMerchantGbpPostWhatsAppReply } from "@/lib/gbp/whatsapp-post-approval"
+import { isWhatsAppBillingCommand, handleWhatsAppBillingCommand } from "@/lib/billing-wa-bot"
 
 const EVOLUTION_API_URL = process.env.EVOLUTION_API_URL
 const EVOLUTION_API_KEY = process.env.EVOLUTION_API_KEY
@@ -274,6 +275,26 @@ export async function POST(req: NextRequest) {
               sendRes.data?.key?.id
             )
             console.log(`[Webhook] ✅ Handled RankLocal AI GBP Post command from +${customerPhone}`)
+            continue
+          }
+        }
+
+        if (isMerchantOrAdminSender && isWhatsAppBillingCommand(text)) {
+          const billReply = await handleWhatsAppBillingCommand({
+            merchantId: merchant.id,
+            senderPhone: customerPhone,
+            text,
+          })
+          if (billReply.handled && billReply.replyText) {
+            const sendRes = await sendEvolutionMessage(customerPhone, billReply.replyText, merchantInstance)
+            await saveOutgoingMessage(
+              merchant.id,
+              customerPhone,
+              "whatsapp_pos_bill_ack",
+              billReply.replyText,
+              sendRes.data?.key?.id
+            )
+            console.log(`[Webhook] 🧾 Handled WhatsApp Billing command from +${customerPhone}`)
             continue
           }
         }
