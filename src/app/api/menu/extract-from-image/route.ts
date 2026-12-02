@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { getAuthenticatedMerchant } from "@/lib/api"
 import { GoogleGenerativeAI } from "@google/generative-ai"
 
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY
+export const dynamic = "force-dynamic"
 
 export interface ExtractedMenuItem {
   category: string
@@ -85,15 +85,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "Please provide a valid menu image to scan" }, { status: 400 })
     }
 
-    if (!GEMINI_API_KEY || GEMINI_API_KEY.startsWith("mock_")) {
+    const geminiApiKey = process.env.GEMINI_API_KEY
+    if (!geminiApiKey || geminiApiKey.startsWith("mock_")) {
       return NextResponse.json(
         { success: false, error: "GEMINI_API_KEY is not configured on the server." },
         { status: 503 }
       )
     }
 
-    const genAI = new GoogleGenerativeAI(GEMINI_API_KEY)
-    const candidateModels = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"]
+    const genAI = new GoogleGenerativeAI(geminiApiKey)
+    const candidateModels = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-flash-latest"]
     let lastError = "AI could not read items from this image."
 
     for (const modelName of candidateModels) {
