@@ -245,6 +245,7 @@ export async function handleWhatsAppBillingCommand(params: {
     merchantPhone: billingSettings?.phone || merchant.whatsappPhone || null,
     gstin: parsed.isGst ? billingSettings?.gstin || null : null,
     upiId: billingSettings?.upiId || null,
+    paymentQrUrl: billingSettings?.paymentQrUrl || null,
     customerName: invoice.customerName,
     customerPhone: parsed.customerPhone,
     placeOfSupply: parsed.isGst ? stateCode : null,

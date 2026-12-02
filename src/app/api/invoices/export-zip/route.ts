@@ -70,6 +70,7 @@ export async function GET(req: NextRequest) {
       merchantPhone: billingSettings?.phone || merchant.whatsappPhone || null,
       gstin: isGst ? billingSettings?.gstin || null : null,
       upiId: billingSettings?.upiId || null,
+      paymentQrUrl: billingSettings?.paymentQrUrl || null,
       customerName: inv.customerName || "Walk-in Customer",
       customerPhone: inv.customerPhone || "",
       buyerGstin: inv.buyerGstin || null,

@@ -102,6 +102,7 @@ export default function SmartBillingPage() {
     nonGstSeriesPrefix: "CP-N",
     defaultHsn: "2106 90 99",
     upiId: "",
+    paymentQrUrl: "",
     bankDetails: "",
     terms: "Thank you for your business!",
   })
@@ -170,6 +171,7 @@ export default function SmartBillingPage() {
           nonGstSeriesPrefix: data.settings.nonGstSeriesPrefix || "CP-N",
           defaultHsn: data.settings.defaultHsn || "2106 90 99",
           upiId: data.settings.upiId || "",
+          paymentQrUrl: data.settings.paymentQrUrl || "",
           bankDetails: data.settings.bankDetails || "",
           terms: data.settings.terms || "Thank you for your business!",
         })
@@ -192,6 +194,38 @@ export default function SmartBillingPage() {
     } catch {
       setNextInvoicePreview(null)
     }
+  }
+
+  const handlePaymentQrUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Invalid File", description: "Please upload a QR image (PNG, JPG, WebP).", variant: "destructive" })
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => {
+      const img = new Image()
+      img.onload = () => {
+        const size = 320
+        const canvas = document.createElement("canvas")
+        canvas.width = size
+        canvas.height = size
+        const ctx = canvas.getContext("2d")
+        if (ctx) {
+          ctx.fillStyle = "#ffffff"
+          ctx.fillRect(0, 0, size, size)
+          const scale = Math.min(size / img.width, size / img.height)
+          const w = img.width * scale
+          const h = img.height * scale
+          ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h)
+          const jpegDataUrl = canvas.toDataURL("image/jpeg", 0.92)
+          setBillingSettings((s) => ({ ...s, paymentQrUrl: jpegDataUrl }))
+        }
+      }
+      img.src = reader.result as string
+    }
+    reader.readAsDataURL(file)
   }
 
   const handleSaveBillingSettings = async () => {
@@ -333,8 +367,35 @@ export default function SmartBillingPage() {
 
     const reader = new FileReader()
     reader.onload = () => {
-      setScannedImage(reader.result as string)
-      setExtractedItems([])
+      const rawUrl = reader.result as string
+      // Compress large camera photos to max 1400px JPEG for reliable fast AI Vision scanning
+      const img = new Image()
+      img.onload = () => {
+        const maxDim = 1400
+        let w = img.width
+        let h = img.height
+        if (w > maxDim || h > maxDim) {
+          const ratio = Math.min(maxDim / w, maxDim / h)
+          w = Math.round(w * ratio)
+          h = Math.round(h * ratio)
+        }
+        const canvas = document.createElement("canvas")
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext("2d")
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, w, h)
+          setScannedImage(canvas.toDataURL("image/jpeg", 0.88))
+        } else {
+          setScannedImage(rawUrl)
+        }
+        setExtractedItems([])
+      }
+      img.onerror = () => {
+        setScannedImage(rawUrl)
+        setExtractedItems([])
+      }
+      img.src = rawUrl
     }
     reader.readAsDataURL(file)
   }
@@ -352,8 +413,9 @@ export default function SmartBillingPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ imageBase64: scannedImage })
       })
-      const data = await res.json()
-      if (data.success && Array.isArray(data.items) && data.items.length > 0) {
+      const raw = await res.json()
+      const data = raw?.data || raw
+      if (data?.success && Array.isArray(data.items) && data.items.length > 0) {
         setExtractedItems(data.items.map((it: any) => ({
           category: it.category || "General",
           name: it.name || "Product",
@@ -1813,6 +1875,39 @@ export default function SmartBillingPage() {
                   onChange={(e) => setBillingSettings((s) => ({ ...s, upiId: e.target.value }))}
                   className="rounded-xl font-mono text-xs"
                 />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Payment QR Code Image (Optional — GPay / PhonePe / Paytm QR)</Label>
+              <div className="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 bg-slate-50">
+                {billingSettings.paymentQrUrl ? (
+                  <img
+                    src={billingSettings.paymentQrUrl}
+                    alt="Payment QR"
+                    className="w-16 h-16 rounded-lg border border-slate-200 object-contain bg-white shrink-0"
+                  />
+                ) : (
+                  <div className="w-16 h-16 rounded-lg border border-dashed border-slate-300 bg-white flex items-center justify-center text-[10px] text-slate-400 text-center shrink-0">
+                    No QR
+                  </div>
+                )}
+                <div className="flex-1 space-y-1.5">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePaymentQrUpload}
+                    className="block w-full text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer"
+                  />
+                  {billingSettings.paymentQrUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setBillingSettings((s) => ({ ...s, paymentQrUrl: "" }))}
+                      className="text-[11px] text-rose-600 font-semibold hover:underline"
+                    >
+                      Remove Uploaded QR
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
             <div className="space-y-1">

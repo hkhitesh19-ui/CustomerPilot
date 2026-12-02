@@ -28,6 +28,7 @@ export interface InvoicePdfData {
   gstin?: string | null
   fssai?: string | null
   upiId?: string | null
+  paymentQrUrl?: string | null
   customerName?: string | null
   customerPhone: string
   buyerGstin?: string | null
@@ -236,6 +237,33 @@ function resolveMerchantLogo(): Buffer | null {
   return null
 }
 
+function parseJpegDataUrl(dataUrl?: string | null): { buffer: Buffer; width: number; height: number } | null {
+  if (!dataUrl || typeof dataUrl !== "string") return null
+  const m = dataUrl.match(/^data:image\/jpe?g;base64,(.+)$/i)
+  if (!m) return null
+  try {
+    const buffer = Buffer.from(m[1], "base64")
+    let i = 2
+    while (i < buffer.length - 8) {
+      if (buffer[i] === 0xff) {
+        const marker = buffer[i + 1]
+        if (marker === 0xc0 || marker === 0xc2) {
+          const height = buffer.readUInt16BE(i + 5)
+          const width = buffer.readUInt16BE(i + 7)
+          return { buffer, width: width || 300, height: height || 300 }
+        }
+        const len = buffer.readUInt16BE(i + 2)
+        i += 2 + len
+      } else {
+        i++
+      }
+    }
+    return { buffer, width: 300, height: 300 }
+  } catch {
+    return null
+  }
+}
+
 function renderNonGstSalesReceiptPdf(pdf: SimplePdfWriter, data: InvoicePdfData) {
   // 1. Try to load and embed merchant logo
   const logoBuf = data.logoBuffer || resolveMerchantLogo()
@@ -395,7 +423,15 @@ function renderNonGstSalesReceiptPdf(pdf: SimplePdfWriter, data: InvoicePdfData)
   pdf.addText("F1", 8.5, 75, y, `Change Returned: Rs. ${chg.toFixed(2)}`, [0.25, 0.3, 0.35])
   pdf.addText("F1", 8.5, 275, y, `Balance Due:     Rs. ${bal.toFixed(2)}`, [0.07, 0.09, 0.15])
 
-  if (data.upiId && Number(data.grandTotal) > 0) {
+  const uploadedQr = parseJpegDataUrl(data.paymentQrUrl)
+  if (uploadedQr) {
+    pdf.addImage("ImQr", uploadedQr.width, uploadedQr.height, uploadedQr.buffer)
+    pdf.addRect(458, y - 6, 66, 66, true, true, 1, 1, 1, 0.78, 0.82, 0.86)
+    pdf.drawImage("ImQr", 461, y - 3, 60, 60)
+    pdf.addText("F2", 7, 459, y + 63, "SCAN & PAY (UPI)", [0.06, 0.45, 0.35])
+    if (data.upiId) pdf.addText("F1", 6.5, 456, y - 14, data.upiId.slice(0, 22), [0.3, 0.35, 0.4])
+    y -= 24
+  } else if (data.upiId && Number(data.grandTotal) > 0) {
     const upiUri = `upi://pay?pa=${encodeURIComponent(data.upiId)}&pn=${encodeURIComponent(data.merchantName)}&am=${Number(data.grandTotal).toFixed(2)}&cu=INR&tn=${encodeURIComponent(data.orderNo)}`
     pdf.drawQrCode(458, y - 6, 66, upiUri)
     pdf.addText("F2", 7, 459, y + 63, "SCAN & PAY (UPI)", [0.06, 0.45, 0.35])
@@ -590,8 +626,18 @@ function renderGstTaxInvoicePdf(pdf: SimplePdfWriter, data: InvoicePdfData) {
     leftY -= 11
   })
 
-  // Left: UPI Scan & Pay QR Code (if configured)
-  if (data.upiId && Number(data.grandTotal) > 0) {
+  // Left: UPI Scan & Pay QR Code (Uploaded Payment QR or Dynamic UPI QR)
+  const uploadedGstQr = parseJpegDataUrl(data.paymentQrUrl)
+  if (uploadedGstQr) {
+    leftY -= 10
+    const qrY = Math.max(leftY - 62, 65)
+    pdf.addImage("ImQrGst", uploadedGstQr.width, uploadedGstQr.height, uploadedGstQr.buffer)
+    pdf.addRect(44, qrY, 64, 64, true, true, 1, 1, 1, 0.78, 0.82, 0.86)
+    pdf.drawImage("ImQrGst", 47, qrY + 3, 58, 58)
+    pdf.addText("F2", 8, 116, qrY + 46, "SCAN & PAY (UPI)", BRAND)
+    if (data.upiId) pdf.addText("F1", 8, 116, qrY + 34, `VPA: ${data.upiId}`, DARK)
+    pdf.addText("F1", 7.5, 116, qrY + 22, `Payable: Rs. ${Number(data.grandTotal).toFixed(2)}`, MUTED)
+  } else if (data.upiId && Number(data.grandTotal) > 0) {
     leftY -= 10
     const qrY = Math.max(leftY - 62, 65)
     const upiUri = `upi://pay?pa=${encodeURIComponent(data.upiId)}&pn=${encodeURIComponent(data.merchantName)}&am=${Number(data.grandTotal).toFixed(2)}&cu=INR&tn=${encodeURIComponent(data.orderNo)}`

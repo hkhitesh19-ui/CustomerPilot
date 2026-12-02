@@ -235,6 +235,7 @@ export async function POST(req: NextRequest) {
       gstin: billingSettings?.gstin || (merchant as any).gstin || null,
       fssai: (merchant as any).fssai || (merchant.name.includes("Cake Connection") ? "20722026001289" : null),
       upiId: body.upiId || billingSettings?.upiId || null,
+      paymentQrUrl: billingSettings?.paymentQrUrl || null,
       customerName: customerName || null,
       customerPhone: customerPhone || "",
       buyerGstin: cleanBuyerGstin,

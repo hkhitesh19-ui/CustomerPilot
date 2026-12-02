@@ -1344,6 +1344,7 @@ model BillingSettings {
   nonGstSeriesPrefix String   @default("CP-N")
   defaultHsn         String   @default("2106 90 99")
   upiId              String?
+  paymentQrUrl       String?
   bankDetails        String?
   terms              String?
   updatedAt          DateTime @updatedAt
