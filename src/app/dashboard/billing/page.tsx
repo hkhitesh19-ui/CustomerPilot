@@ -528,9 +528,6 @@ export default function SmartBillingPage() {
               <Printer className="w-5 h-5" />
             </span>
             <h1 className="text-2xl font-bold text-slate-900">Smart POS Billing &amp; WhatsApp Invoicing</h1>
-            <Badge className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs px-2.5 py-0.5">
-              Standalone Service • ₹599/mo (₹4,999/yr)
-            </Badge>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-3xl leading-relaxed">
             Mobile-first POS billing engine with <strong>GST Tax Invoice</strong>, <strong>Bill of Supply</strong>, and <strong>Non-GST Sales Receipt</strong> support.
