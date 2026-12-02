@@ -1,107 +1,93 @@
-import { NextRequest } from "next/server"
+import { NextResponse } from "next/server"
 import { db } from "@/lib/db"
-import { ok, err, getAuthenticatedMerchant } from "@/lib/api"
+import { getAuthenticatedMerchant } from "@/lib/api"
+import { isValidGstin, INDIAN_STATES } from "@/lib/billing-gst"
 
-export interface BillingSettings {
-  itemizedBillingEnabled: boolean
-  defaultGstRate: number
-  gstType: "CGST_SGST" | "IGST" | "EXEMPT"
-  gstin: string
-  invoicePrefix: string
-  upiId: string
-  terms: string
-  thankYouMessage: string
-}
-
-const DEFAULT_SETTINGS: BillingSettings = {
-  itemizedBillingEnabled: false,
-  defaultGstRate: 0,
-  gstType: "CGST_SGST",
-  gstin: "",
-  invoicePrefix: "INV-",
-  upiId: "",
-  terms: "Thank you for shopping with us! Goods once sold will not be returned.",
-  thankYouMessage: "🙏 Thank you for your visit! Please visit again.",
-}
-
-async function resolveMerchantId(req: NextRequest): Promise<string | null> {
-  const headerId = req.headers.get("x-merchant-id")
-  if (headerId) return headerId
-
+export async function GET() {
   const merchant = await getAuthenticatedMerchant()
-  return merchant?.id || null
-}
-
-export async function GET(req: NextRequest) {
-  try {
-    const merchantId = await resolveMerchantId(req)
-    if (!merchantId) return err("Unauthorized", 401)
-
-    const record = await db.systemContent.findUnique({
-      where: { key: `MERCHANT_BILLING_SETTINGS_${merchantId}` },
-    })
-
-    if (!record?.value) {
-      return ok({ settings: DEFAULT_SETTINGS })
-    }
-
-    let parsed = {}
-    try {
-      parsed = JSON.parse(record.value)
-    } catch (_) {}
-
-    return ok({ settings: { ...DEFAULT_SETTINGS, ...parsed } })
-  } catch (error: any) {
-    return err(error.message || "Failed to fetch billing settings", 500)
+  if (!merchant) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
-}
 
-export async function POST(req: NextRequest) {
-  try {
-    const merchantId = await resolveMerchantId(req)
-    if (!merchantId) return err("Unauthorized", 401)
+  const settings = await db.billingSettings.findUnique({
+    where: { merchantId: merchant.id },
+  })
 
-    const body = await req.json().catch(() => ({}))
-
-    const currentRecord = await db.systemContent.findUnique({
-      where: { key: `MERCHANT_BILLING_SETTINGS_${merchantId}` },
-    })
-
-    let existing = DEFAULT_SETTINGS
-    if (currentRecord?.value) {
-      try {
-        existing = { ...DEFAULT_SETTINGS, ...JSON.parse(currentRecord.value) }
-      } catch (_) {}
-    }
-
-    const updatedSettings: BillingSettings = {
-      itemizedBillingEnabled: body.itemizedBillingEnabled !== undefined ? Boolean(body.itemizedBillingEnabled) : existing.itemizedBillingEnabled,
-      defaultGstRate: body.defaultGstRate !== undefined ? Number(body.defaultGstRate) : existing.defaultGstRate,
-      gstType: body.gstType ? body.gstType : existing.gstType,
-      gstin: body.gstin !== undefined ? String(body.gstin).trim().toUpperCase() : existing.gstin,
-      invoicePrefix: body.invoicePrefix !== undefined ? String(body.invoicePrefix).trim().toUpperCase() : existing.invoicePrefix,
-      upiId: body.upiId !== undefined ? String(body.upiId).trim() : existing.upiId,
-      terms: body.terms !== undefined ? String(body.terms).trim() : existing.terms,
-      thankYouMessage: body.thankYouMessage !== undefined ? String(body.thankYouMessage).trim() : (existing.thankYouMessage || DEFAULT_SETTINGS.thankYouMessage),
-    }
-
-    await db.systemContent.upsert({
-      where: { key: `MERCHANT_BILLING_SETTINGS_${merchantId}` },
-      update: { value: JSON.stringify(updatedSettings) },
-      create: {
-        section: "MERCHANT_BILLING",
-        key: `MERCHANT_BILLING_SETTINGS_${merchantId}`,
-        value: JSON.stringify(updatedSettings),
-        category: "BILLING",
-      },
-    })
-
-    return ok({ message: "Billing settings saved successfully", settings: updatedSettings })
-  } catch (error: any) {
-    return err(error.message || "Failed to save billing settings", 500)
+  if (settings) {
+    return NextResponse.json({ success: true, settings })
   }
+
+  const defaultPrefix = (merchant.name.replace(/[^A-Za-z]/g, "").substring(0, 3) || "CP").toUpperCase()
+  return NextResponse.json({
+    success: true,
+    settings: {
+      merchantId: merchant.id,
+      legalName: merchant.name,
+      address: merchant.address || "",
+      phone: merchant.whatsappPhone || "",
+      email: merchant.email || "",
+      gstin: null,
+      stateCode: "24",
+      gstSeriesPrefix: `${defaultPrefix}-G`,
+      nonGstSeriesPrefix: `${defaultPrefix}-N`,
+      defaultHsn: "2106 90 99",
+      bankDetails: "",
+      terms: "Thank you for your business!",
+    },
+  })
 }
 
-export async function PATCH(req: NextRequest) {
-  return POST(req)
+export async function PUT(req: Request) {
+  const merchant = await getAuthenticatedMerchant()
+  if (!merchant) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
+
+  const body = await req.json()
+  const gstin = String(body.gstin || "").trim().toUpperCase() || null
+  if (gstin && !isValidGstin(gstin)) {
+    return NextResponse.json({ error: "Invalid GSTIN format or checksum." }, { status: 400 })
+  }
+
+  const gstSeriesPrefix = String(body.gstSeriesPrefix || "CP-G").trim().toUpperCase()
+  const nonGstSeriesPrefix = String(body.nonGstSeriesPrefix || "CP-N").trim().toUpperCase()
+  for (const p of [gstSeriesPrefix, nonGstSeriesPrefix]) {
+    if (!/^[A-Za-z0-9-]{1,6}$/.test(p)) {
+      return NextResponse.json(
+        { error: "Series prefix must be 1-6 characters (A-Z, 0-9, or -)." },
+        { status: 400 }
+      )
+    }
+  }
+
+  const rawState = String(body.stateCode || "24").trim()
+  const stateCode = gstin ? gstin.slice(0, 2) : INDIAN_STATES[rawState] ? rawState : "24"
+  const legalName = String(body.legalName || merchant.name).trim()
+  const address = String(body.address || merchant.address || "Store Address").trim()
+
+  if (!legalName || !address) {
+    return NextResponse.json({ error: "Legal Name and Address are required." }, { status: 400 })
+  }
+
+  const data = {
+    legalName,
+    address,
+    phone: body.phone ? String(body.phone).trim() : null,
+    email: body.email ? String(body.email).trim() : null,
+    gstin,
+    stateCode,
+    gstSeriesPrefix,
+    nonGstSeriesPrefix,
+    defaultHsn: String(body.defaultHsn || "2106 90 99").trim(),
+    bankDetails: body.bankDetails ? String(body.bankDetails).trim() : null,
+    terms: body.terms ? String(body.terms).trim() : null,
+  }
+
+  const settings = await db.billingSettings.upsert({
+    where: { merchantId: merchant.id },
+    create: { merchantId: merchant.id, ...data },
+    update: data,
+  })
+
+  return NextResponse.json({ success: true, settings })
 }

@@ -11,8 +11,9 @@ import {
   Printer, Smartphone, Plus, Trash2, Search, CheckCircle2,
   RefreshCw, FileText, Send, Sparkles, AlertCircle, ShoppingBag,
   CreditCard, MessageCircle, DollarSign, QrCode, Eye, Download, X,
-  Clock, Check, Layers, Store, ArrowRight, Camera, UploadCloud, Loader2
+  Clock, Check, Layers, Store, ArrowRight, Camera, UploadCloud, Loader2, Settings
 } from "lucide-react"
+import { INDIAN_STATES, isValidGstin, calcGstPaise } from "@/lib/billing-gst"
 import {
   Dialog,
   DialogContent,
@@ -82,6 +83,27 @@ export default function SmartBillingPage() {
   const [gstRate, setGstRate] = useState<number>(5)
   const [creating, setCreating] = useState(false)
 
+  // Hybrid GST & Series Settings State
+  const [buyerGstin, setBuyerGstin] = useState("")
+  const [placeOfSupply, setPlaceOfSupply] = useState("24")
+  const [inclusiveGst, setInclusiveGst] = useState(false)
+  const [nextInvoicePreview, setNextInvoicePreview] = useState<string | null>(null)
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false)
+  const [savingSettings, setSavingSettings] = useState(false)
+  const [billingSettings, setBillingSettings] = useState({
+    legalName: "",
+    address: "",
+    phone: "",
+    email: "",
+    gstin: "",
+    stateCode: "24",
+    gstSeriesPrefix: "CP-G",
+    nonGstSeriesPrefix: "CP-N",
+    defaultHsn: "2106 90 99",
+    bankDetails: "",
+    terms: "Thank you for your business!",
+  })
+
   // Invoices History & Thermal Modal State
   const [invoices, setInvoices] = useState<any[]>([])
   const [loadingInvoices, setLoadingInvoices] = useState(true)
@@ -105,6 +127,76 @@ export default function SmartBillingPage() {
     }
   }
 
+  const fetchBillingSettings = async () => {
+    try {
+      const res = await fetch("/api/billing/settings")
+      const data = await res.json()
+      if (data.success && data.settings) {
+        setBillingSettings({
+          legalName: data.settings.legalName || "",
+          address: data.settings.address || "",
+          phone: data.settings.phone || "",
+          email: data.settings.email || "",
+          gstin: data.settings.gstin || "",
+          stateCode: data.settings.stateCode || "24",
+          gstSeriesPrefix: data.settings.gstSeriesPrefix || "CP-G",
+          nonGstSeriesPrefix: data.settings.nonGstSeriesPrefix || "CP-N",
+          defaultHsn: data.settings.defaultHsn || "2106 90 99",
+          bankDetails: data.settings.bankDetails || "",
+          terms: data.settings.terms || "Thank you for your business!",
+        })
+        if (data.settings.stateCode) {
+          setPlaceOfSupply(data.settings.stateCode)
+        }
+      }
+    } catch {
+      console.warn("Failed to load billing settings")
+    }
+  }
+
+  const fetchNextPreview = async (series: "GST" | "NON") => {
+    try {
+      const res = await fetch(`/api/invoices?peek=${series}`)
+      const data = await res.json()
+      if (data.success && data.next) {
+        setNextInvoicePreview(data.next)
+      }
+    } catch {
+      setNextInvoicePreview(null)
+    }
+  }
+
+  const handleSaveBillingSettings = async () => {
+    if (billingSettings.gstin.trim() && !isValidGstin(billingSettings.gstin.trim())) {
+      toast({
+        title: "Invalid GSTIN",
+        description: "Please enter a valid 15-character GSTIN (checksum mismatch).",
+        variant: "destructive",
+      })
+      return
+    }
+    setSavingSettings(true)
+    try {
+      const res = await fetch("/api/billing/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(billingSettings),
+      })
+      const data = await res.json()
+      if (data.success) {
+        toast({ title: "Billing Settings Saved", description: "GSTIN, series prefixes & terms updated." })
+        setSettingsModalOpen(false)
+        fetchNextPreview(docType === "GST_TAX_INVOICE" ? "GST" : "NON")
+      } else {
+        toast({ title: "Save Failed", description: data.error || "Could not save settings.", variant: "destructive" })
+      }
+    } catch {
+      toast({ title: "Network Error", description: "Failed to save billing settings.", variant: "destructive" })
+    } finally {
+      setSavingSettings(false)
+    }
+  }
+
   const fetchMenuItems = async () => {
     setLoadingMenu(true)
     try {
@@ -125,7 +217,12 @@ export default function SmartBillingPage() {
   useEffect(() => {
     fetchInvoices()
     fetchMenuItems()
+    fetchBillingSettings()
   }, [])
+
+  useEffect(() => {
+    fetchNextPreview(docType === "GST_TAX_INVOICE" ? "GST" : "NON")
+  }, [docType])
 
   // AI Menu Photo Upload & Extraction Handlers
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -284,12 +381,30 @@ export default function SmartBillingPage() {
     setItems(items.filter((it) => it.id !== id))
   }
 
-  // Calculation
+  // Calculation (Integer paise precision via calcGstPaise)
   const subtotal = items.reduce((sum, it) => sum + it.total, 0)
-  const taxable = Math.max(0, subtotal - discountAmount)
   const effectiveGstRate = docType === "NON_GST_RECEIPT" || docType === "BILL_OF_SUPPLY" ? 0 : gstRate
-  const tax = (taxable * effectiveGstRate) / 100
-  const grandTotal = Math.round(taxable + tax)
+  const isGstDoc = docType === "GST_TAX_INVOICE"
+  const isIntraState = placeOfSupply === (billingSettings.stateCode || "24")
+  const gstCalc = calcGstPaise(
+    items.map((it) => ({
+      desc: it.name,
+      hsn: billingSettings.defaultHsn || null,
+      qty: it.quantity,
+      unit: "PCS",
+      ratePaise: Math.round(it.unitPrice * 100),
+      gstPct: effectiveGstRate,
+    })),
+    {
+      gst: isGstDoc,
+      intra: isIntraState,
+      inclusive: isGstDoc && inclusiveGst,
+      billDiscountPaise: Math.round(Math.max(0, discountAmount) * 100),
+    }
+  )
+  const taxable = Number((gstCalc.taxable / 100).toFixed(2))
+  const tax = Number(((gstCalc.cgst + gstCalc.sgst + gstCalc.igst) / 100).toFixed(2))
+  const grandTotal = Number((gstCalc.total / 100).toFixed(2))
 
   // Cash Change Calculation
   const cashNum = parseFloat(amountReceived) || 0
@@ -313,10 +428,16 @@ export default function SmartBillingPage() {
           items: items.map((it) => ({
             name: it.name,
             quantity: it.quantity,
-            unitPrice: it.unitPrice
+            unitPrice: it.unitPrice,
+            hsn: billingSettings.defaultHsn || undefined,
           })),
           discountAmount,
           gstRate: effectiveGstRate,
+          gstType: isIntraState ? "CGST_SGST" : "IGST",
+          buyerGstin: isGstDoc && buyerGstin.trim() ? buyerGstin.trim().toUpperCase() : undefined,
+          buyerStateCode: placeOfSupply,
+          placeOfSupply,
+          inclusive: isGstDoc && inclusiveGst,
           notes: upiUtrRef ? `UPI UTR: ${upiUtrRef}` : undefined
         })
       })
@@ -345,9 +466,11 @@ export default function SmartBillingPage() {
         setItems([{ id: "1", name: "Special Chocolate Truffle Cake (1kg)", quantity: 1, unitPrice: 650, total: 650 }])
         setCustomerName("")
         setCustomerPhone("")
+        setBuyerGstin("")
         setAmountReceived("")
         setUpiUtrRef("")
         fetchInvoices()
+        fetchNextPreview(docType === "GST_TAX_INVOICE" ? "GST" : "NON")
 
         // Open thermal modal automatically
         setThermalModalOpen(true)
@@ -415,7 +538,15 @@ export default function SmartBillingPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {nextInvoicePreview && (
+            <Badge variant="outline" className="rounded-xl px-2.5 py-1 text-[11px] font-mono bg-slate-50 text-slate-700 border-slate-200">
+              Next No: {nextInvoicePreview}
+            </Badge>
+          )}
+          <Button onClick={() => setSettingsModalOpen(true)} variant="outline" size="sm" className="rounded-xl gap-1.5 text-xs">
+            <Settings className="w-3.5 h-3.5" /> GST &amp; Series Settings
+          </Button>
           <Button onClick={fetchInvoices} variant="outline" size="sm" className="rounded-xl gap-1.5 text-xs">
             <RefreshCw className="w-3.5 h-3.5" /> Refresh Bills
           </Button>
@@ -510,6 +641,43 @@ export default function SmartBillingPage() {
                   />
                 </div>
               </div>
+              {docType === "GST_TAX_INVOICE" && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3 pt-3 border-t border-slate-100 items-end">
+                  <div className="space-y-1">
+                    <Label className="text-xs font-semibold text-slate-600">Buyer GSTIN (Optional)</Label>
+                    <Input
+                      placeholder="15-digit B2B GSTIN"
+                      maxLength={15}
+                      value={buyerGstin}
+                      onChange={(e) => setBuyerGstin(e.target.value.toUpperCase())}
+                      className="rounded-xl border-slate-200 font-mono text-xs"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs font-semibold text-slate-600">Place of Supply</Label>
+                    <select
+                      value={placeOfSupply}
+                      onChange={(e) => setPlaceOfSupply(e.target.value)}
+                      className="w-full h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs text-slate-800"
+                    >
+                      {Object.entries(INDIAN_STATES).map(([code, name]) => (
+                        <option key={code} value={code}>
+                          {name} ({code})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 pb-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={inclusiveGst}
+                      onChange={(e) => setInclusiveGst(e.target.checked)}
+                      className="rounded border-slate-300 text-indigo-600"
+                    />
+                    <span>Rates Include GST ({placeOfSupply === billingSettings.stateCode ? "CGST+SGST" : "IGST"})</span>
+                  </label>
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -1238,6 +1406,117 @@ export default function SmartBillingPage() {
                 </div>
               </div>
             )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Billing & GST Series Settings Modal */}
+      <Dialog open={settingsModalOpen} onOpenChange={setSettingsModalOpen}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold text-slate-900">GST &amp; Invoice Series Settings</DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Configure your legal business name, GSTIN, state code, and April-reset FY invoice prefixes.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 pt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Legal Business Name *</Label>
+                <Input
+                  value={billingSettings.legalName}
+                  onChange={(e) => setBillingSettings((s) => ({ ...s, legalName: e.target.value }))}
+                  className="rounded-xl text-xs"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">GSTIN (Leave blank for Non-GST)</Label>
+                <Input
+                  maxLength={15}
+                  placeholder="24XXXXX0000X1Z5"
+                  value={billingSettings.gstin}
+                  onChange={(e) => setBillingSettings((s) => ({ ...s, gstin: e.target.value.toUpperCase() }))}
+                  className="rounded-xl font-mono text-xs"
+                />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Registered Address *</Label>
+              <Input
+                value={billingSettings.address}
+                onChange={(e) => setBillingSettings((s) => ({ ...s, address: e.target.value }))}
+                className="rounded-xl text-xs"
+              />
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Merchant State</Label>
+                <select
+                  value={billingSettings.stateCode}
+                  onChange={(e) => setBillingSettings((s) => ({ ...s, stateCode: e.target.value }))}
+                  className="w-full h-9 rounded-xl border border-slate-200 bg-white px-2 text-xs"
+                >
+                  {Object.entries(INDIAN_STATES).map(([code, name]) => (
+                    <option key={code} value={code}>
+                      {name} ({code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">GST Prefix (max 6)</Label>
+                <Input
+                  maxLength={6}
+                  value={billingSettings.gstSeriesPrefix}
+                  onChange={(e) => setBillingSettings((s) => ({ ...s, gstSeriesPrefix: e.target.value.toUpperCase() }))}
+                  className="rounded-xl font-mono text-xs"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Non-GST Prefix</Label>
+                <Input
+                  maxLength={6}
+                  value={billingSettings.nonGstSeriesPrefix}
+                  onChange={(e) => setBillingSettings((s) => ({ ...s, nonGstSeriesPrefix: e.target.value.toUpperCase() }))}
+                  className="rounded-xl font-mono text-xs"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Default HSN/SAC</Label>
+                <Input
+                  value={billingSettings.defaultHsn}
+                  onChange={(e) => setBillingSettings((s) => ({ ...s, defaultHsn: e.target.value }))}
+                  className="rounded-xl font-mono text-xs"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Bank / UPI Details (on GST PDF)</Label>
+                <Input
+                  placeholder="HDFC Bank • A/c ... • IFSC ..."
+                  value={billingSettings.bankDetails}
+                  onChange={(e) => setBillingSettings((s) => ({ ...s, bankDetails: e.target.value }))}
+                  className="rounded-xl text-xs"
+                />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Invoice Terms &amp; Footer Note</Label>
+              <Input
+                value={billingSettings.terms}
+                onChange={(e) => setBillingSettings((s) => ({ ...s, terms: e.target.value }))}
+                className="rounded-xl text-xs"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="outline" size="sm" onClick={() => setSettingsModalOpen(false)} className="rounded-xl text-xs">
+                Cancel
+              </Button>
+              <Button size="sm" onClick={handleSaveBillingSettings} disabled={savingSettings} className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs">
+                {savingSettings ? "Saving..." : "Save Settings"}
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

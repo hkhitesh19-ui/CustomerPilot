@@ -10,6 +10,8 @@ import path from "path"
 
 export interface InvoicePdfItem {
   name: string
+  hsn?: string | null
+  unit?: string
   quantity: number
   unitPrice: number
   totalPrice: number
@@ -27,6 +29,8 @@ export interface InvoicePdfData {
   upiId?: string | null
   customerName?: string | null
   customerPhone: string
+  buyerGstin?: string | null
+  placeOfSupply?: string | null
   paymentMethod: string
   items: InvoicePdfItem[]
   subtotal: number
@@ -38,11 +42,13 @@ export interface InvoicePdfData {
   cgst: number
   sgst: number
   igst: number
+  roundOff?: number
   grandTotal: number
   amountReceived?: number
   changeReturned?: number
   balanceDue?: number
   amountInWords?: string
+  bankDetails?: string | null
   terms?: string | null
   logoBuffer?: Buffer
 }
@@ -417,14 +423,21 @@ function renderGstTaxInvoicePdf(pdf: SimplePdfWriter, data: InvoicePdfData) {
   pdf.addText("F2", 9, 360, 708, "PAYMENT MODE:", [0.2, 0.25, 0.3])
   pdf.addText("F2", 9, 450, 708, `${data.paymentMethod || "CASH"} (PAID)`, [0.07, 0.09, 0.15])
 
-  if (data.gstin) {
+  if (data.gstin || data.buyerGstin) {
     pdf.addText("F2", 9, 55, 688, "CUSTOMER GSTIN:", [0.2, 0.25, 0.3])
-    pdf.addText("F1", 9, 160, 688, "N/A (Consumer / B2C)", [0.07, 0.09, 0.15])
+    pdf.addText("F1", 9, 160, 688, data.buyerGstin || "N/A (Consumer / B2C)", [0.07, 0.09, 0.15])
   } else {
     pdf.addText("F1", 8.5, 55, 688, "Channel: Cash Counter POS Checkout", [0.3, 0.35, 0.4])
   }
 
-  pdf.addText("F1", 8.5, 360, 688, "Status: Official Digital Receipt", [0.3, 0.35, 0.4])
+  pdf.addText(
+    "F1",
+    8.5,
+    360,
+    688,
+    data.placeOfSupply ? `Place of Supply: State ${data.placeOfSupply}` : "Status: Official Digital Receipt",
+    [0.3, 0.35, 0.4]
+  )
 
   // 3. Itemized Table
   let currentY = 645
@@ -482,6 +495,12 @@ function renderGstTaxInvoicePdf(pdf: SimplePdfWriter, data: InvoicePdfData) {
     }
   }
 
+  if (data.roundOff && Math.abs(data.roundOff) > 0.001) {
+    pdf.addText("F1", 9, 360, currentY, "Round Off:", [0.2, 0.25, 0.3])
+    pdf.addText("F1", 9, 490, currentY, `Rs. ${Number(data.roundOff).toFixed(2)}`, [0.07, 0.09, 0.15])
+    currentY -= 15
+  }
+
   // Grand Total Box
   pdf.addLine(340, currentY + 4, 555, currentY + 4, 0.8)
   pdf.addRect(340, currentY - 20, 215, 24, true, false, 0.93, 0.97, 0.94)
@@ -502,11 +521,17 @@ function renderGstTaxInvoicePdf(pdf: SimplePdfWriter, data: InvoicePdfData) {
   const upiRef = data.upiId ? `VPA: ${data.upiId}` : "UPI Counter QR"
   pdf.addText("F1", 8.5, 150, currentY, `Method: ${data.paymentMethod || "CASH"} | ${upiRef} | Payment Status: Confirmed Paid`, [0.07, 0.09, 0.15])
 
+  if (data.bankDetails) {
+    currentY -= 14
+    pdf.addText("F2", 8, 55, currentY, "BANK DETAILS:", [0.2, 0.25, 0.3])
+    pdf.addText("F1", 8, 150, currentY, data.bankDetails.slice(0, 85), [0.07, 0.09, 0.15])
+  }
+
   // 7. Footer
   const footerY = Math.max(currentY - 50, 90)
   pdf.addLine(40, footerY + 22, 555, footerY + 22, 0.5)
   pdf.addText("F2", 9, 55, footerY + 10, "Thank You for Your Business!", [0.07, 0.09, 0.15])
-  pdf.addText("F1", 8, 55, footerY - 2, "Computer generated tax invoice. Subject to local jurisdiction.", [0.4, 0.45, 0.5])
+  pdf.addText("F1", 8, 55, footerY - 2, data.terms ? data.terms.slice(0, 95) : "Computer generated tax invoice. Subject to local jurisdiction.", [0.4, 0.45, 0.5])
   pdf.addText("F2", 8, 55, footerY - 14, "Official CustomerPilot Digital GST Billing | customerpilot.in", [0.55, 0.6, 0.65])
 }
 

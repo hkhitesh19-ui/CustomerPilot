@@ -138,6 +138,8 @@ model Merchant {
   digitalBusinessCard       DigitalBusinessCard?
   qrCodes                   QrCode[]
   invoices                  Invoice[]
+  billingSettings           BillingSettings?
+  invoiceCounters           InvoiceCounter[]
   customerConsents          CustomerConsent[]
   instagramConnection       MerchantInstagramConnection?
   customerInstagramIdentities CustomerInstagramIdentity[]
@@ -1328,14 +1330,49 @@ model QrScanEvent {
 // MODULE 3: SMART POS BILLING & WHATSAPP INVOICING
 // =============================================================
 
+model BillingSettings {
+  id                 String   @id @default(cuid())
+  merchantId         String   @unique
+  merchant           Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  legalName          String
+  address            String
+  phone              String?
+  email              String?
+  gstin              String?
+  stateCode          String   @default("24")
+  gstSeriesPrefix    String   @default("CP-G")
+  nonGstSeriesPrefix String   @default("CP-N")
+  defaultHsn         String   @default("2106 90 99")
+  bankDetails        String?
+  terms              String?
+  updatedAt          DateTime @updatedAt
+}
+
+model InvoiceCounter {
+  id         String   @id @default(cuid())
+  merchantId String
+  merchant   Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  series     String   // "GST" | "NON"
+  fy         String   // e.g. "26-27"
+  last       Int      @default(0)
+
+  @@unique([merchantId, series, fy])
+}
+
 model Invoice {
   id              String            @id @default(cuid())
   merchantId      String
   customerId      String?
   billId          String?
+  series          String            @default("NON") // "GST" | "NON"
   invoiceNumber   String            @unique
   customerName    String?
   customerPhone   String?
+  buyerGstin      String?
+  buyerStateCode  String            @default("24")
+  placeOfSupply   String            @default("24")
+  reverseCharge   Boolean           @default(false)
+  inclusive       Boolean           @default(false)
   paymentMode     String            @default("CASH")
   paymentStatus   String            @default("PAID")
   subtotal        Float             @default(0)
@@ -1347,6 +1384,7 @@ model Invoice {
   cgst            Float             @default(0)
   sgst            Float             @default(0)
   igst            Float             @default(0)
+  roundOff        Float             @default(0)
   grandTotal      Float
   notes           String?
   pdfUrl          String?
@@ -1369,10 +1407,13 @@ model InvoiceItem {
   id          String   @id @default(cuid())
   invoiceId   String
   name        String
+  hsn         String?
+  unit        String   @default("PCS")
   category    String?
   quantity    Int      @default(1)
   unitPrice   Float
   discountAmt Float    @default(0)
+  discPct     Float    @default(0)
   taxRate     Float    @default(0)
   taxAmount   Float    @default(0)
   totalPrice  Float
