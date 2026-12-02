@@ -57,6 +57,7 @@ export default function SmartBillingPage() {
   const [newItemPrice, setNewItemPrice] = useState("")
   const [newItemQty, setNewItemQty] = useState("1")
   const [selectedCategory, setSelectedCategory] = useState<string>("All")
+  const [itemSearch, setItemSearch] = useState<string>("")
   const [catalogItems, setCatalogItems] = useState<any[]>(PRESET_CATALOG)
   const [categories, setCategories] = useState<string[]>(["All", "Cakes", "Pastries", "Beverages", "Accessories"])
   const [loadingMenu, setLoadingMenu] = useState(false)
@@ -611,38 +612,50 @@ export default function SmartBillingPage() {
   }
 
   const activeCatalog = catalogItems && catalogItems.length > 0 ? catalogItems : PRESET_CATALOG
-  const filteredPresets = selectedCategory === "All"
-    ? activeCatalog
-    : activeCatalog.filter((p) => (p.category || "General").toLowerCase() === selectedCategory.toLowerCase())
+  const filteredPresets = activeCatalog.filter((p) => {
+    const catMatch =
+      selectedCategory === "All" ||
+      (p.category || "General").toLowerCase() === selectedCategory.toLowerCase()
+    const searchMatch =
+      !itemSearch.trim() ||
+      (p.name || "").toLowerCase().includes(itemSearch.trim().toLowerCase())
+    return catMatch && searchMatch
+  })
 
   return (
-    <div className="p-4 sm:p-8 max-w-7xl mx-auto space-y-6 font-sans">
-      {/* 1. Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-indigo-100 text-indigo-800">
-              <Printer className="w-5 h-5" />
-            </span>
-            <h1 className="text-2xl font-bold text-slate-900">Smart POS Billing &amp; WhatsApp Invoicing</h1>
+    <div className="min-h-screen w-full bg-slate-50/70 px-4 sm:px-6 lg:px-8 py-5 space-y-5 font-sans">
+      {/* 1. Sleek Top Command Bar */}
+      <div className="bg-white border border-slate-200/80 rounded-2xl px-5 py-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="p-2.5 rounded-xl bg-gradient-to-br from-indigo-600 to-slate-900 text-white shadow-sm shrink-0">
+            <Printer className="w-5 h-5" />
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-3xl leading-relaxed">
-            Mobile-first POS billing engine with <strong>GST Tax Invoice</strong>, <strong>Bill of Supply</strong>, and <strong>Non-GST Sales Receipt</strong> support.
-            Instant thermal printing (58mm/80mm), cash change calculation, and automated WhatsApp PDF bill delivery.
-          </p>
+          <div>
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+                Smart POS Billing
+              </h1>
+              <Badge variant="outline" className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 border-emerald-200 bg-emerald-50">
+                GST &amp; Non-GST
+              </Badge>
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Instant counter billing, thermal receipt printing, UPI QR &amp; automated WhatsApp PDF delivery.
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {nextInvoicePreview && (
-            <Badge variant="outline" className="rounded-xl px-2.5 py-1 text-[11px] font-mono bg-slate-50 text-slate-700 border-slate-200">
-              Next No: {nextInvoicePreview}
-            </Badge>
+            <div className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-mono font-bold tracking-wide shadow-xs">
+              Next: {nextInvoicePreview}
+            </div>
           )}
-          <Button onClick={() => setSettingsModalOpen(true)} variant="outline" size="sm" className="rounded-xl gap-1.5 text-xs">
-            <Settings className="w-3.5 h-3.5" /> GST &amp; Series Settings
+          <Button onClick={() => setSettingsModalOpen(true)} variant="outline" size="sm" className="rounded-xl gap-1.5 text-xs font-semibold border-slate-200 hover:bg-slate-100">
+            <Settings className="w-3.5 h-3.5 text-slate-600" /> GST &amp; Series Settings
           </Button>
-          <Button onClick={fetchInvoices} variant="outline" size="sm" className="rounded-xl gap-1.5 text-xs">
-            <RefreshCw className="w-3.5 h-3.5" /> Refresh Bills
+          <Button onClick={fetchInvoices} variant="outline" size="sm" className="rounded-xl gap-1.5 text-xs font-semibold border-slate-200 hover:bg-slate-100">
+            <RefreshCw className="w-3.5 h-3.5 text-slate-600" /> Refresh
           </Button>
         </div>
       </div>
@@ -704,10 +717,10 @@ export default function SmartBillingPage() {
         </button>
       </div>
 
-      {/* 3. Main Console: Left POS Cart (8 cols) + Right Payment & Summary (4 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Customer + Quick Presets + Items (7 cols) */}
-        <div className="lg:col-span-7 space-y-5">
+      {/* 3. Main Console: Left POS Cart (8 cols) + Right Sticky Payment & Summary (4 cols) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Left Column: Customer + Quick Presets + Items (8 cols) */}
+        <div className="lg:col-span-8 space-y-5">
           {/* Customer Identification */}
           <Card className="border-slate-200 shadow-sm rounded-2xl bg-white">
             <CardHeader className="p-4 border-b border-slate-100 flex flex-row items-center justify-between">
@@ -803,22 +816,33 @@ export default function SmartBillingPage() {
               </Button>
             </CardHeader>
 
-            {/* Category pills */}
-            <div className="px-4 py-2.5 bg-slate-50/70 border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto">
-              <span className="text-[11px] font-semibold text-slate-400 mr-1 shrink-0">Filter:</span>
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition shrink-0 ${
-                    selectedCategory.toLowerCase() === cat.toLowerCase()
-                      ? "bg-indigo-600 text-white shadow-xs"
-                      : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
+            {/* Category pills + Search */}
+            <div className="px-4 py-2.5 bg-slate-50/80 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto">
+                <span className="text-[11px] font-semibold text-slate-400 mr-1 shrink-0">Filter:</span>
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition shrink-0 ${
+                      selectedCategory.toLowerCase() === cat.toLowerCase()
+                        ? "bg-indigo-600 text-white shadow-xs"
+                        : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+              <div className="relative w-full sm:w-52 shrink-0">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <Input
+                  placeholder="Search item..."
+                  value={itemSearch}
+                  onChange={(e) => setItemSearch(e.target.value)}
+                  className="h-8 pl-8 rounded-xl text-xs bg-white border-slate-200"
+                />
+              </div>
             </div>
 
             <CardContent className="p-4">
@@ -916,7 +940,7 @@ export default function SmartBillingPage() {
         </div>
 
         {/* Right Column: Bill Summary + Cash Change + Finalize (5 cols) */}
-        <div className="lg:col-span-5 space-y-5">
+        <div className="lg:col-span-4 lg:sticky lg:top-4 space-y-5">
           {/* Bill Summary Card */}
           <Card className="border-slate-200 shadow-md rounded-2xl bg-white overflow-hidden">
             <CardHeader className="p-4 bg-slate-900 text-white flex flex-row items-center justify-between">
