@@ -20,7 +20,9 @@ export async function GET(
       include: {
         merchant: {
           include: {
-            merchantGoogleConnections: true
+            merchantGoogleConnections: true,
+            instagramConnection: true,
+            digitalBusinessCard: true
           }
         },
         stampCards: {
@@ -69,6 +71,12 @@ export async function GET(
     const hasPostedReview = Boolean(latestReview)
     const hasPostedPhoto = Boolean(latestReview && (latestReview.photoBonusStamps > 0 || latestReview.photoUrl))
 
+    const rawIgUrl = (customer.merchant as any).digitalBusinessCard?.instagramUrl
+    let igUsername = (customer.merchant as any).instagramConnection?.instagramUsername
+    if (!igUsername && rawIgUrl) {
+      igUsername = rawIgUrl.replace(/.*instagram\.com\//i, "").replace(/[/?#].*$/, "").replace(/[@]/g, "").trim()
+    }
+
     return NextResponse.json({
       success: true,
       customer: {
@@ -84,7 +92,8 @@ export async function GET(
         name: customer.merchant.name,
         logoUrl: customer.merchant.logoUrl,
         address: customer.merchant.address,
-        whatsappPhone: customer.merchant.whatsappPhone
+        whatsappPhone: customer.merchant.whatsappPhone,
+        instagramUsername: igUsername || undefined
       },
       rule: {
         id: activeStampCardRule.id,
