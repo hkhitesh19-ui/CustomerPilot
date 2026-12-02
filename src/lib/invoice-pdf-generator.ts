@@ -417,165 +417,248 @@ function renderNonGstSalesReceiptPdf(pdf: SimplePdfWriter, data: InvoicePdfData)
   pdf.addCenteredText("F1", 7.5, y, "Powered by CustomerPilot POS & Smart WhatsApp Invoicing | customerpilot.in", [0.55, 0.6, 0.65])
 }
 
+function wrapLines(text: string, maxChars: number): string[] {
+  const words = String(text || "").trim().split(/\s+/).filter(Boolean)
+  const lines: string[] = []
+  let curr = ""
+  for (const w of words) {
+    if (!curr) {
+      curr = w
+    } else if (curr.length + 1 + w.length <= maxChars) {
+      curr += " " + w
+    } else {
+      lines.push(curr)
+      curr = w
+    }
+  }
+  if (curr) lines.push(curr)
+  return lines
+}
+
 function renderGstTaxInvoicePdf(pdf: SimplePdfWriter, data: InvoicePdfData) {
   const isBillOfSupply = data.documentType === "BILL_OF_SUPPLY"
-  const docTitle = isBillOfSupply ? "BILL OF SUPPLY" : "TAX INVOICE"
+  const docTitle = isBillOfSupply ? "Bill of Supply" : "Tax Invoice"
+  const BRAND: [number, number, number] = [0.01, 0.52, 0.78] // Crisp Sky-Blue (#0284c7)
+  const DARK: [number, number, number] = [0.07, 0.09, 0.15]
+  const MUTED: [number, number, number] = [0.32, 0.37, 0.44]
 
-  // 1. Header Banner Box
-  pdf.addRect(40, 735, 515, 75, true, true, 0.97, 0.98, 0.99, 0.8, 0.85, 0.9)
+  // Try to load merchant logo
+  const logoBuf = data.logoBuffer || resolveMerchantLogo()
+  let hasLogo = false
+  if (logoBuf) {
+    try {
+      pdf.addImage("Im1", 800, 465, logoBuf)
+      hasLogo = true
+    } catch {}
+  }
 
-  const cleanMerchantName = data.merchantName.toUpperCase()
-  pdf.addText("F2", 17, 55, 786, cleanMerchantName, [0.07, 0.09, 0.15])
+  // 1. Top Branded Banner (Aarna Sports + Non-GST Logo style)
+  pdf.addRect(40, 720, 515, 90, true, false, BRAND[0], BRAND[1], BRAND[2])
 
-  const addressText = data.merchantAddress || "Ground Floor, Alkapuri Arcade, Near Railway Station, Alkapuri, Vadodara, Gujarat 390007"
-  pdf.addText("F1", 8.5, 55, 772, addressText, [0.3, 0.35, 0.4])
+  if (hasLogo) {
+    pdf.addRect(52, 732, 102, 66, true, false, 1, 1, 1)
+    pdf.drawImage("Im1", 56, 738, 94, 54)
+  }
+
+  const textStartX = hasLogo ? 168 : 55
+  const maxNameChars = hasLogo ? 42 : 56
+  const nameLines = wrapLines(data.merchantName.toUpperCase(), maxNameChars).slice(0, 2)
+  let hy = 794
+  nameLines.forEach((line, i) => {
+    pdf.addText("F2", nameLines.length > 1 ? 12 : 14, textStartX, hy - i * 14, line, [1, 1, 1])
+  })
+  hy -= nameLines.length * 14 + 2
+
+  const addrText =
+    data.merchantAddress ||
+    "Ground Floor, Alkapuri Arcade, Near Railway Station, Alkapuri, Vadodara, Gujarat 390007"
+  const addrLines = wrapLines(addrText, hasLogo ? 62 : 82).slice(0, 2)
+  addrLines.forEach((line, i) => {
+    pdf.addText("F1", 8, textStartX, hy - i * 10, line, [0.92, 0.97, 1])
+  })
+  hy -= addrLines.length * 10 + 3
 
   const contactParts: string[] = []
-  if (data.merchantPhone) contactParts.push(`Mobile: ${data.merchantPhone}`)
+  if (data.merchantPhone) contactParts.push(`Ph: ${data.merchantPhone}`)
   if (data.fssai) contactParts.push(`FSSAI: ${data.fssai}`)
   if (contactParts.length > 0) {
-    pdf.addText("F1", 8.5, 55, 758, contactParts.join(" | "), [0.3, 0.35, 0.4])
+    pdf.addText("F1", 8, textStartX, hy, contactParts.join("  |  "), [0.95, 0.99, 1])
+    hy -= 11
   }
-
   if (data.gstin) {
-    pdf.addText("F2", 8.5, 55, 744, `GSTIN: ${data.gstin}`, [0.07, 0.09, 0.15])
+    pdf.addText("F2", 8.5, textStartX, hy, `GSTIN: ${data.gstin}`, [1, 1, 1])
   }
 
-  // Document Type & Number Pill on right
-  pdf.addRect(400, 745, 145, 55, true, true, 0.90, 0.94, 0.99, 0.7, 0.8, 0.9)
-  pdf.addText("F2", 11, 412, 782, docTitle, [0.05, 0.25, 0.5])
-  pdf.addText("F2", 10, 412, 768, `#${data.orderNo}`, [0.07, 0.09, 0.15])
-  pdf.addText("F1", 8, 412, 754, `Date: ${data.date}`, [0.3, 0.35, 0.4])
+  // 2. Centered Document Title
+  pdf.addCenteredText("F2", 14, 697, docTitle, BRAND)
 
-  // 2. Metadata / Customer & Transaction Section
-  pdf.addRect(40, 675, 515, 50, true, false, 0.98, 0.98, 0.98)
-  pdf.addLine(40, 725, 555, 725, 0.5)
-  pdf.addLine(40, 675, 555, 675, 0.5)
-
-  pdf.addText("F2", 9, 55, 708, "BILLED TO:", [0.2, 0.25, 0.3])
-  pdf.addText("F1", 9, 160, 708, `${data.customerName || "Walk-in Guest"} (${data.customerPhone})`, [0.07, 0.09, 0.15])
-
-  pdf.addText("F2", 9, 360, 708, "PAYMENT MODE:", [0.2, 0.25, 0.3])
-  pdf.addText("F2", 9, 450, 708, `${data.paymentMethod || "CASH"} (PAID)`, [0.07, 0.09, 0.15])
-
-  if (data.gstin || data.buyerGstin) {
-    pdf.addText("F2", 9, 55, 688, "CUSTOMER GSTIN:", [0.2, 0.25, 0.3])
-    pdf.addText("F1", 9, 160, 688, data.buyerGstin || "N/A (Consumer / B2C)", [0.07, 0.09, 0.15])
-  } else {
-    pdf.addText("F1", 8.5, 55, 688, "Channel: Cash Counter POS Checkout", [0.3, 0.35, 0.4])
+  // 3. Two-Column Bill To & Invoice Metadata
+  pdf.addRect(40, 673, 240, 16, true, false, BRAND[0], BRAND[1], BRAND[2])
+  pdf.addText("F2", 8.5, 46, 678, "Bill To", [1, 1, 1])
+  pdf.addText("F2", 9.5, 44, 660, `${data.customerName || "Walk-in Customer"}`, DARK)
+  pdf.addText("F1", 8.5, 44, 648, `Mobile: ${data.customerPhone || "N/A"}`, MUTED)
+  if (data.buyerGstin) {
+    pdf.addText("F1", 8.5, 44, 636, `Party GSTIN: ${data.buyerGstin}`, DARK)
   }
 
-  pdf.addText(
-    "F1",
-    8.5,
-    360,
-    688,
-    data.placeOfSupply ? `Place of Supply: State ${data.placeOfSupply}` : "Status: Official Digital Receipt",
-    [0.3, 0.35, 0.4]
-  )
+  pdf.addText("F2", 8.5, 385, 677, `Invoice No. :`, DARK)
+  pdf.addText("F2", 8.5, 455, 677, `${data.orderNo}`, BRAND)
+  pdf.addText("F2", 8.5, 385, 664, `Date :`, DARK)
+  pdf.addText("F1", 8.5, 455, 664, `${data.date}`, DARK)
+  pdf.addText("F2", 8.5, 385, 651, `Payment :`, DARK)
+  pdf.addText("F1", 8.5, 455, 651, `${data.paymentMethod || "CASH"} (PAID)`, DARK)
+  if (data.placeOfSupply) {
+    pdf.addText("F2", 8.5, 385, 638, `Place of Supply :`, DARK)
+    pdf.addText("F1", 8.5, 455, 638, `State ${data.placeOfSupply}`, DARK)
+  }
 
-  // 3. Itemized Table
-  let currentY = 645
-  pdf.addRect(40, currentY, 515, 20, true, false, 0.12, 0.16, 0.24)
-  pdf.addText("F2", 9, 50, currentY + 6, "#", [1, 1, 1])
-  pdf.addText("F2", 9, 75, currentY + 6, "ITEM DESCRIPTION", [1, 1, 1])
-  pdf.addText("F2", 9, 340, currentY + 6, "QTY", [1, 1, 1])
-  pdf.addText("F2", 9, 410, currentY + 6, "RATE", [1, 1, 1])
-  pdf.addText("F2", 9, 490, currentY + 6, "AMOUNT (Rs)", [1, 1, 1])
+  // 4. Grid Item Table (with HSN/SAC + Qty + Rate + Amount + Total Row)
+  const tableTop = 604
+  pdf.addRect(40, tableTop, 515, 20, true, true, BRAND[0], BRAND[1], BRAND[2], 0.65, 0.72, 0.8)
+  pdf.addText("F2", 8.5, 47, tableTop + 6, "#", [1, 1, 1])
+  pdf.addText("F2", 8.5, 72, tableTop + 6, "Item Name", [1, 1, 1])
+  pdf.addText("F2", 8.5, 292, tableTop + 6, "HSN/SAC", [1, 1, 1])
+  pdf.addText("F2", 8.5, 365, tableTop + 6, "Qty", [1, 1, 1])
+  pdf.addText("F2", 8.5, 415, tableTop + 6, "Rate", [1, 1, 1])
+  pdf.addText("F2", 8.5, 488, tableTop + 6, "Amount (Rs)", [1, 1, 1])
 
-  currentY -= 22
+  let currentY = tableTop - 18
+  let totalQty = 0
   data.items.forEach((item, index) => {
-    pdf.addText("F1", 9, 50, currentY, String(index + 1), [0.07, 0.09, 0.15])
-    const cleanName = item.name.length > 38 ? item.name.slice(0, 36) + ".." : item.name
-    pdf.addText("F1", 9, 75, currentY, cleanName, [0.07, 0.09, 0.15])
-    pdf.addText("F1", 9, 345, currentY, String(item.quantity), [0.07, 0.09, 0.15])
-    pdf.addText("F1", 9, 410, currentY, `Rs. ${Number(item.unitPrice).toFixed(2)}`, [0.07, 0.09, 0.15])
-    pdf.addText("F1", 9, 490, currentY, `Rs. ${Number(item.totalPrice).toFixed(2)}`, [0.07, 0.09, 0.15])
-    pdf.addLine(40, currentY - 5, 555, currentY - 5, 0.3)
+    totalQty += Number(item.quantity || 1)
+    pdf.addRect(40, currentY - 5, 515, 18, false, true, 1, 1, 1, 0.78, 0.82, 0.86)
+    pdf.addText("F1", 8.5, 47, currentY, String(index + 1), DARK)
+    const cleanName = item.name.length > 36 ? item.name.slice(0, 34) + ".." : item.name
+    pdf.addText("F1", 8.5, 72, currentY, cleanName, DARK)
+    pdf.addText("F1", 8, 292, currentY, item.hsn ? String(item.hsn).slice(0, 10) : "-", MUTED)
+    pdf.addText("F1", 8.5, 368, currentY, String(item.quantity), DARK)
+    pdf.addText("F1", 8.5, 415, currentY, `Rs. ${Number(item.unitPrice).toFixed(2)}`, DARK)
+    pdf.addText("F1", 8.5, 488, currentY, `Rs. ${Number(item.totalPrice).toFixed(2)}`, DARK)
     currentY -= 18
   })
 
-  // 4. Calculations
-  currentY -= 5
-  pdf.addText("F1", 9, 360, currentY, "Subtotal:", [0.2, 0.25, 0.3])
-  pdf.addText("F1", 9, 490, currentY, `Rs. ${Number(data.subtotal).toFixed(2)}`, [0.07, 0.09, 0.15])
-  currentY -= 15
+  // Table Total Row
+  pdf.addRect(40, currentY - 5, 515, 18, true, true, 0.96, 0.98, 1, 0.78, 0.82, 0.86)
+  pdf.addText("F2", 8.5, 72, currentY, "Total", DARK)
+  pdf.addText("F2", 8.5, 368, currentY, String(totalQty), DARK)
+  pdf.addText("F2", 8.5, 488, currentY, `Rs. ${Number(data.subtotal).toFixed(2)}`, DARK)
 
-  if (data.discount > 0) {
-    const discLabel = data.discountType === "percent" ? "Discount (Promo):" : "Discount (Flat):"
-    pdf.addText("F1", 9, 360, currentY, discLabel, [0.8, 0.2, 0.2])
-    pdf.addText("F1", 9, 490, currentY, `-Rs. ${Number(data.discount).toFixed(2)}`, [0.8, 0.2, 0.2])
-    currentY -= 15
+  // Vertical table grid lines
+  const gridBottom = currentY - 5
+  const gridTop = tableTop + 20
+  for (const gx of [65, 286, 358, 406, 480]) {
+    pdf.addLine(gx, gridTop, gx, gridBottom, 0.5, false, [0.78, 0.82, 0.86])
   }
 
-  if (!isBillOfSupply) {
-    pdf.addText("F1", 9, 360, currentY, "Taxable Value:", [0.2, 0.25, 0.3])
-    pdf.addText("F1", 9, 490, currentY, `Rs. ${Number(data.taxableAmount).toFixed(2)}`, [0.07, 0.09, 0.15])
-    currentY -= 15
+  // 5. Two-Column Bottom Split (Left: Words, Bank, Terms, UPI QR | Right: Amounts + Signatory)
+  const splitTop = gridBottom - 16
+  let leftY = splitTop
 
+  // Left: Amount in Words
+  pdf.addRect(40, leftY, 275, 16, true, false, BRAND[0], BRAND[1], BRAND[2])
+  pdf.addText("F2", 8.5, 46, leftY + 5, "Invoice Amount In Words", [1, 1, 1])
+  leftY -= 15
+  const wordsText = data.amountInWords || numberToWordsINR(data.grandTotal)
+  wrapLines(wordsText, 48).slice(0, 2).forEach((wl) => {
+    pdf.addText("F1", 8.5, 44, leftY, wl, DARK)
+    leftY -= 12
+  })
+
+  // Left: Bank & Payment Details
+  leftY -= 6
+  pdf.addRect(40, leftY, 275, 16, true, false, BRAND[0], BRAND[1], BRAND[2])
+  pdf.addText("F2", 8.5, 46, leftY + 5, "Bank & Payment Details", [1, 1, 1])
+  leftY -= 14
+  const upiRef = data.upiId ? `UPI: ${data.upiId}` : "Counter UPI"
+  pdf.addText("F1", 8, 44, leftY, `Mode: ${data.paymentMethod || "CASH"} | ${upiRef} | Status: PAID`, DARK)
+  leftY -= 12
+  if (data.bankDetails) {
+    wrapLines(data.bankDetails, 50).slice(0, 2).forEach((bl) => {
+      pdf.addText("F1", 8, 44, leftY, bl, MUTED)
+      leftY -= 11
+    })
+  }
+
+  // Left: Terms and Conditions
+  leftY -= 6
+  pdf.addRect(40, leftY, 275, 16, true, false, BRAND[0], BRAND[1], BRAND[2])
+  pdf.addText("F2", 8.5, 46, leftY + 5, "Terms and Conditions", [1, 1, 1])
+  leftY -= 14
+  const termsMsg = data.terms || "Thank you for doing business with us. Subject to local jurisdiction. E. & O.E."
+  wrapLines(termsMsg, 50).slice(0, 2).forEach((tl) => {
+    pdf.addText("F1", 8, 44, leftY, tl, MUTED)
+    leftY -= 11
+  })
+
+  // Left: UPI Scan & Pay QR Code (if configured)
+  if (data.upiId && Number(data.grandTotal) > 0) {
+    leftY -= 10
+    const qrY = Math.max(leftY - 62, 65)
+    const upiUri = `upi://pay?pa=${encodeURIComponent(data.upiId)}&pn=${encodeURIComponent(data.merchantName)}&am=${Number(data.grandTotal).toFixed(2)}&cu=INR&tn=${encodeURIComponent(data.orderNo)}`
+    pdf.drawQrCode(44, qrY, 64, upiUri)
+    pdf.addText("F2", 8, 116, qrY + 46, "SCAN & PAY (UPI)", BRAND)
+    pdf.addText("F1", 8, 116, qrY + 34, `VPA: ${data.upiId}`, DARK)
+    pdf.addText("F1", 7.5, 116, qrY + 22, `Payable: Rs. ${Number(data.grandTotal).toFixed(2)}`, MUTED)
+  }
+
+  // Right: Amounts Breakdown Box
+  let rightY = splitTop
+  pdf.addRect(335, rightY, 220, 16, true, false, BRAND[0], BRAND[1], BRAND[2])
+  pdf.addText("F2", 8.5, 342, rightY + 5, "Amounts:", [1, 1, 1])
+
+  const amountRows: Array<{ label: string; val: string; bold?: boolean; highlight?: boolean; green?: boolean }> = [
+    { label: "Sub Total", val: `Rs. ${Number(data.subtotal).toFixed(2)}` },
+  ]
+  if (data.discount > 0) {
+    amountRows.push({ label: "Discount", val: `-Rs. ${Number(data.discount).toFixed(2)}` })
+  }
+  if (!isBillOfSupply) {
+    amountRows.push({ label: "Taxable Value", val: `Rs. ${Number(data.taxableAmount).toFixed(2)}` })
     if (data.gstRate > 0) {
       if (data.gstType === "IGST") {
-        pdf.addText("F1", 9, 360, currentY, `IGST (${data.gstRate}%):`, [0.2, 0.25, 0.3])
-        pdf.addText("F1", 9, 490, currentY, `Rs. ${Number(data.igst).toFixed(2)}`, [0.07, 0.09, 0.15])
-        currentY -= 15
+        amountRows.push({ label: `IGST (${data.gstRate}%)`, val: `Rs. ${Number(data.igst).toFixed(2)}` })
       } else {
         const halfRate = (data.gstRate / 2).toFixed(1)
-        pdf.addText("F1", 9, 360, currentY, `CGST (${halfRate}%):`, [0.2, 0.25, 0.3])
-        pdf.addText("F1", 9, 490, currentY, `Rs. ${Number(data.cgst).toFixed(2)}`, [0.07, 0.09, 0.15])
-        currentY -= 15
-        pdf.addText("F1", 9, 360, currentY, `SGST (${halfRate}%):`, [0.2, 0.25, 0.3])
-        pdf.addText("F1", 9, 490, currentY, `Rs. ${Number(data.sgst).toFixed(2)}`, [0.07, 0.09, 0.15])
-        currentY -= 15
+        amountRows.push({ label: `CGST (${halfRate}%)`, val: `Rs. ${Number(data.cgst).toFixed(2)}` })
+        amountRows.push({ label: `SGST (${halfRate}%)`, val: `Rs. ${Number(data.sgst).toFixed(2)}` })
       }
     }
   }
-
   if (data.roundOff && Math.abs(data.roundOff) > 0.001) {
-    pdf.addText("F1", 9, 360, currentY, "Round Off:", [0.2, 0.25, 0.3])
-    pdf.addText("F1", 9, 490, currentY, `Rs. ${Number(data.roundOff).toFixed(2)}`, [0.07, 0.09, 0.15])
-    currentY -= 15
+    amountRows.push({ label: "Round Off", val: `Rs. ${Number(data.roundOff).toFixed(2)}` })
+  }
+  amountRows.push({ label: "GRAND TOTAL", val: `Rs. ${Number(data.grandTotal).toFixed(2)}`, bold: true, highlight: true })
+  const recvAmt = Number(data.amountReceived ?? data.grandTotal)
+  const balAmt = Number(data.balanceDue ?? 0)
+  amountRows.push({ label: "Received", val: `Rs. ${recvAmt.toFixed(2)}` })
+  amountRows.push({ label: "Balance", val: `Rs. ${balAmt.toFixed(2)}` })
+  if (data.discount > 0) {
+    amountRows.push({ label: "You Saved", val: `Rs. ${Number(data.discount).toFixed(2)}`, bold: true, green: true })
   }
 
-  // Grand Total Box
-  pdf.addLine(340, currentY + 4, 555, currentY + 4, 0.8)
-  pdf.addRect(340, currentY - 20, 215, 24, true, false, 0.93, 0.97, 0.94)
-  pdf.addText("F2", 12, 350, currentY - 8, "GRAND TOTAL:", [0.04, 0.45, 0.28])
-  pdf.addText("F2", 12, 475, currentY - 8, `Rs. ${Number(data.grandTotal).toFixed(2)}`, [0.04, 0.45, 0.28])
-  pdf.addLine(340, currentY - 22, 555, currentY - 22, 1.2)
+  rightY -= 16
+  amountRows.forEach((row) => {
+    if (row.highlight) {
+      pdf.addRect(335, rightY - 2, 220, 18, true, true, 0.91, 0.97, 0.99, 0.78, 0.82, 0.86)
+    } else {
+      pdf.addLine(335, rightY - 2, 555, rightY - 2, 0.4, false, [0.85, 0.87, 0.9])
+    }
+    const lblColor: [number, number, number] = row.green ? [0.04, 0.5, 0.3] : row.highlight ? BRAND : DARK
+    const valColor: [number, number, number] = row.green ? [0.04, 0.5, 0.3] : DARK
+    pdf.addText(row.bold ? "F2" : "F1", row.highlight ? 9.5 : 8.5, 342, rightY + 3, row.label, lblColor)
+    pdf.addText(row.bold ? "F2" : "F1", row.highlight ? 9.5 : 8.5, 478, rightY + 3, row.val, valColor)
+    rightY -= 17
+  })
 
-  // 5. Amount in Words
-  currentY -= 36
-  const wordsText = data.amountInWords || numberToWordsINR(data.grandTotal)
-  pdf.addText("F2", 8.5, 55, currentY, "Amount in Words:", [0.2, 0.25, 0.3])
-  pdf.addText("F1", 8.5, 140, currentY, wordsText, [0.07, 0.09, 0.15])
+  // Authorised Signatory on bottom-right
+  rightY -= 14
+  const shortSigName = data.merchantName.split(/[-:]/)[0].trim().toUpperCase().slice(0, 28)
+  pdf.addText("F1", 8, 395, rightY, `For, ${shortSigName}`, MUTED)
+  pdf.addText("F2", 8.5, 405, rightY - 28, "Authorised Signatory", DARK)
 
-  // 6. Payment Details
-  currentY -= 20
-  pdf.addLine(40, currentY + 12, 555, currentY + 12, 0.4)
-  pdf.addText("F2", 8.5, 55, currentY, "PAYMENT DETAILS:", [0.2, 0.25, 0.3])
-  const upiRef = data.upiId ? `VPA: ${data.upiId}` : "UPI Counter QR"
-  pdf.addText("F1", 8.5, 150, currentY, `Method: ${data.paymentMethod || "CASH"} | ${upiRef} | Payment Status: Confirmed Paid`, [0.07, 0.09, 0.15])
-
-  if (data.bankDetails) {
-    currentY -= 14
-    pdf.addText("F2", 8, 55, currentY, "BANK DETAILS:", [0.2, 0.25, 0.3])
-    pdf.addText("F1", 8, 150, currentY, data.bankDetails.slice(0, 85), [0.07, 0.09, 0.15])
-  }
-
-  // 7. UPI Scan & Pay QR Code (if merchant UPI ID configured) + Footer
-  if (data.upiId && Number(data.grandTotal) > 0) {
-    const upiUri = `upi://pay?pa=${encodeURIComponent(data.upiId)}&pn=${encodeURIComponent(data.merchantName)}&am=${Number(data.grandTotal).toFixed(2)}&cu=INR&tn=${encodeURIComponent(data.orderNo)}`
-    const qrY = Math.max(currentY - 78, 125)
-    pdf.addText("F2", 7.5, 480, qrY + 72, "SCAN & PAY (UPI)", [0.05, 0.25, 0.5])
-    pdf.drawQrCode(480, qrY, 68, upiUri)
-    pdf.addText("F1", 6.5, 476, qrY - 9, data.upiId.slice(0, 24), [0.3, 0.35, 0.4])
-  }
-
-  const footerY = Math.max(currentY - 50, 90)
-  pdf.addLine(40, footerY + 22, 555, footerY + 22, 0.5)
-  pdf.addText("F2", 9, 55, footerY + 10, "Thank You for Your Business!", [0.07, 0.09, 0.15])
-  pdf.addText("F1", 8, 55, footerY - 2, data.terms ? data.terms.slice(0, 95) : "Computer generated tax invoice. Subject to local jurisdiction.", [0.4, 0.45, 0.5])
-  pdf.addText("F2", 8, 55, footerY - 14, "Official CustomerPilot Digital GST Billing | customerpilot.in", [0.55, 0.6, 0.65])
+  // Footer
+  pdf.addLine(40, 46, 555, 46, 0.5, false, [0.82, 0.85, 0.88])
+  pdf.addCenteredText("F1", 7.5, 34, "Computer generated digital GST invoice. Powered by CustomerPilot Smart POS | customerpilot.in", MUTED)
 }
 
 export function generateInvoicePdf(data: InvoicePdfData): Buffer {
