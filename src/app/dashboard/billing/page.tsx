@@ -263,8 +263,9 @@ export default function SmartBillingPage() {
     setLoadingMenu(true)
     try {
       const res = await fetch("/api/menu/items")
-      const data = await res.json()
-      if (data.items && Array.isArray(data.items) && data.items.length > 0) {
+      const raw = await res.json()
+      const data = raw?.data || raw
+      if (data?.items && Array.isArray(data.items) && data.items.length > 0) {
         setCatalogItems(data.items)
         const cats = Array.from(new Set(data.items.map((i: any) => i.category || "General")))
         setCategories(["All", ...(cats as string[])])
@@ -465,18 +466,19 @@ export default function SmartBillingPage() {
           mode: "append"
         })
       })
-      const data = await res.json()
-      if (data.success || data.imported !== undefined) {
+      const raw = await res.json()
+      const data = raw?.data || raw
+      if (raw?.ok || data?.success || data?.importedCount !== undefined || data?.imported !== undefined) {
         toast({
           title: "Menu Items Saved! 🧁",
-          description: `Imported ${selected.length} items to your POS catalogue.`
+          description: `Imported ${data?.importedCount ?? selected.length} items to your POS catalogue.`
         })
         await fetchMenuItems()
         setScanModalOpen(false)
         setScannedImage(null)
         setExtractedItems([])
       } else {
-        toast({ title: "Import Error", description: data.error || "Failed to save items.", variant: "destructive" })
+        toast({ title: "Import Error", description: raw?.error || data?.error || "Failed to save items.", variant: "destructive" })
       }
     } catch {
       toast({ title: "Network Error", description: "Could not save items to menu.", variant: "destructive" })
