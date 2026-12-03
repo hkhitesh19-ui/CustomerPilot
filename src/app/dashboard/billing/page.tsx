@@ -50,9 +50,7 @@ export default function SmartBillingPage() {
   const [docType, setDocType] = useState<"GST_TAX_INVOICE" | "BILL_OF_SUPPLY" | "NON_GST_RECEIPT">("GST_TAX_INVOICE")
   const [customerName, setCustomerName] = useState("")
   const [customerPhone, setCustomerPhone] = useState("")
-  const [items, setItems] = useState<LineItem[]>([
-    { id: "1", name: "Special Chocolate Truffle Cake (1kg)", category: "Cakes", quantity: 1, unitPrice: 650, total: 650 }
-  ])
+  const [items, setItems] = useState<LineItem[]>([])
   const [newItemName, setNewItemName] = useState("")
   const [newItemPrice, setNewItemPrice] = useState("")
   const [newItemQty, setNewItemQty] = useState("1")
@@ -112,7 +110,8 @@ export default function SmartBillingPage() {
   const initMonth = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, "0")}`
   const initFyStart = nowDate.getMonth() >= 3 ? nowDate.getFullYear() : nowDate.getFullYear() - 1
   const [periodMode, setPeriodMode] = useState<"monthly" | "quarterly" | "custom">("monthly")
-  const [selectedMonth, setSelectedMonth] = useState(initMonth)
+  const [fromMonth, setFromMonth] = useState(initMonth)
+  const [toMonth, setToMonth] = useState(initMonth)
   const [selectedQuarter, setSelectedQuarter] = useState<"Q1" | "Q2" | "Q3" | "Q4">(
     nowDate.getMonth() >= 3 && nowDate.getMonth() <= 5 ? "Q1"
       : nowDate.getMonth() >= 6 && nowDate.getMonth() <= 8 ? "Q2"
@@ -279,11 +278,12 @@ export default function SmartBillingPage() {
 
   const getActiveDateRange = () => {
     if (periodMode === "monthly") {
-      const [yStr, mStr] = selectedMonth.split("-")
-      const y = parseInt(yStr, 10)
-      const m = parseInt(mStr, 10)
-      const lastDay = new Date(y, m, 0).getDate()
-      return { from: `${y}-${String(m).padStart(2, "0")}-01`, to: `${y}-${String(m).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}` }
+      const startM = fromMonth <= toMonth ? fromMonth : toMonth
+      const endM = fromMonth <= toMonth ? toMonth : fromMonth
+      const [y1, m1] = startM.split("-")
+      const [y2, m2] = endM.split("-")
+      const lastDay = new Date(parseInt(y2, 10), parseInt(m2, 10), 0).getDate()
+      return { from: `${y1}-${m1}-01`, to: `${y2}-${m2}-${String(lastDay).padStart(2, "0")}` }
     }
     if (periodMode === "quarterly") {
       const y = selectedFyStart
@@ -350,7 +350,7 @@ export default function SmartBillingPage() {
 
   useEffect(() => {
     fetchSalesSummary()
-  }, [periodMode, selectedMonth, selectedQuarter, selectedFyStart, customFrom, customTo])
+  }, [periodMode, fromMonth, toMonth, selectedQuarter, selectedFyStart, customFrom, customTo])
 
   useEffect(() => {
     fetchNextPreview(docType === "GST_TAX_INVOICE" ? "GST" : "NON")
@@ -535,11 +535,7 @@ export default function SmartBillingPage() {
   }
 
   const handleRemoveItem = (id: string) => {
-    if (items.length <= 1) {
-      toast({ title: "Warning", description: "Bill must have at least 1 item." })
-      return
-    }
-    setItems(items.filter((it) => it.id !== id))
+    setItems((prev) => prev.filter((it) => it.id !== id))
   }
 
   // Calculation (Integer paise precision via calcGstPaise)
@@ -574,7 +570,10 @@ export default function SmartBillingPage() {
 
   // Dual Action: Print + WhatsApp
   const handleCreateAndFinalize = async (triggerWhatsApp = true) => {
-    if (items.length === 0) return
+    if (items.length === 0) {
+      toast({ title: "Cart is Empty", description: "Please add at least 1 item before generating a bill.", variant: "destructive" })
+      return
+    }
     setCreating(true)
 
     try {
@@ -623,8 +622,9 @@ export default function SmartBillingPage() {
           amountReceived: cashNum
         })
 
-        // Reset form
-        setItems([{ id: "1", name: "Special Chocolate Truffle Cake (1kg)", quantity: 1, unitPrice: 650, total: 650 }])
+        // Reset form completely for next fresh bill
+        setItems([])
+        setDiscountAmount(0)
         setCustomerName("")
         setCustomerPhone("")
         setBuyerGstin("")
@@ -935,7 +935,18 @@ export default function SmartBillingPage() {
           <Card className="border-slate-200 shadow-sm rounded-2xl bg-white">
             <CardHeader className="p-4 border-b border-slate-100 flex flex-row items-center justify-between">
               <CardTitle className="text-sm font-bold text-slate-900">3. Current Bill Items</CardTitle>
-              <Badge variant="outline" className="text-xs">{items.length} Items</Badge>
+              <div className="flex items-center gap-2">
+                {items.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => { setItems([]); setDiscountAmount(0) }}
+                    className="text-[11px] font-semibold text-rose-600 hover:underline"
+                  >
+                    Clear All
+                  </button>
+                )}
+                <Badge variant="outline" className="text-xs">{items.length} Items</Badge>
+              </div>
             </CardHeader>
             <CardContent className="p-4 space-y-4">
               {/* Table */}
@@ -951,22 +962,30 @@ export default function SmartBillingPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {items.map((it) => (
-                      <tr key={it.id} className="hover:bg-slate-50/50">
-                        <td className="p-2.5 font-medium text-slate-800">{it.name}</td>
-                        <td className="p-2.5 text-center font-mono">{it.quantity}</td>
-                        <td className="p-2.5 text-right font-mono">₹{it.unitPrice}</td>
-                        <td className="p-2.5 text-right font-mono font-bold text-slate-900">₹{it.total}</td>
-                        <td className="p-2.5 text-center">
-                          <button
-                            onClick={() => handleRemoveItem(it.id)}
-                            className="text-slate-400 hover:text-red-500 transition"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                    {items.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="p-6 text-center text-xs text-slate-400">
+                          No items added yet — tap any product above or add a custom item below.
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      items.map((it) => (
+                        <tr key={it.id} className="hover:bg-slate-50/50">
+                          <td className="p-2.5 font-medium text-slate-800">{it.name}</td>
+                          <td className="p-2.5 text-center font-mono">{it.quantity}</td>
+                          <td className="p-2.5 text-right font-mono">₹{it.unitPrice}</td>
+                          <td className="p-2.5 text-right font-mono font-bold text-slate-900">₹{it.total}</td>
+                          <td className="p-2.5 text-center">
+                            <button
+                              onClick={() => handleRemoveItem(it.id)}
+                              className="text-slate-400 hover:text-red-500 transition"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -1182,15 +1201,26 @@ export default function SmartBillingPage() {
           {/* Date Selector Controls */}
           <div className="flex flex-wrap items-end gap-3">
             {periodMode === "monthly" && (
-              <div className="space-y-1">
-                <Label className="text-[11px] font-semibold text-slate-600">Select Month</Label>
-                <Input
-                  type="month"
-                  value={selectedMonth}
-                  onChange={(e) => setSelectedMonth(e.target.value)}
-                  className="h-9 rounded-xl text-xs w-44"
-                />
-              </div>
+              <>
+                <div className="space-y-1">
+                  <Label className="text-[11px] font-semibold text-slate-600">From Month</Label>
+                  <Input
+                    type="month"
+                    value={fromMonth}
+                    onChange={(e) => setFromMonth(e.target.value)}
+                    className="h-9 rounded-xl text-xs w-40"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-[11px] font-semibold text-slate-600">To Month</Label>
+                  <Input
+                    type="month"
+                    value={toMonth}
+                    onChange={(e) => setToMonth(e.target.value)}
+                    className="h-9 rounded-xl text-xs w-40"
+                  />
+                </div>
+              </>
             )}
             {periodMode === "quarterly" && (
               <>
@@ -1586,6 +1616,44 @@ export default function SmartBillingPage() {
               </table>
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      {/* 5B. Smart POS Billing — Complete SOP & User Instructions */}
+      <Card className="border-slate-200 shadow-sm rounded-2xl bg-white">
+        <CardHeader className="p-5 border-b border-slate-100">
+          <CardTitle className="text-base font-bold text-slate-900">
+            Smart POS Billing — Complete SOP &amp; User Instructions
+          </CardTitle>
+          <CardDescription className="text-xs text-slate-500">
+            Step-by-step Standard Operating Procedure (SOP) for store owners &amp; counter staff.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs text-slate-600">
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <h3 className="font-bold text-slate-900">1. One-Time Store, GST &amp; Payment QR Setup</h3>
+            <p>Click <strong>GST &amp; Series Settings</strong> at the top-right to save Legal Name, Address, State, GSTIN (leave blank for Non-GST), April-reset Series Prefixes (e.g. <code>CA-G</code> / <code>CA-N</code>), Bank Details, UPI ID, and upload your GPay/PhonePe QR Code image. Store Logo is picked from <strong>Complete Setup / Settings</strong>.</p>
+          </div>
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <h3 className="font-bold text-slate-900">2. AI Photo Menu Scanner &amp; Catalog Edit</h3>
+            <p>Click <strong>Photo Se Menu Scan Karo</strong>, upload a photo of your menu/rate card, and click <strong>Extract</strong>. Review prices and click <strong>Save to Store Catalog &amp; POS</strong> (appends new items). To edit/delete single items or replace old menu via Excel, open <strong>Online Menu</strong> in the left sidebar.</p>
+          </div>
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <h3 className="font-bold text-slate-900">3. Fast Counter Billing (GST &amp; Non-GST)</h3>
+            <p>Select <strong>GST Tax Invoice</strong>, <strong>Bill of Supply</strong>, or <strong>Non-GST Sales Receipt</strong>. Enter Customer WhatsApp number (optional for walk-ins), tap items (or search by name), select <strong>CASH / UPI / CARD / SPLIT</strong>, and click <strong>PRINT THERMAL + WHATSAPP BILL</strong>. Cart auto-clears for the next bill.</p>
+          </div>
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <h3 className="font-bold text-slate-900">4. Thermal Print &amp; Instant WhatsApp PDF</h3>
+            <p>A 58mm/80mm Thermal Print popup opens immediately after checkout. Simultaneously, an A4 branded PDF (with your Logo, HSN/GST breakup or Cash workflow, and Scan &amp; Pay UPI QR) is sent automatically to the customer&apos;s WhatsApp.</p>
+          </div>
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <h3 className="font-bold text-slate-900">5. Create Bills Directly from WhatsApp</h3>
+            <p>From the merchant&apos;s registered WhatsApp, send: <code>BILL 9824092759 Ekta | Black Forest Cake 380, Pastry 90 x2</code> (or <code>GSTBILL ...</code> for GST). CustomerPilot creates an atomic invoice and sends the PDF directly to the customer.</p>
+          </div>
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <h3 className="font-bold text-slate-900">6. Monthly / Quarterly Summary &amp; ZIP Export</h3>
+            <p>Use <strong>Monthly (From–To)</strong>, <strong>Quarterly (Q1–Q4)</strong>, or <strong>Custom</strong> date filters to view GST and Non-GST totals separately. Click <strong>Download GST Bills (ZIP)</strong>, <strong>Non-GST Bills (ZIP)</strong>, or <strong>All Bills + CSV (ZIP)</strong> for your CA.</p>
+          </div>
         </CardContent>
       </Card>
 
