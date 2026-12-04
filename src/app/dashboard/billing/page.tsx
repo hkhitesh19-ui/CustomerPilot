@@ -31,18 +31,6 @@ interface LineItem {
   total: number
 }
 
-// Preset Catalogue for Instant 1-Tap POS Entry
-const PRESET_CATALOG = [
-  { name: "Special Chocolate Truffle Cake (1kg)", category: "Cakes", price: 650 },
-  { name: "Black Forest Cake (500g)", category: "Cakes", price: 380 },
-  { name: "Pineapple Delight Cake (500g)", category: "Cakes", price: 350 },
-  { name: "Red Velvet Pastry", category: "Pastries", price: 90 },
-  { name: "Dutch Truffle Pastry", category: "Pastries", price: 95 },
-  { name: "Cold Coffee with Ice Cream", category: "Beverages", price: 120 },
-  { name: "Chocolate Thick Shake", category: "Beverages", price: 140 },
-  { name: "Birthday Candle & Knife Set", category: "Accessories", price: 50 },
-]
-
 export default function SmartBillingPage() {
   const { toast } = useToast()
 
@@ -56,9 +44,9 @@ export default function SmartBillingPage() {
   const [newItemQty, setNewItemQty] = useState("1")
   const [selectedCategory, setSelectedCategory] = useState<string>("All")
   const [itemSearch, setItemSearch] = useState<string>("")
-  const [catalogItems, setCatalogItems] = useState<any[]>(PRESET_CATALOG)
-  const [categories, setCategories] = useState<string[]>(["All", "Cakes", "Pastries", "Beverages", "Accessories"])
-  const [loadingMenu, setLoadingMenu] = useState(false)
+  const [catalogItems, setCatalogItems] = useState<any[]>([])
+  const [categories, setCategories] = useState<string[]>(["All"])
+  const [loadingMenu, setLoadingMenu] = useState(true)
 
   // AI Photo Menu Scanner State
   const [scanModalOpen, setScanModalOpen] = useState(false)
@@ -268,6 +256,9 @@ export default function SmartBillingPage() {
         setCatalogItems(data.items)
         const cats = Array.from(new Set(data.items.map((i: any) => i.category || "General")))
         setCategories(["All", ...(cats as string[])])
+      } else {
+        setCatalogItems([])
+        setCategories(["All"])
       }
     } catch {
       console.warn("Using default catalog presets")
@@ -675,7 +666,7 @@ export default function SmartBillingPage() {
     }
   }
 
-  const activeCatalog = catalogItems && catalogItems.length > 0 ? catalogItems : PRESET_CATALOG
+  const activeCatalog = catalogItems || []
   const filteredPresets = activeCatalog.filter((p) => {
     const catMatch =
       selectedCategory === "All" ||
@@ -910,24 +901,41 @@ export default function SmartBillingPage() {
             </div>
 
             <CardContent className="p-4">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                {filteredPresets.map((preset: any) => (
-                  <button
-                    key={preset.id || preset.name}
-                    onClick={() => handleAddItem(preset.name, preset.price)}
-                    className="p-3 rounded-xl border border-slate-200 bg-white hover:bg-indigo-50/60 hover:border-indigo-300 text-left transition flex flex-col justify-between shadow-xs group"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-1 mb-1">
-                        <span className="text-[9px] font-semibold text-slate-400 uppercase tracking-wider">{preset.category || "General"}</span>
-                        <span className="opacity-0 group-hover:opacity-100 transition text-indigo-600 text-[10px] font-bold">+Add</span>
+              {loadingMenu ? (
+                <div className="py-8 text-center text-xs text-slate-400">Loading your store catalog...</div>
+              ) : filteredPresets.length === 0 ? (
+                <div className="py-8 px-4 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 text-center space-y-1.5">
+                  <p className="text-xs font-semibold text-slate-700">
+                    {activeCatalog.length === 0
+                      ? "No products in your store catalog yet."
+                      : "No matching products found."}
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    {activeCatalog.length === 0
+                      ? "Click 📸 Photo Se Menu Scan Karo above to import your rate card, or add custom items in Section 3 below."
+                      : "Try clearing the search box or switching category."}
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  {filteredPresets.map((preset: any) => (
+                    <button
+                      key={preset.id || preset.name}
+                      onClick={() => handleAddItem(preset.name, preset.price)}
+                      className="p-3 rounded-xl border border-slate-200 bg-white hover:bg-indigo-50/60 hover:border-indigo-300 text-left transition flex flex-col justify-between shadow-xs group"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-1 mb-1">
+                          <span className="text-[9px] font-semibold text-slate-400 uppercase tracking-wider">{preset.category || "General"}</span>
+                          <span className="opacity-0 group-hover:opacity-100 transition text-indigo-600 text-[10px] font-bold">+Add</span>
+                        </div>
+                        <span className="text-xs font-bold text-slate-800 line-clamp-2 group-hover:text-indigo-900 transition">{preset.name}</span>
                       </div>
-                      <span className="text-xs font-bold text-slate-800 line-clamp-2 group-hover:text-indigo-900 transition">{preset.name}</span>
-                    </div>
-                    <span className="text-xs font-extrabold text-emerald-700 mt-2">₹{preset.price}</span>
-                  </button>
-                ))}
-              </div>
+                      <span className="text-xs font-extrabold text-emerald-700 mt-2">₹{preset.price}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
 

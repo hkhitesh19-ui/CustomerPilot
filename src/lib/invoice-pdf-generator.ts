@@ -222,8 +222,11 @@ export class SimplePdfWriter {
   }
 }
 
-function resolveMerchantLogo(): Buffer | null {
+function resolveMerchantLogo(merchantName?: string | null): Buffer | null {
   try {
+    if (!merchantName || !merchantName.toLowerCase().includes("cake connection")) {
+      return null
+    }
     const candidates = [
       path.join(process.cwd(), "public", "cake_connection_logo.jpg"),
       path.join(process.cwd(), "public", "cake_connection_official_logo.png")
@@ -266,7 +269,7 @@ function parseJpegDataUrl(dataUrl?: string | null): { buffer: Buffer; width: num
 
 function renderNonGstSalesReceiptPdf(pdf: SimplePdfWriter, data: InvoicePdfData) {
   // 1. Try to load and embed merchant logo
-  const logoBuf = data.logoBuffer || resolveMerchantLogo()
+  const logoBuf = data.logoBuffer || resolveMerchantLogo(data.merchantName)
   let hasLogo = false
   if (logoBuf) {
     try {
@@ -479,7 +482,7 @@ function renderGstTaxInvoicePdf(pdf: SimplePdfWriter, data: InvoicePdfData) {
   const MUTED: [number, number, number] = [0.32, 0.37, 0.44]
 
   // Try to load merchant logo
-  const logoBuf = data.logoBuffer || resolveMerchantLogo()
+  const logoBuf = data.logoBuffer || resolveMerchantLogo(data.merchantName)
   let hasLogo = false
   if (logoBuf) {
     try {
