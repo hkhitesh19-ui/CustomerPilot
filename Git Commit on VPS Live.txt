@@ -1,33 +1,31 @@
-==========================================================
-CUSTOMER PILOT - LIVE VPS HOSTINGER TRACKER & SYSTEM HEALTH
-==========================================================
-
-Hostinger VPS IP  : 187.127.170.36
-Location          : Mumbai / India
-Environment       : Production (Ubuntu 22.04 LTS / Node v20 / PM2)
-Repository        : https://github.com/hkhitesh19-ui/CustomerPilot.git
+# ==========================================================
+# CUSTOMERPILOT - VPS LIVE DEPLOYMENT TRACKER
+# ==========================================================
+# This file records the active Git commit currently running
+# live on the Hostinger Production VPS (187.127.170.36).
+# Rule: Update this file every time a VPS deployment is executed!
+# ==========================================================
 
 Current Live Commit Details:
 ----------------------------------------------------------
-Active Git Commit : 7e387e1 (Code: fe6585f)
-Full SHA          : 7e387e150517e679cf5e82887f7252f86f3ddc7c
-Branch Name       : deploy/pricing-update-20261102
-Deployment Date   : 26 Nov 2026, 11:55 PM IST
+Active Git Commit : d5aa409
+Full SHA          : d5aa409e2bfec65400283e9552ba3e396b7ed49f
+Branch Name       : release/v2-pricing-20261130
+Deployment Date   : 04 Dec 2026, 11:00 AM IST
 Server IP         : 187.127.170.36 (Hostinger KVM 1 Ubuntu 22.04 LTS)
-Commit Title      : fix(cron): guard empty/whitespace comments in Google Review auto-reply filter
+Commit Title      : fix(billing): remove hardcoded cake presets and cake logo fallback for new merchants
 Status            : Active & Running Live on Hostinger VPS (187.127.170.36)
-PM2 Services      : customerpilot-web (Online, :3000), customerpilot-cron (Online), cakeconnection (Online, :3001), cp-watchdog (Stopped)
-Docker Containers : evolution-api (evoapicloud/evolution-api pinned @sha256:966625532d9076a2381e973a271307d107e6f070450de3abeeea8bd18be07252, Port 8080 Open in UFW, Online & Healthy)
+PM2 Services      : customerpilot-web (Online, :3000), customerpilot-cron (Online), cakeconnection (Online, :3001), cp-watchdog (Online)
+Docker Containers : evolution-api (evoapicloud/evolution-api:latest, Port 8080 Open in UFW, Online & Healthy)
 
 Verified Endpoints on Live VPS:
 ----------------------------------------------------------
-1. https://customerpilot.in/                                      -> HTTP 200 (Live Domain Cloudflare Edge Verified)
-2. https://customerpilot.in/c/mawpaw                              -> HTTP 200 (Maw & Paw Dynamic Digital Business Card)
-3. https://customerpilot.in/c/cake-connection                     -> HTTP 200 (Cake Connection Dynamic Digital Business Card)
-4. https://customerpilot.in/api/qr/standee?m=cmwgac6hc0d9gkv94sz2b8bsr -> HTTP 200 (Maw & Paw Dynamic Standee Studio Artwork)
-5. https://customerpilot.in/api/qr/standee?m=cmtymavfx0002kx008lbfvp57 -> HTTP 200 (Cake Connection Dynamic Standee Studio Artwork)
-6. https://customerpilot.in/api/webhook/instagram                 -> HTTP 200 (Meta Challenge GET) & HTTP 401 (Unsigned POST Guard)
-7. https://customerpilot.in/api/instagram/proof-image/[id]       -> HTTP 401 (RBAC Merchant Session Required)
-8. https://customerpilot.in/api/webhook/evolution                -> HTTP 405/401 Guard (Evolution Webhook & Referral Intent Handler with Nginx URI Redaction)
-9. /opt/cp-watchdog/watchdog.js                                  -> v4.2 Stream-Guard Live under PM2 (PID: 610904, 75s auto-recovery window)
-10. http://187.127.170.36:8080                                   -> HTTP 200 (Evolution API v2.3.7)
+1. https://customerpilot.in/dashboard/billing                -> HTTP 200 / 307 (Smart POS Terminal, UPI QR, Monthly/Quarterly Summary & ZIP Export)
+2. https://customerpilot.in/api/billing/settings             -> HTTP 401 Auth Guard Active
+3. https://customerpilot.in/api/invoices/summary             -> HTTP 401 Auth Guard Active
+4. https://customerpilot.in/api/invoices/export-zip          -> HTTP 401 Auth Guard Active
+5. https://customerpilot.in/dashboard/digital-card           -> HTTP 200 (Live Branded QR Code Box with Merchant Logo in Center)
+6. https://customerpilot.in/login                            -> HTTP 200 (Merchant Login)
+7. https://customerpilot.in/api/state                        -> HTTP 200 / 401 Guard
+8. https://customerpilot.in/api/webhook/evolution            -> HTTP 200 / 401 Guard
+9. http://187.127.170.36:8080                                -> HTTP 200 (Evolution API Manager v2.3.7)
