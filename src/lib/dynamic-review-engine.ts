@@ -164,6 +164,14 @@ export function getCategoryScopedRealities(categoryKey: string): string[] {
         "snug nose pad and temple adjustment",
         "brisk efficient billing and courteous team"
       ]
+    case "sports_nutrition":
+      return [
+        "100% genuine sealed supplement with GST bill",
+        "scratch-code and importer seal verification at counter",
+        "honest staff guidance on protein vs mass gainer dosage",
+        "wide variety of international and Indian supplement brands",
+        "fresh batch expiry and popular flavours in stock"
+      ]
     case "saree_palace":
     case "clothing":
       return [
@@ -514,6 +522,39 @@ const SAAS_AGENCY_REVIEWS: FallbackReviewItem[] = [
   }
 ]
 
+const SPORTS_NUTRITION_REVIEWS: FallbackReviewItem[] = [
+  {
+    draft1: "Whey protein isolate lene aaya tha, scratch code verify karke 100% genuine product diya with proper GST bill.",
+    draft2: "Staff ne mere workout routine ke hisab se sahi protein aur dosage samjhaya. Bilkul honest guidance mili.",
+    draft3: "100% authentic whey protein with GST bill. Most trusted supplement store in Vadodara!"
+  },
+  {
+    draft1: "Avvatar ISORICH Malai Kulfi aur Big Muscles Nitric Whey dono easily mil gaye. Taste aur mixability dono solid hai.",
+    draft2: "Manjalpur store par saare top brands stock me the aur expiry batch bhi fresh tha. Great buying experience.",
+    draft3: "Genuine supplements, fresh stock and awesome flavour range at SVAS Sports Nutrition!"
+  },
+  {
+    draft1: "Weight gain ke liye Labrada Muscle Mass Gainer liya tha, 3-4 weeks me steady muscle aur strength result dikhne laga.",
+    draft2: "Pehle confuse tha konsa gainer lu, par yahan staff ne carbs aur protein ratio ache se explain kiya.",
+    draft3: "Original Labrada mass gainer with proper bill. Best supplement shop in Manjalpur!"
+  },
+  {
+    draft1: "MuscleBlaze Wrath X pre-workout aur micronized creatine monohydrate liya. Gym session me focus aur pump next level tha.",
+    draft2: "Counter par seal aur importer tag check karwaya, bilkul original product tha. Fast billing aur polite team.",
+    draft3: "Authentic pre-workout and creatine store in Vadodara. Zero fake product tension!"
+  },
+  {
+    draft1: "One Science ISO Gold Whey Isolate 5LB Double Rich Chocolate liya. Digestion bohot light hai aur recovery fast ho rahi hai.",
+    draft2: "International aur Indian dono brands ek hi roof ke neeche mil gaye. Price bhi genuine aur transparent tha.",
+    draft3: "Best place for original One Science ISO Gold and international whey brands!"
+  },
+  {
+    draft1: "BCAA, L-Glutamine aur Omega-3 Fish Oil ka full recovery stack liya. Heavy leg days ke baad soreness kaafi kam hui hai.",
+    draft2: "Staff ne bina unnecessary products push kiye sirf zarurat ke supplements suggest kiye. Very trustworthy store.",
+    draft3: "Genuine amino and recovery supplements with helpful staff guidance!"
+  }
+]
+
 const OPTICAL_REVIEWS: FallbackReviewItem[] = [
   {
     draft1: "Daily screen coding hours ke liye blue-cut anti-glare specs liye. Eyes me jo dry burn aur heaviness hoti thi wo completely khatam ho gayi.",
@@ -672,6 +713,14 @@ function getCategoryAuthenticAngles(categoryKey: string): string[] {
         "Polarized UV sunglasses purchase",
         "Contact lens trial and consultation"
       ]
+    case "sports_nutrition":
+      return [
+        "100% authentic whey protein isolate and concentrate",
+        "Mass gainer and weight gainer consultation",
+        "Pre-workout energy and pump supplement",
+        "BCAA, EAA, Creatine and Omega-3 recovery stack",
+        "Popular flavours like Malai Kulfi and Double Rich Chocolate"
+      ]
     case "clothing":
     case "saree_palace":
       return [
@@ -769,7 +818,9 @@ export function getDynamicFallbackReview(
     (/\b(pet|pets|puppy|puppies|kitten|kittens|dog|dogs|cat|cats)\b/i.test(c) && !c.includes("pethapur") && !c.includes("carpet") && !c.includes("petlad"))
   )
 
-  if (c.includes("optical") || c.includes("optician") || c.includes("eyewear") || c.includes("spectacle") || c.includes("lens") || c.includes("chashma") || c.includes("optical_store")) {
+  if (c.includes("sports_nutrition") || c.includes("supplement") || c.includes("nutrition") || c.includes("whey") || c.includes("protein") || c.includes("vitamin") || c.includes("svas")) {
+    pool = SPORTS_NUTRITION_REVIEWS
+  } else if (c.includes("optical") || c.includes("optician") || c.includes("eyewear") || c.includes("spectacle") || c.includes("lens") || c.includes("chashma") || c.includes("optical_store")) {
     pool = OPTICAL_REVIEWS
   } else if (
     c.includes("saree") || c.includes("silk") || c.includes("saree_palace") ||
@@ -1939,7 +1990,17 @@ export async function generateDynamicReviewDraft(params: {
 
   // 6. Audience Persona & Gender Grammar Directive
   let personaInstruction = "Tone: Casual, natural Indian English or conversational Hinglish like a genuine local customer."
-  if (profile.categoryKey === "optical_store") {
+  if (profile.categoryKey === "sports_nutrition") {
+    personaInstruction = `STRICT SPORTS NUTRITION & SUPPLEMENT STORE PERSONA RULE:
+- This is a VITAMIN & SPORTS SUPPLEMENTS STORE (Whey Protein, Mass Gainer, Pre-Workout, BCAA, Creatine, Omega-3).
+- Perspective: Gym-goer, athlete, or fitness customer buying 100% authentic supplements with GST bill and scratch-code verification.
+- Key Pillars to naturally weave in (do NOT cram all in one review):
+  1. Authenticity: 100% genuine sealed product with GST bill / scratch-code verification.
+  2. Knowledge: Staff guided honestly on whey protein / mass gainer / pre-workout dosage.
+  3. Brand Range: International + Indian brands (Big Muscles, One Science, ESN, Avvatar, Scitron, Healthfarm, Optimum Nutrition, Labrada, MuscleBlaze, Pre JYM).
+  4. Flavours & Results: Popular flavours (Malai Kulfi, Double Rich Chocolate, Strawberry Caramel, Mango, Cafe Mocha) and real muscle/weight gain results.
+- ABSOLUTELY NEVER mention cakes, pastries, biryani, pizza, burger, dining table, salon, haircut, pets, dogs, or spectacles.`
+  } else if (profile.categoryKey === "optical_store") {
     personaInstruction = `STRICT OPTICAL & EYEWEAR PERSONA RULE:
 - This is an OPTICIAN & EYEWEAR SHOWROOM (spectacles, prescription glasses, progressive lenses, blue-cut computer glasses, sunglasses).
 - Perspective: Customer getting computerized eye power testing, purchasing new spectacle frames, progressive lenses, contact lenses, or sunglasses.
@@ -1996,7 +2057,13 @@ export async function generateDynamicReviewDraft(params: {
 
   // Category-specific anti-hallucination guard lines injected into prompt
   let categoryGuard = ""
-  if (profile.categoryKey === "optical_store") {
+  if (profile.categoryKey === "sports_nutrition") {
+    categoryGuard = `
+CATEGORY-SPECIFIC HARD RULES (VITAMIN & SPORTS SUPPLEMENTS STORE):
+- BUSINESS TYPE: SPORTS NUTRITION & SUPPLEMENT STORE. NOT a restaurant, not a bakery, not a gym membership, not a clinic.
+- Focus ONLY on genuine supplements (whey protein, mass gainer, pre-workout, creatine, BCAA, omega-3), GST bill authenticity, fresh batch, flavour options, and honest staff guidance.
+- FORBIDDEN: Words like "cake", "biryani", "pizza", "thali", "waiter", "haircut", "puppy", "dog", "cat", "spectacles", "dentist" are BANNED.`
+  } else if (profile.categoryKey === "optical_store") {
     categoryGuard = `
 CATEGORY-SPECIFIC HARD RULES (OPTICIAN, EYEWEAR & SPECTACLES):
 - BUSINESS TYPE: OPTICIAN / EYEWEAR STORE. NOT a bakery, not food, not a pet clinic, not dental.

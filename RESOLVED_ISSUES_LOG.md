@@ -4,6 +4,20 @@ This document serves as a historical record of all major bugs, configuration iss
 
 ---
 
+## [04 Dec 2026] Issue: SVAS SPORTS NUTRITION Category Fallback Leak to Restaurant & Dedicated Sports Nutrition AI Google Review Engine
+- **Symptom**: `SVAS SPORTS NUTRITION` (`businessType: "retail"`, `category: "retail"`) had no matching category preset in `keyword-matrix.ts` or `dynamic-review-engine.ts`, causing `getKeywordPresetForCategory()` to fall through to `MASTER_KEYWORD_PRESETS.restaurant` (risking food/restaurant terms in AI Google Reviews) and leaving `keywordProfile` unseeded.
+- **Root Cause**:
+  1. `MASTER_KEYWORD_PRESETS` lacked a `sports_nutrition` preset for Vitamin & Sports Supplements stores.
+  2. `getKeywordPresetForCategory` and `resolveMerchantKeywordProfile` did not detect `sports_nutrition` / `supplement` / `nutrition` / `whey` / `svas`, falling back to `restaurant`.
+  3. `dynamic-review-engine.ts` lacked `sports_nutrition` realities, fallback reviews (`SPORTS_NUTRITION_REVIEWS`), persona instructions, and category guardrails.
+- **Resolution**:
+  1. Added `sports_nutrition` preset, location keyword generator (`generateAutoKeywordsForLocation`), and `isSportsNutrition` detection/auto-heal in `src/lib/keyword-matrix.ts`.
+  2. Added `SPORTS_NUTRITION_REVIEWS` fallback pool, `getCategoryScopedRealities`, `getCategoryAwareItemDrafts`, `personaInstruction`, and `categoryGuard` for `sports_nutrition` in `src/lib/dynamic-review-engine.ts`.
+  3. Seeded `SVAS SPORTS NUTRITION` (`cmx8emrnb0spckv0zrp4sg4u9`) on live VPS with `category: "Vitamin & supplements store"`, `businessType: "sports_nutrition"`, `businessTiming: "Mon–Sat: 10:30 AM – 8:30 PM | Sun: Closed"`, full `keywordProfile` (Big Muscles, One Science, ESN, Avvatar, Scitron, Healthfarm, ON, Labrada, MuscleBlaze, Pre JYM, 5 Vadodara outlets, SEO keywords), and updated `DigitalBusinessCard` (`svas-sports-nutrition`).
+- **Status**: ✅ Resolved and Verified.
+
+---
+
 ## [28 Nov 2026] Issue: Shreenath Rajwadi Silk Palace Digital Business Card Expired Trial Wall & Wrong State/Links
 - **Symptom**:
   1. Opening `https://customerpilot.in/dashboard/digital-card` for `Shreenath Rajwadi Silk Palace` showed a dark/expired trial screen in the simulator and incomplete/incorrect data on the live card (`locationState: "Uttar Pradesh"`, `email: null`, `googleMapsUrl: null`, wrong Instagram handle).

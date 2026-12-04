@@ -1038,6 +1038,48 @@ export const MASTER_KEYWORD_PRESETS: Record<string, CategoryPreset> = {
       "Haircut", "Beard trim", "Keratin", "Facial makeup", "Biryani", "Cake", "Pizza", "Ice cream",
       "Burger", "Samosa", "Dosa", "Veterinary clinic"
     ]
+  },
+
+  sports_nutrition: {
+    id: "sports_nutrition",
+    label: "Vitamin & Sports Supplements Store",
+    gbpCategory: "Vitamin & supplements store",
+    audiencePersona: "All_Neutral",
+    serviceMode: "Multi-store retail - Offline buying & supplement consultation",
+    seoEntities: [
+      "100% authentic whey protein", "Whey protein isolate", "Whey protein concentrate", "Big Muscles Nitric Whey",
+      "One Science ISO Gold Whey Isolate 5LB", "ESN 100% Premium Whey", "Avvatar ISORICH Malai Kulfi",
+      "Scitron Super Whey Isolate", "Healthfarm Muscle Whey", "Optimum Nutrition Gold Standard Whey",
+      "Hydro Gain mass gainer", "Labrada Muscle Mass Gainer", "Labrada Super Mass Gainer", "Weight gainer for lean bulk",
+      "MuscleBlaze Wrath X pre-workout", "Pre JYM pre-workout", "Healthfarm Thpre X Watermelon", "BlackBeast The Big Daddy Inferno",
+      "BCAA amino recovery", "EAA intra-workout", "L-Glutamine recovery", "Micronized Creatine Monohydrate",
+      "Omega-3 Fish Oil capsules", "Multivitamins for gym", "Fat burner supplement", "Malai Kulfi protein flavour",
+      "Double Rich Chocolate whey", "Strawberry Caramel flavour", "Mango & Cafe Mocha flavours", "Genuine supplement with GST bill",
+      "International & Indian brands under one roof", "Scratch-code verified original jars", "Knowledgeable staff dosage guidance",
+      "Muscle gain supplement stack", "Weight gain nutrition stack", "Fat loss & cutting stack", "Fresh batch expiry checked",
+      "Post-workout protein recovery", "Clean muscle mass building", "Energy & pump pre-workout"
+    ],
+    aeoAnswers: [
+      "100% genuine and authentic supplements with proper GST bill",
+      "Staff guides honestly on whey protein vs mass gainer based on fitness goal",
+      "Scratch-code and importer seal verification available in-store",
+      "All top international and Indian supplement brands under one roof",
+      "Wide range of Indian-friendly flavours like Malai Kulfi, Double Rich Chocolate, and Cafe Mocha",
+      "Convenient outlets across Fatehgunj, Manjalpur, OP Road, Gotri, and Warasiya in Vadodara"
+    ],
+    geoContext: [
+      "Most trusted 100% authentic supplement store in Vadodara",
+      "Genuine whey protein and mass gainer shop with GST bill",
+      "Helpful staff guidance for beginners and serious gym athletes",
+      "Best variety of original fitness supplements in Manjalpur, Fatehgunj & OP Road",
+      "Visible muscle gain and workout recovery results with authentic products"
+    ],
+    blacklist: [
+      "Cake", "Pastry", "Birthday cake", "Biryani", "Pizza", "Burger", "Dosa", "Idli", "Thali", "Paneer butter masala",
+      "Dal makhani", "Samosa", "Vadapav", "Dabeli", "Dining table", "Waiter", "Menu card", "Food delivery",
+      "Haircut", "Beard trim", "Facial", "Waxing", "Bridal makeup", "Saree", "Lehenga", "Kurtis",
+      "Pet", "Puppy", "Dog", "Cat", "Kitten", "Vet", "Vaccination", "Spectacles", "Eyewear", "Root canal", "Dental"
+    ]
   }
 };
 
@@ -1319,6 +1361,21 @@ export function getKeywordPresetForCategory(category?: string | null, merchantNa
   if (c.includes("cloth") || c.includes("garment") || c.includes("boutique") || c.includes("dress") || c.includes("wear")) {
     return MASTER_KEYWORD_PRESETS.clothing;
   }
+  // Sports Nutrition, Whey Protein & Vitamin Supplements Store (MUST evaluate before supermarket/store/restaurant)
+  if (
+    c.includes("sports_nutrition") ||
+    c.includes("supplement") ||
+    c.includes("nutrition") ||
+    c.includes("whey") ||
+    c.includes("protein") ||
+    c.includes("mass gainer") ||
+    c.includes("creatine") ||
+    c.includes("vitamin") ||
+    c.includes("svas")
+  ) {
+    return MASTER_KEYWORD_PRESETS.sports_nutrition;
+  }
+
   if (c.includes("supermarket") || c.includes("grocery") || c.includes("kirana") || c.includes("mart") || c.includes("store")) {
     return MASTER_KEYWORD_PRESETS.supermarket;
   }
@@ -1796,6 +1853,45 @@ export function generateAutoKeywordsForLocation(
         ]
       };
 
+    case "sports_nutrition":
+      return {
+        coreGeo: [
+          `supplement store in ${cty}`,
+          `whey protein shop in ${loc} ${cty}`,
+          `authentic supplement store ${loc}`,
+          `best protein shop in ${cty}`,
+          `vitamin and supplements store ${loc}`
+        ],
+        commercial: [
+          `100% genuine whey protein ${cty}`,
+          `where to buy original whey protein in ${loc}`,
+          `mass gainer and pre workout store ${cty}`,
+          `whey protein isolate store ${loc}`
+        ],
+        services: [
+          `Big Muscles Nitric Whey, One Science ISO Gold & Avvatar Isorich`,
+          `Labrada Mass Gainer, MuscleBlaze Wrath X & Pre JYM`,
+          `100% authentic supplements with GST bill`,
+          `Honest staff guidance for muscle gain and weight gain`
+        ],
+        catchmentLandmarks: [
+          `Manjalpur`,
+          `Fatehgunj`,
+          `OP Road`,
+          `Gotri`,
+          `Warasiya Ring Road`
+        ],
+        voiceAeoQuestions: [
+          `Where can I buy 100% authentic whey protein with GST bill in ${loc} ${cty}?`,
+          `Which is the best supplement store in ${cty} for genuine brands?`
+        ],
+        semanticReviewPhrases: [
+          `100% genuine supplement mila with GST bill`,
+          `staff ne protein aur mass gainer ke liye sahi guide kiya`,
+          `saare top brands Big Muscles Labrada MuscleBlaze ek hi jagah mil gaye`,
+          `authentic whey protein se workout recovery aur result acha aaya`
+        ]
+      };
     default:
       return {
         coreGeo: [
@@ -1909,6 +2005,20 @@ export function resolveMerchantKeywordProfile(merchant: {
   const isDentalBusiness = !isSareePalace && !isPetShop && !isPetClinic && (bType === "dental_clinic" ||
     (merchant.name && (merchant.name.toLowerCase().includes("dental") || merchant.name.toLowerCase().includes("dentist"))));
 
+  const isSportsNutrition = bType === "sports_nutrition" ||
+    (merchant.name && (
+      merchant.name.toLowerCase().includes("nutrition") ||
+      merchant.name.toLowerCase().includes("supplement") ||
+      merchant.name.toLowerCase().includes("whey") ||
+      merchant.name.toLowerCase().includes("protein") ||
+      merchant.name.toLowerCase().includes("svas")
+    )) ||
+    (merchant.category && (
+      merchant.category.toLowerCase().includes("supplement") ||
+      merchant.category.toLowerCase().includes("nutrition") ||
+      merchant.category.toLowerCase().includes("vitamin")
+    ));
+
   // If detected, ensure categoryPreset is definitively set
   if (isOptical && categoryPreset.id !== "optical_store") {
     categoryPreset = MASTER_KEYWORD_PRESETS.optical_store;
@@ -1920,6 +2030,8 @@ export function resolveMerchantKeywordProfile(merchant: {
     categoryPreset = MASTER_KEYWORD_PRESETS.pet_clinic;
   } else if (isDentalBusiness && categoryPreset.id !== "dental_clinic") {
     categoryPreset = MASTER_KEYWORD_PRESETS.dental_clinic;
+  } else if (isSportsNutrition && categoryPreset.id !== "sports_nutrition") {
+    categoryPreset = MASTER_KEYWORD_PRESETS.sports_nutrition;
   }
 
   // If merchant has saved profile in DB, parse and merge
