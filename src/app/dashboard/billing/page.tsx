@@ -1148,7 +1148,9 @@ export default function SmartBillingPage() {
                 <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 space-y-2">
                   <div className="flex items-center justify-between">
                     <Label className="text-xs font-bold text-blue-900">UPI Transaction / UTR No.</Label>
-                    <span className="text-[10px] text-blue-700 font-mono">cakeconnection@upi</span>
+                    <span className="text-[10px] text-blue-700 font-mono">
+                      {billingSettings.upiId || "UPI ID not set"}
+                    </span>
                   </div>
                   <Input
                     placeholder="Enter 12-digit UPI UTR (Optional)"
@@ -1426,78 +1428,111 @@ export default function SmartBillingPage() {
                 }`}
               >
                 {/* Store Header */}
-                <div className="text-center space-y-0.5 border-b border-dashed border-slate-300 pb-2">
-                  <div className="font-black text-xs uppercase">CAKE CONNECTION</div>
-                  <div className="text-[10px] text-slate-600">Alkapuri, Vadodara</div>
-                  <div className="text-[10px] text-slate-600">Ph: +91 7203824012</div>
-                  <div className="text-[10px] font-bold mt-1">
-                    {docType === "GST_TAX_INVOICE" ? "TAX INVOICE" : docType === "BILL_OF_SUPPLY" ? "BILL OF SUPPLY" : "SALES RECEIPT"}
-                  </div>
-                  {docType === "GST_TAX_INVOICE" && <div className="text-[9px]">GSTIN: 24AAACC1234F1Z5</div>}
-                </div>
+                {(() => {
+                  const thermalDocType = activeThermalBill.documentType || docType
+                  const thermalDate = activeThermalBill.createdAt
+                    ? new Date(activeThermalBill.createdAt).toLocaleDateString("en-IN")
+                    : new Date().toLocaleDateString("en-IN")
+                  const thermalTax = Number(
+                    activeThermalBill.tax ??
+                      (Number(activeThermalBill.cgst || 0) +
+                        Number(activeThermalBill.sgst || 0) +
+                        Number(activeThermalBill.igst || 0))
+                  )
+                  return (
+                    <>
+                      <div className="text-center space-y-0.5 border-b border-dashed border-slate-300 pb-2">
+                        <div className="font-black text-xs uppercase">
+                          {billingSettings.legalName || "Store Receipt"}
+                        </div>
+                        {billingSettings.address && (
+                          <div className="text-[10px] text-slate-600">{billingSettings.address}</div>
+                        )}
+                        {billingSettings.phone && (
+                          <div className="text-[10px] text-slate-600">Ph: {billingSettings.phone}</div>
+                        )}
+                        <div className="text-[10px] font-bold mt-1">
+                          {thermalDocType === "GST_TAX_INVOICE"
+                            ? "TAX INVOICE"
+                            : thermalDocType === "BILL_OF_SUPPLY"
+                              ? "BILL OF SUPPLY"
+                              : "SALES RECEIPT"}
+                        </div>
+                        {thermalDocType === "GST_TAX_INVOICE" && billingSettings.gstin && (
+                          <div className="text-[9px]">GSTIN: {billingSettings.gstin}</div>
+                        )}
+                      </div>
 
-                {/* Metadata */}
-                <div className="text-[10px] space-y-0.5 border-b border-dashed border-slate-300 pb-2">
-                  <div className="flex justify-between">
-                    <span>Inv: #{activeThermalBill.invoiceNumber}</span>
-                    <span>{new Date().toLocaleDateString("en-IN")}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Cust: {activeThermalBill.customerName || "Walk-in"}</span>
-                    <span>{activeThermalBill.customerPhone || ""}</span>
-                  </div>
-                  <div className="flex justify-between font-bold">
-                    <span>Pay Mode:</span>
-                    <span>{activeThermalBill.paymentMode}</span>
-                  </div>
-                </div>
+                      {/* Metadata */}
+                      <div className="text-[10px] space-y-0.5 border-b border-dashed border-slate-300 pb-2">
+                        <div className="flex justify-between">
+                          <span>Inv: #{activeThermalBill.invoiceNumber}</span>
+                          <span>{thermalDate}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Cust: {activeThermalBill.customerName || "Walk-in"}</span>
+                          <span>{activeThermalBill.customerPhone || ""}</span>
+                        </div>
+                        <div className="flex justify-between font-bold">
+                          <span>Pay Mode:</span>
+                          <span>{activeThermalBill.paymentMode}</span>
+                        </div>
+                      </div>
 
-                {/* Items */}
-                <div className="border-b border-dashed border-slate-300 pb-2 space-y-1">
-                  {activeThermalBill.items?.map((it: any, idx: number) => (
-                    <div key={idx} className="flex justify-between text-[10px]">
-                      <span className="truncate pr-2">{it.quantity}x {it.name}</span>
-                      <span className="shrink-0 font-bold">₹{it.unitPrice * it.quantity}</span>
-                    </div>
-                  ))}
-                </div>
+                      {/* Items */}
+                      <div className="border-b border-dashed border-slate-300 pb-2 space-y-1">
+                        {activeThermalBill.items?.map((it: any, idx: number) => (
+                          <div key={idx} className="flex justify-between text-[10px]">
+                            <span className="truncate pr-2">{it.quantity}x {it.name}</span>
+                            <span className="shrink-0 font-bold">₹{it.unitPrice * it.quantity}</span>
+                          </div>
+                        ))}
+                      </div>
 
-                {/* Totals */}
-                <div className="space-y-1 text-[11px] border-b border-dashed border-slate-300 pb-2">
-                  <div className="flex justify-between">
-                    <span>Subtotal:</span>
-                    <span>₹{activeThermalBill.subtotal}</span>
-                  </div>
-                  {activeThermalBill.tax > 0 && (
-                    <div className="flex justify-between text-[10px] text-slate-600">
-                      <span>GST (5%):</span>
-                      <span>₹{activeThermalBill.tax}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between font-black text-xs pt-1">
-                    <span>TOTAL:</span>
-                    <span>₹{activeThermalBill.grandTotal}</span>
-                  </div>
-                  {activeThermalBill.amountReceived > 0 && (
-                    <div className="flex justify-between text-[10px] pt-1">
-                      <span>Cash Tendered:</span>
-                      <span>₹{activeThermalBill.amountReceived}</span>
-                    </div>
-                  )}
-                  {activeThermalBill.changeToReturn > 0 && (
-                    <div className="flex justify-between text-[10px] font-bold text-emerald-700">
-                      <span>Change Due:</span>
-                      <span>₹{activeThermalBill.changeToReturn}</span>
-                    </div>
-                  )}
-                </div>
+                      {/* Totals */}
+                      <div className="space-y-1 text-[11px] border-b border-dashed border-slate-300 pb-2">
+                        <div className="flex justify-between">
+                          <span>Subtotal:</span>
+                          <span>₹{activeThermalBill.subtotal}</span>
+                        </div>
+                        {Number(activeThermalBill.discountAmount || 0) > 0 && (
+                          <div className="flex justify-between text-[10px] text-emerald-700">
+                            <span>Discount:</span>
+                            <span>-₹{activeThermalBill.discountAmount}</span>
+                          </div>
+                        )}
+                        {thermalTax > 0 && (
+                          <div className="flex justify-between text-[10px] text-slate-600">
+                            <span>GST:</span>
+                            <span>₹{thermalTax.toFixed(2)}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between font-black text-xs pt-1">
+                          <span>TOTAL:</span>
+                          <span>₹{activeThermalBill.grandTotal}</span>
+                        </div>
+                        {activeThermalBill.amountReceived > 0 && (
+                          <div className="flex justify-between text-[10px] pt-1">
+                            <span>Cash Tendered:</span>
+                            <span>₹{activeThermalBill.amountReceived}</span>
+                          </div>
+                        )}
+                        {activeThermalBill.changeToReturn > 0 && (
+                          <div className="flex justify-between text-[10px] font-bold text-emerald-700">
+                            <span>Change Due:</span>
+                            <span>₹{activeThermalBill.changeToReturn}</span>
+                          </div>
+                        )}
+                      </div>
 
-                {/* Footer */}
-                <div className="text-center text-[9px] text-slate-500 pt-1 space-y-0.5">
-                  <div>Thank You for Your Business!</div>
-                  <div>Join VIP Club on WhatsApp for Secret Offers</div>
-                  <div className="text-[8px] text-slate-400">Powered by CustomerPilot</div>
-                </div>
+                      {/* Footer */}
+                      <div className="text-center text-[9px] text-slate-500 pt-1 space-y-0.5">
+                        <div>{billingSettings.terms || "Thank You for Your Business!"}</div>
+                        <div className="text-[8px] text-slate-400">Powered by CustomerPilot</div>
+                      </div>
+                    </>
+                  )
+                })()}
               </div>
             </div>
 

@@ -303,22 +303,31 @@ function renderNonGstSalesReceiptPdf(pdf: SimplePdfWriter, data: InvoicePdfData)
   pdf.addCenteredText("F2", 14, y, cleanMerchantName, [0.07, 0.09, 0.15])
   y -= 14
 
-  // Brand Trust Badge
-  pdf.addCenteredText("F2", 7.5, y, "100% PURE VEG & FRESH EGGLESS CAKES | ZERO ARTIFICIAL PRESERVATIVES", [0.02, 0.55, 0.35])
-  y -= 13
+  // Brand Trust Badge (Cake Connection only)
+  if (data.merchantName.toLowerCase().includes("cake connection")) {
+    pdf.addCenteredText("F2", 7.5, y, "100% PURE VEG & FRESH EGGLESS CAKES | ZERO ARTIFICIAL PRESERVATIVES", [0.02, 0.55, 0.35])
+    y -= 13
+  }
 
   // Merchant Address
-  const addressText = data.merchantAddress || (data.merchantName.includes("Cake")
+  const addressText = data.merchantAddress || (data.merchantName.toLowerCase().includes("cake connection")
     ? "Ground Floor, Alkapuri Arcade, Near Railway Station, Alkapuri, Vadodara, Gujarat 390007"
-    : "Shop No., Street, Area, City, State, PIN")
-  pdf.addCenteredText("F1", 8.5, y, addressText, [0.3, 0.35, 0.42])
-  y -= 12
+    : "")
+  if (addressText) {
+    pdf.addCenteredText("F1", 8.5, y, addressText, [0.3, 0.35, 0.42])
+    y -= 12
+  }
 
   // Contact line & FSSAI
-  const phone = data.merchantPhone ? `Mobile: ${data.merchantPhone}` : (data.merchantName.includes("Cake") ? "Mobile: +91 7203824012" : "Mobile: +91 XXXXX XXXXX")
-  const fssai = data.fssai ? `FSSAI Lic No: ${data.fssai}` : (data.merchantName.includes("Cake") ? "FSSAI Lic No: 20722026001289" : "FSSAI Lic No: Available on Request")
-  pdf.addCenteredText("F1", 8.5, y, `${phone} | ${fssai}`, [0.3, 0.35, 0.42])
-  y -= 14
+  const contactParts: string[] = []
+  if (data.merchantPhone) contactParts.push(`Mobile: ${data.merchantPhone}`)
+  else if (data.merchantName.toLowerCase().includes("cake connection")) contactParts.push("Mobile: +91 7203824012")
+  if (data.fssai) contactParts.push(`FSSAI Lic No: ${data.fssai}`)
+  else if (data.merchantName.toLowerCase().includes("cake connection")) contactParts.push("FSSAI Lic No: 20722026001289")
+  if (contactParts.length > 0) {
+    pdf.addCenteredText("F1", 8.5, y, contactParts.join(" | "), [0.3, 0.35, 0.42])
+    y -= 14
+  }
 
   // Dashed Divider
   pdf.addLine(65, y, 530, y, 0.8, true, [0.75, 0.78, 0.82])
@@ -510,8 +519,10 @@ function renderGstTaxInvoicePdf(pdf: SimplePdfWriter, data: InvoicePdfData) {
 
   const addrText =
     data.merchantAddress ||
-    "Ground Floor, Alkapuri Arcade, Near Railway Station, Alkapuri, Vadodara, Gujarat 390007"
-  const addrLines = wrapLines(addrText, hasLogo ? 62 : 82).slice(0, 2)
+    (data.merchantName.toLowerCase().includes("cake connection")
+      ? "Ground Floor, Alkapuri Arcade, Near Railway Station, Alkapuri, Vadodara, Gujarat 390007"
+      : "")
+  const addrLines = addrText ? wrapLines(addrText, hasLogo ? 62 : 82).slice(0, 2) : []
   addrLines.forEach((line, i) => {
     pdf.addText("F1", 8, textStartX, hy - i * 10, line, [0.92, 0.97, 1])
   })

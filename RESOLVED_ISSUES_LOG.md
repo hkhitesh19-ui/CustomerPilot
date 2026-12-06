@@ -4,6 +4,23 @@ This document serves as a historical record of all major bugs, configuration iss
 
 ---
 
+## [06 Dec 2026] Issue: Hardcoded Cake Connection Branding in Smart POS Thermal Receipt Console, UPI Box & Non-GST PDF Generator
+- **Symptom**:
+  1. Opening the **Thermal Receipt Console** modal on `/dashboard/billing` for `SVAS SPORTS NUTRITION` displayed `CAKE CONNECTION`, `Alkapuri, Vadodara`, `Ph: +91 7203824012`, and `GSTIN: 24AAACC1234F1Z5` instead of SVAS Sports Nutrition's details.
+  2. Opening an existing invoice from the Recent Invoices table omitted the GST line (showed `Subtotal: ₹3000` and `TOTAL: ₹3150` without GST), used today's date instead of `createdAt`, and showed `Join VIP Club on WhatsApp for Secret Offers` as footer.
+  3. UPI UTR box on `/dashboard/billing` displayed hardcoded `cakeconnection@upi` regardless of merchant.
+  4. `renderNonGstSalesReceiptPdf()` in `src/lib/invoice-pdf-generator.ts` printed `"100% PURE VEG & FRESH EGGLESS CAKES | ZERO ARTIFICIAL PRESERVATIVES"` for all merchants and dummy `XXXXX` / `Shop No.` placeholders; `renderGstTaxInvoicePdf()` fell back to Cake Connection's Alkapuri Arcade address when `merchantAddress` was empty.
+- **Root Cause**:
+  1. `src/app/dashboard/billing/page.tsx` had hardcoded Cake Connection strings in the Thermal Receipt Console JSX (lines 1430–1436, 1498) and UPI box (line 1151), and read `activeThermalBill.tax` / `docType` instead of DB `cgst + sgst + igst` and `activeThermalBill.documentType`.
+  2. `src/lib/invoice-pdf-generator.ts` lacked a `cake connection` guard on the Eggless Cakes tagline (line 307) and GST invoice address fallback (line 513).
+- **Resolution**:
+  1. Replaced all hardcoded Thermal Receipt Console fields in `src/app/dashboard/billing/page.tsx` with dynamic `billingSettings` (`legalName`, `address`, `phone`, `gstin`, `terms`), `activeThermalBill.documentType`, `activeThermalBill.createdAt`, and `tax ?? (cgst + sgst + igst)`.
+  2. Replaced hardcoded `cakeconnection@upi` in the UPI UTR input box with `billingSettings.upiId || "UPI ID not set"`.
+  3. Scoped the Eggless Cakes tagline and Alkapuri Arcade / FSSAI / phone fallbacks in `src/lib/invoice-pdf-generator.ts` strictly to `merchantName.toLowerCase().includes("cake connection")`, removing dummy `XXXXX` / `Shop No.` placeholders for other merchants.
+- **Status**: ✅ Resolved and Verified locally (awaiting user confirmation to push & deploy).
+
+---
+
 ## [04 Dec 2026] Issue: SVAS SPORTS NUTRITION Category Fallback Leak to Restaurant & Dedicated Sports Nutrition AI Google Review Engine
 - **Symptom**: `SVAS SPORTS NUTRITION` (`businessType: "retail"`, `category: "retail"`) had no matching category preset in `keyword-matrix.ts` or `dynamic-review-engine.ts`, causing `getKeywordPresetForCategory()` to fall through to `MASTER_KEYWORD_PRESETS.restaurant` (risking food/restaurant terms in AI Google Reviews) and leaving `keywordProfile` unseeded.
 - **Root Cause**:
