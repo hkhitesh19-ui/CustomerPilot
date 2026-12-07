@@ -42,11 +42,99 @@ export default function DynamicQRStudioPage() {
   // Creation State
   const [newLabel, setNewLabel] = useState("")
   const [newDestUrl, setNewDestUrl] = useState("")
-  const [logoChoice, setLogoChoice] = useState<"store_logo" | "no_logo">("store_logo")
+  const [logoChoice, setLogoChoice] = useState<"store_logo" | "custom_icon" | "no_logo">("store_logo")
   const [customLogoUrl, setCustomLogoUrl] = useState("")
+  const [customStandeeTopLogo, setCustomStandeeTopLogo] = useState<string | null>(null)
+  const [customQrImages, setCustomQrImages] = useState<Record<string, string>>({})
+  const [onlyQrWithLogo, setOnlyQrWithLogo] = useState(true)
   const [creating, setCreating] = useState(false)
   const [previewQrDataUrl, setPreviewQrDataUrl] = useState<string | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
+
+  // Preset SVG icons for QR Center
+  const PRESET_QR_ICONS: { label: string; dataUrl: string }[] = [
+    {
+      label: "WhatsApp",
+      dataUrl:
+        "data:image/svg+xml;base64," +
+        (typeof window !== "undefined"
+          ? btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#25D366"/><path fill="#fff" d="M32 14a17.9 17.9 0 0 0-15.4 27.1L14 50l9.2-2.4A18 18 0 1 0 32 14zm10.4 25.4c-.4 1.2-2.5 2.3-3.5 2.4-.9.1-2 .2-3.3-.2-.8-.3-1.8-.6-3.1-1.2-5.4-2.3-8.9-7.8-9.2-8.2-.3-.4-2.2-2.9-2.2-5.6s1.4-4 1.9-4.5c.5-.5 1.1-.7 1.5-.7h1.1c.3 0 .8-.1 1.2.9.5 1.1 1.6 3.8 1.7 4.1.1.3.2.6 0 1-.2.4-.3.6-.6 1-.3.3-.6.7-.8 1-.3.3-.6.6-.2 1.2.3.6 1.5 2.5 3.2 4 2.2 2 4.1 2.6 4.7 2.9.6.3.9.2 1.3-.1.4-.4 1.5-1.7 1.9-2.3.4-.6.8-.5 1.3-.3.6.2 3.6 1.7 4.2 2 .6.3 1 .4 1.1.7.2.3.2 1.6-.2 2.8z"/></svg>')
+          : ""),
+    },
+    {
+      label: "Instagram",
+      dataUrl:
+        "data:image/svg+xml;base64," +
+        (typeof window !== "undefined"
+          ? btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#E1306C"/><rect x="16" y="16" width="32" height="32" rx="9" fill="none" stroke="#fff" stroke-width="4"/><circle cx="32" cy="32" r="7.5" fill="none" stroke="#fff" stroke-width="4"/><circle cx="42" cy="22" r="2.5" fill="#fff"/></svg>')
+          : ""),
+    },
+    {
+      label: "Google",
+      dataUrl:
+        "data:image/svg+xml;base64," +
+        (typeof window !== "undefined"
+          ? btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#4285F4"/><text x="32" y="43" text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="34" fill="#fff">G</text></svg>')
+          : ""),
+    },
+    {
+      label: "Shop",
+      dataUrl:
+        "data:image/svg+xml;base64," +
+        (typeof window !== "undefined"
+          ? btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#0F766E"/><path fill="#fff" d="M18 24h28l-2 22H20l-2-22zm8-2a6 6 0 0 1 12 0h-3a3 3 0 0 0-6 0h-3z"/></svg>')
+          : ""),
+    },
+    {
+      label: "Star",
+      dataUrl:
+        "data:image/svg+xml;base64," +
+        (typeof window !== "undefined"
+          ? btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#F59E0B"/><path fill="#fff" d="M32 14l5.4 11 12.1 1.8-8.7 8.5 2 12-10.8-5.7-10.8 5.7 2-12-8.7-8.5 12.1-1.8z"/></svg>')
+          : ""),
+    },
+  ]
+
+  // Shared image file -> resized PNG data URL helper (for Top Logo & QR Center Icon)
+  const handleImageFileToDataUrl = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    maxDim: number,
+    onDone: (dataUrl: string) => void
+  ) => {
+    const file = e.target.files?.[0]
+    e.target.value = ""
+    if (!file) return
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Invalid Image", description: "Please upload PNG, JPG, WebP or SVG.", variant: "destructive" })
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => {
+      const img = new Image()
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width || maxDim, img.height || maxDim))
+        const w = Math.max(1, Math.round((img.width || maxDim) * scale))
+        const h = Math.max(1, Math.round((img.height || maxDim) * scale))
+        const canvas = document.createElement("canvas")
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext("2d")
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, w, h)
+          onDone(canvas.toDataURL("image/png"))
+        }
+      }
+      img.src = reader.result as string
+    }
+    reader.readAsDataURL(file)
+  }
+
+  // Load saved Top Logo & custom QR icons from localStorage when merchant changes
+  useEffect(() => {
+    if (!merchantId || typeof window === "undefined") return
+    const savedTop = localStorage.getItem(`cp_standee_top_logo_${merchantId}`)
+    setCustomStandeeTopLogo(savedTop || null)
+  }, [merchantId])
 
   // In-line Edit Destination State
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -91,6 +179,25 @@ export default function DynamicQRStudioPage() {
         if (data.qrCodes.length > 0 && !selectedQr) {
           setSelectedQr(data.qrCodes[0])
         }
+        // Hydrate any saved custom QR center icons from localStorage
+        if (targetMId && typeof window !== "undefined") {
+          data.qrCodes.forEach(async (qr: any) => {
+            const savedIcon = localStorage.getItem(`cp_qr_icon_${targetMId}_${qr.id}`)
+            if (savedIcon && qr.publicUrl) {
+              try {
+                const pRes = await fetch("/api/qr-codes/preview", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ url: qr.publicUrl, noLogo: false, customLogoUrl: savedIcon }),
+                })
+                const pData = await pRes.json()
+                if (pData.success && pData.qrDataUrl) {
+                  setCustomQrImages((prev) => ({ ...prev, [qr.id]: pData.qrDataUrl }))
+                }
+              } catch {}
+            }
+          })
+        }
       }
     } catch {
       toast({ title: "Notice", description: "Loading QR codes...", variant: "default" })
@@ -113,7 +220,7 @@ export default function DynamicQRStudioPage() {
         body: JSON.stringify({
           url: newDestUrl.trim(),
           noLogo: logoChoice === "no_logo",
-          customLogoUrl: customLogoUrl.trim() || undefined
+          customLogoUrl: logoChoice === "custom_icon" ? (customLogoUrl.trim() || undefined) : undefined
         })
       })
       const data = await res.json()
@@ -195,7 +302,11 @@ export default function DynamicQRStudioPage() {
       })
       const data = await res.json()
       if (data.success && data.qrCode) {
-        toast({ title: "Dynamic QR Created! 🚀", description: "Permanent self-hosted QR code is ready to print and use." })
+        const createdQrId = data.qrCode.id
+        if (logoChoice === "custom_icon" && customLogoUrl.trim() && merchantId && typeof window !== "undefined") {
+          localStorage.setItem(`cp_qr_icon_${merchantId}_${createdQrId}`, customLogoUrl.trim())
+        }
+        toast({ title: "Dynamic QR Created! 🚀", description: "Saved to your Dynamic QR Library below." })
         setNewLabel("")
         setNewDestUrl("")
         setPreviewQrDataUrl(null)
@@ -418,46 +529,108 @@ export default function DynamicQRStudioPage() {
                 </p>
               </div>
 
-              {/* Field 3: Logo Style (With Logo vs Without Logo) */}
+              {/* Field 3: Center Logo / Icon Style (Store Logo vs Custom Icon vs Clean) */}
               <div className="space-y-2.5 pt-2 border-t border-slate-100">
-                <Label className="text-xs font-bold text-slate-700">Center Logo Style</Label>
-                <div className="grid grid-cols-2 gap-3">
+                <Label className="text-xs font-bold text-slate-700">QR Center Logo / Icon Style</Label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <button
                     type="button"
                     onClick={() => setLogoChoice("store_logo")}
-                    className={`p-3.5 rounded-xl border text-left flex items-start gap-3 transition-all ${
+                    className={`p-3 rounded-xl border text-left flex items-start gap-2.5 transition-all ${
                       logoChoice === "store_logo"
                         ? "border-teal-500 bg-teal-50/50 shadow-sm"
                         : "border-slate-200 hover:border-slate-300 bg-white"
                     }`}
                   >
-                    <div className={`p-2 rounded-lg ${logoChoice === "store_logo" ? "bg-teal-600 text-white" : "bg-slate-100 text-slate-600"}`}>
+                    <div className={`p-1.5 rounded-lg shrink-0 ${logoChoice === "store_logo" ? "bg-teal-600 text-white" : "bg-slate-100 text-slate-600"}`}>
                       <ImageIcon className="w-4 h-4" />
                     </div>
                     <div>
-                      <div className="text-xs font-bold text-slate-900">With Store Logo</div>
-                      <div className="text-[11px] text-slate-500 mt-0.5">Embeds your business logo in QR center for high trust</div>
+                      <div className="text-xs font-bold text-slate-900">Store Logo</div>
+                      <div className="text-[10px] text-slate-500 mt-0.5">Default brand logo</div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setLogoChoice("custom_icon")}
+                    className={`p-3 rounded-xl border text-left flex items-start gap-2.5 transition-all ${
+                      logoChoice === "custom_icon"
+                        ? "border-teal-500 bg-teal-50/50 shadow-sm"
+                        : "border-slate-200 hover:border-slate-300 bg-white"
+                    }`}
+                  >
+                    <div className={`p-1.5 rounded-lg shrink-0 ${logoChoice === "custom_icon" ? "bg-teal-600 text-white" : "bg-slate-100 text-slate-600"}`}>
+                      <Sparkles className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold text-slate-900">Custom Icon</div>
+                      <div className="text-[10px] text-slate-500 mt-0.5">Upload any icon / pick preset</div>
                     </div>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setLogoChoice("no_logo")}
-                    className={`p-3.5 rounded-xl border text-left flex items-start gap-3 transition-all ${
+                    className={`p-3 rounded-xl border text-left flex items-start gap-2.5 transition-all ${
                       logoChoice === "no_logo"
                         ? "border-teal-500 bg-teal-50/50 shadow-sm"
                         : "border-slate-200 hover:border-slate-300 bg-white"
                     }`}
                   >
-                    <div className={`p-2 rounded-lg ${logoChoice === "no_logo" ? "bg-teal-600 text-white" : "bg-slate-100 text-slate-600"}`}>
+                    <div className={`p-1.5 rounded-lg shrink-0 ${logoChoice === "no_logo" ? "bg-teal-600 text-white" : "bg-slate-100 text-slate-600"}`}>
                       <QrIcon className="w-4 h-4" />
                     </div>
                     <div>
-                      <div className="text-xs font-bold text-slate-900">Without Logo (Clean)</div>
-                      <div className="text-[11px] text-slate-500 mt-0.5">Pure, high-density black &amp; white dynamic QR code</div>
+                      <div className="text-xs font-bold text-slate-900">Without Logo</div>
+                      <div className="text-[10px] text-slate-500 mt-0.5">Clean black &amp; white QR</div>
                     </div>
                   </button>
                 </div>
+
+                {logoChoice === "custom_icon" && (
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-slate-700">Pick Preset or Upload Any Icon (Center of QR):</span>
+                      <label className="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-[11px] font-bold">
+                        <ImageIcon className="w-3 h-3" />
+                        <span>Upload Icon</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => handleImageFileToDataUrl(e, 240, (d) => setCustomLogoUrl(d))}
+                        />
+                      </label>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {PRESET_QR_ICONS.map((ic) => (
+                        <button
+                          key={ic.label}
+                          type="button"
+                          onClick={() => setCustomLogoUrl(ic.dataUrl)}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-all ${
+                            customLogoUrl === ic.dataUrl
+                              ? "border-teal-600 bg-teal-50 text-teal-900"
+                              : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+                          }`}
+                        >
+                          <img src={ic.dataUrl} alt={ic.label} className="w-4 h-4 rounded" />
+                          <span>{ic.label}</span>
+                        </button>
+                      ))}
+                      {customLogoUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setCustomLogoUrl("")}
+                          className="text-[11px] text-rose-600 hover:text-rose-700 font-semibold px-2"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Action Buttons */}
@@ -501,157 +674,272 @@ export default function DynamicQRStudioPage() {
             </CardHeader>
 
             <CardContent className="p-6 flex flex-col items-center text-center space-y-4">
-              {/* Branded Counter Standee Preview with L / XL / XXL Auto-Synced Logo */}
-              <div className="w-full max-w-[300px] p-5 bg-white rounded-3xl border-4 border-slate-900 shadow-xl flex flex-col items-center space-y-3">
-                {merchantProfile?.logoUrl ? (
-                  <img
-                    src={merchantProfile.logoUrl}
-                    alt={merchantProfile?.name || "Store Logo"}
-                    className={`${
-                      logoSize === "xxl"
-                        ? "max-h-[155px] max-w-[260px]"
-                        : logoSize === "l"
-                        ? "max-h-[95px] max-w-[200px]"
-                        : "max-h-[125px] max-w-[235px]"
-                    } w-auto h-auto object-contain transition-all`}
-                  />
-                ) : (
-                  <div className="text-sm font-black text-slate-900 uppercase tracking-tight">
-                    {merchantProfile?.name || "Your Store"}
-                  </div>
-                )}
+              {(() => {
+                const activeTopLogo = customStandeeTopLogo || merchantProfile?.logoUrl || null
+                const activeSavedQrImg = selectedQr
+                  ? customQrImages[selectedQr.id] || selectedQr.qrDataUrl
+                  : null
+                const activeQrImg = previewQrDataUrl || activeSavedQrImg
+                const activeCleanQrImg = selectedQr?.cleanQrDataUrl || activeQrImg
+                const activeTitle = (previewQrDataUrl ? newLabel : selectedQr?.label || "Scan Dynamic QR").replace(/^\[NO_LOGO\]\s*/i, "")
 
-                <div className="inline-block px-3 py-1 rounded-full bg-teal-600 text-white text-[10px] font-black tracking-wide">
-                  {(previewQrDataUrl ? newLabel : selectedQr?.label || "Scan Dynamic QR").replace(/^\[NO_LOGO\]\s*/i, "")}
-                </div>
+                const openCleanPrint = (mode: "standee" | "only_qr") => {
+                  const qrSrc =
+                    mode === "only_qr"
+                      ? onlyQrWithLogo
+                        ? activeQrImg
+                        : activeCleanQrImg
+                      : activeQrImg
+                  if (!qrSrc) return
+                  const win = window.open("", "_blank", "width=720,height=900")
+                  if (!win) {
+                    window.print()
+                    return
+                  }
+                  const bodyHtml =
+                    mode === "only_qr"
+                      ? `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:95vh;">
+                           <img src="${qrSrc}" style="width:360px;height:360px;object-fit:contain;" />
+                         </div>`
+                      : `<div style="display:flex;align-items:center;justify-content:center;min-height:95vh;">
+                           <div style="width:340px;padding:24px;border:4px solid #0f172a;border-radius:24px;text-align:center;font-family:Arial,sans-serif;">
+                             ${activeTopLogo ? `<img src="${activeTopLogo}" style="max-height:130px;max-width:260px;object-fit:contain;margin-bottom:12px;" />` : `<div style="font-weight:900;font-size:18px;margin-bottom:12px;">${merchantProfile?.name || "Your Store"}</div>`}
+                             <div style="display:inline-block;padding:5px 14px;border-radius:999px;background:#0d9488;color:#fff;font-size:12px;font-weight:800;margin-bottom:14px;">${activeTitle}</div>
+                             <div><img src="${qrSrc}" style="width:240px;height:240px;object-fit:contain;" /></div>
+                             <div style="margin-top:12px;font-size:12px;font-weight:800;color:#334155;letter-spacing:1px;">SCAN WITH ANY CAMERA</div>
+                           </div>
+                         </div>`
+                  win.document.write(`<!doctype html><html><head><title>${activeTitle}</title></head><body style="margin:0;background:#fff;">${bodyHtml}<script>window.onload=function(){setTimeout(function(){window.print();},250);};</script></body></html>`)
+                  win.document.close()
+                }
 
-                {previewQrDataUrl ? (
-                  <img src={previewQrDataUrl} alt="Preview QR" className="w-44 h-44 object-contain" />
-                ) : selectedQr?.qrDataUrl ? (
-                  <img src={selectedQr.qrDataUrl} alt={selectedQr.label} className="w-44 h-44 object-contain" />
-                ) : (
-                  <div className="w-44 h-44 flex flex-col items-center justify-center text-slate-400 gap-2 border border-dashed border-slate-300 rounded-xl">
-                    <QrIcon className="w-10 h-10 opacity-40" />
-                    <span className="text-xs">No QR Code Selected</span>
-                  </div>
-                )}
+                return (
+                  <>
+                    {/* Branded Counter Standee Preview with Custom Top Logo + L / XL / XXL */}
+                    <div className="w-full max-w-[300px] p-5 bg-white rounded-3xl border-4 border-slate-900 shadow-xl flex flex-col items-center space-y-3">
+                      {activeTopLogo ? (
+                        <img
+                          src={activeTopLogo}
+                          alt={merchantProfile?.name || "Store Logo"}
+                          className={`${
+                            logoSize === "xxl"
+                              ? "max-h-[155px] max-w-[260px]"
+                              : logoSize === "l"
+                              ? "max-h-[95px] max-w-[200px]"
+                              : "max-h-[125px] max-w-[235px]"
+                          } w-auto h-auto object-contain transition-all`}
+                        />
+                      ) : (
+                        <div className="text-sm font-black text-slate-900 uppercase tracking-tight">
+                          {merchantProfile?.name || "Your Store"}
+                        </div>
+                      )}
 
-                <div className="text-[10px] font-extrabold text-slate-700 tracking-wider">SCAN WITH ANY CAMERA</div>
-              </div>
+                      <div className="inline-block px-3 py-1 rounded-full bg-teal-600 text-white text-[10px] font-black tracking-wide">
+                        {activeTitle}
+                      </div>
 
-              {/* Logo Display Size (L / XL / XXL) */}
-              {merchantProfile?.logoUrl && (
-                <div className="w-full flex items-center justify-between p-2.5 rounded-xl bg-teal-50/70 border border-teal-200">
-                  <span className="text-[11px] font-extrabold text-teal-950">Logo Display Size:</span>
-                  <div className="flex items-center gap-1.5">
-                    {(["l", "xl", "xxl"] as StandeeLogoSize[]).map((sz) => (
-                      <button
-                        key={sz}
-                        type="button"
-                        onClick={() => setLogoSize(sz)}
-                        className={`px-3 py-1 text-[11px] font-extrabold uppercase rounded-lg transition-all ${
-                          logoSize === sz
-                            ? "bg-teal-700 text-white shadow-xs"
-                            : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-                        }`}
-                      >
-                        {sz === "l" ? "L" : sz === "xl" ? "XL ✨" : "XXL 🚀"}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
+                      {activeQrImg ? (
+                        <img src={activeQrImg} alt={activeTitle} className="w-44 h-44 object-contain" />
+                      ) : (
+                        <div className="w-44 h-44 flex flex-col items-center justify-center text-slate-400 gap-2 border border-dashed border-slate-300 rounded-xl">
+                          <QrIcon className="w-10 h-10 opacity-40" />
+                          <span className="text-xs">No QR Code Selected</span>
+                        </div>
+                      )}
 
-              {/* Dynamic URL badge */}
-              <div className="w-full bg-slate-50 rounded-xl p-3 border border-slate-200 text-left space-y-1.5">
-                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Dynamic Redirect Endpoint</div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs text-teal-700 font-semibold truncate">
-                    {selectedQr?.publicUrl || (previewQrDataUrl ? "Preview (Save to activate URL)" : "—")}
-                  </span>
-                  {selectedQr?.publicUrl && (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        navigator.clipboard.writeText(selectedQr.publicUrl)
-                        toast({ title: "Copied!", description: "Dynamic URL copied to clipboard." })
-                      }}
-                      className="h-7 px-2 text-[11px] text-slate-600 hover:text-teal-700"
-                    >
-                      <Copy className="w-3 h-3 mr-1" /> Copy
-                    </Button>
-                  )}
-                </div>
-              </div>
+                      <div className="text-[10px] font-extrabold text-slate-700 tracking-wider">SCAN WITH ANY CAMERA</div>
+                    </div>
 
-              {/* Target Destination display */}
-              <div className="w-full bg-slate-50 rounded-xl p-3 border border-slate-200 text-left space-y-1">
-                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Current Target Destination</div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-slate-800 font-medium truncate">
-                    {previewQrDataUrl ? newDestUrl : selectedQr?.currentDest || "—"}
-                  </span>
-                  {(selectedQr?.currentDest || newDestUrl) && (
-                    <a
-                      href={previewQrDataUrl ? newDestUrl : selectedQr?.currentDest}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-teal-600 hover:text-teal-700 text-xs flex items-center shrink-0"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  )}
-                </div>
-              </div>
+                    {/* Standee Top Logo Override + Size Controls */}
+                    <div className="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-slate-700">Standee Top Logo:</span>
+                        <div className="flex items-center gap-1.5">
+                          <label className="cursor-pointer px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold">
+                            Upload Any Logo
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) =>
+                                handleImageFileToDataUrl(e, 600, (d) => {
+                                  setCustomStandeeTopLogo(d)
+                                  if (merchantId && typeof window !== "undefined") {
+                                    localStorage.setItem(`cp_standee_top_logo_${merchantId}`, d)
+                                  }
+                                })
+                              }
+                            />
+                          </label>
+                          {customStandeeTopLogo && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCustomStandeeTopLogo(null)
+                                if (merchantId && typeof window !== "undefined") {
+                                  localStorage.removeItem(`cp_standee_top_logo_${merchantId}`)
+                                }
+                              }}
+                              className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[10px] font-bold text-rose-600"
+                            >
+                              Reset
+                            </button>
+                          )}
+                        </div>
+                      </div>
 
-              {/* Download Buttons */}
-              <div className="grid grid-cols-2 gap-2 w-full pt-2">
-                <Button
-                  onClick={async () => {
-                    const targetMId = merchantId || merchantProfile?.id
-                    if (!targetMId) return
-                    setDownloadingHd(true)
-                    try {
-                      const activeLabel = (previewQrDataUrl ? newLabel : selectedQr?.label || "Scan Dynamic QR").replace(/^\[NO_LOGO\]\s*/i, "")
-                      const activeTarget = previewQrDataUrl ? newDestUrl : (selectedQr?.publicUrl || selectedQr?.currentDest || "")
-                      const { sizeMB } = await downloadFullHdStandeeJpg({
-                        merchantId: targetMId,
-                        design: "dynamic_qr",
-                        logoSize,
-                        fileName: `${(selectedQr?.slug || "dynamic-qr")}-Standee-HD.jpg`,
-                        extraParams: {
-                          message: activeLabel,
-                          qrStyle: logoChoice === "no_logo" ? "clean" : "store_logo",
-                          ...(activeTarget ? { targetUrl: activeTarget } : {}),
-                        },
-                      })
-                      toast({
-                        title: "Downloaded Full HD Standee! ✅",
-                        description: `Dynamic QR Full Standee JPEG (${sizeMB} MB Ultra-HD 600 DPI) downloaded.`,
-                      })
-                    } catch (e: any) {
-                      toast({ title: "Download Failed", description: e.message || "Failed to generate HD standee", variant: "destructive" })
-                    } finally {
-                      setDownloadingHd(false)
-                    }
-                  }}
-                  disabled={(!previewQrDataUrl && !selectedQr?.qrDataUrl) || downloadingHd}
-                  className="rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white gap-1.5"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>{downloadingHd ? "Generating HD..." : "Download QR (HD JPG)"}</span>
-                </Button>
+                      {activeTopLogo && (
+                        <div className="flex items-center justify-between pt-1 border-t border-slate-200/70">
+                          <span className="text-[11px] font-extrabold text-teal-950">Logo Size:</span>
+                          <div className="flex items-center gap-1.5">
+                            {(["l", "xl", "xxl"] as StandeeLogoSize[]).map((sz) => (
+                              <button
+                                key={sz}
+                                type="button"
+                                onClick={() => setLogoSize(sz)}
+                                className={`px-3 py-1 text-[11px] font-extrabold uppercase rounded-lg transition-all ${
+                                  logoSize === sz
+                                    ? "bg-teal-700 text-white shadow-xs"
+                                    : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
+                                }`}
+                              >
+                                {sz === "l" ? "L" : sz === "xl" ? "XL ✨" : "XXL 🚀"}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
 
-                <Button
-                  variant="outline"
-                  onClick={() => window.print()}
-                  className="rounded-xl text-xs font-bold border-slate-300 text-slate-700 hover:bg-slate-50 gap-1.5"
-                >
-                  <Printer className="w-3.5 h-3.5 text-slate-600" />
-                  <span>Print Standee</span>
-                </Button>
-              </div>
+                    {/* Dynamic URL badge */}
+                    <div className="w-full bg-slate-50 rounded-xl p-3 border border-slate-200 text-left space-y-1.5">
+                      <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Dynamic Redirect Endpoint</div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs text-teal-700 font-semibold truncate">
+                          {selectedQr?.publicUrl || (previewQrDataUrl ? "Preview (Save to activate URL)" : "—")}
+                        </span>
+                        {selectedQr?.publicUrl && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              navigator.clipboard.writeText(selectedQr.publicUrl)
+                              toast({ title: "Copied!", description: "Dynamic URL copied to clipboard." })
+                            }}
+                            className="h-7 px-2 text-[11px] text-slate-600 hover:text-teal-700"
+                          >
+                            <Copy className="w-3 h-3 mr-1" /> Copy
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Target Destination display */}
+                    <div className="w-full bg-slate-50 rounded-xl p-3 border border-slate-200 text-left space-y-1">
+                      <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Current Target Destination</div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs text-slate-800 font-medium truncate">
+                          {previewQrDataUrl ? newDestUrl : selectedQr?.currentDest || "—"}
+                        </span>
+                        {(selectedQr?.currentDest || newDestUrl) && (
+                          <a
+                            href={previewQrDataUrl ? newDestUrl : selectedQr?.currentDest}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-teal-600 hover:text-teal-700 text-xs flex items-center shrink-0"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Download & Print Buttons */}
+                    <div className="space-y-2.5 w-full pt-2">
+                      <div className="grid grid-cols-2 gap-2 w-full">
+                        <Button
+                          onClick={async () => {
+                            const targetMId = merchantId || merchantProfile?.id
+                            if (!targetMId) return
+                            setDownloadingHd(true)
+                            try {
+                              const activeTarget = previewQrDataUrl ? newDestUrl : (selectedQr?.publicUrl || selectedQr?.currentDest || "")
+                              const { sizeMB } = await downloadFullHdStandeeJpg({
+                                merchantId: targetMId,
+                                design: "dynamic_qr",
+                                logoSize,
+                                fileName: `${(selectedQr?.slug || "dynamic-qr")}-Standee-HD.jpg`,
+                                extraParams: {
+                                  message: activeTitle,
+                                  qrStyle: logoChoice === "no_logo" ? "clean" : "store_logo",
+                                  ...(activeTarget ? { targetUrl: activeTarget } : {}),
+                                },
+                              })
+                              toast({
+                                title: "Downloaded Full HD Standee! ✅",
+                                description: `Dynamic QR Full Standee JPEG (${sizeMB} MB Ultra-HD 600 DPI) downloaded.`,
+                              })
+                            } catch (e: any) {
+                              toast({ title: "Download Failed", description: e.message || "Failed to generate HD standee", variant: "destructive" })
+                            } finally {
+                              setDownloadingHd(false)
+                            }
+                          }}
+                          disabled={!activeQrImg || downloadingHd}
+                          className="rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white gap-1.5"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>{downloadingHd ? "Generating HD..." : "Download Standee HD"}</span>
+                        </Button>
+
+                        <Button
+                          variant="outline"
+                          disabled={!activeQrImg}
+                          onClick={() => openCleanPrint("standee")}
+                          className="rounded-xl text-xs font-bold border-slate-300 text-slate-700 hover:bg-slate-50 gap-1.5"
+                        >
+                          <Printer className="w-3.5 h-3.5 text-slate-600" />
+                          <span>Print Standee</span>
+                        </Button>
+                      </div>
+
+                      {/* Only QR Print (With Logo vs Without Logo) */}
+                      <div className="p-2.5 rounded-xl bg-teal-50/60 border border-teal-200 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1 bg-white p-0.5 rounded-lg border border-teal-200">
+                          <button
+                            type="button"
+                            onClick={() => setOnlyQrWithLogo(true)}
+                            className={`px-2 py-1 rounded-md text-[10px] font-bold transition-all ${
+                              onlyQrWithLogo ? "bg-teal-600 text-white" : "text-slate-600"
+                            }`}
+                          >
+                            With Logo
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setOnlyQrWithLogo(false)}
+                            className={`px-2 py-1 rounded-md text-[10px] font-bold transition-all ${
+                              !onlyQrWithLogo ? "bg-teal-600 text-white" : "text-slate-600"
+                            }`}
+                          >
+                            Without Logo
+                          </button>
+                        </div>
+                        <Button
+                          size="sm"
+                          disabled={!activeQrImg}
+                          onClick={() => openCleanPrint("only_qr")}
+                          className="rounded-lg text-[11px] font-bold bg-teal-700 hover:bg-teal-600 text-white gap-1.5 h-7"
+                        >
+                          <Printer className="w-3 h-3" />
+                          <span>Print Only QR</span>
+                        </Button>
+                      </div>
+                    </div>
+                  </>
+                )
+              })()}
             </CardContent>
           </Card>
         </div>
@@ -699,9 +987,9 @@ export default function DynamicQRStudioPage() {
                   >
                     {/* Left: Thumbnail + Info */}
                     <div className="flex items-center gap-4 min-w-[280px]">
-                      {qr.qrDataUrl ? (
+                      {(customQrImages[qr.id] || qr.qrDataUrl) ? (
                         <img
-                          src={qr.qrDataUrl}
+                          src={customQrImages[qr.id] || qr.qrDataUrl}
                           alt={cleanLabel}
                           onClick={() => setSelectedQr(qr)}
                           className="w-14 h-14 rounded-xl border border-slate-200 p-1 bg-white cursor-pointer hover:shadow-sm shrink-0"
