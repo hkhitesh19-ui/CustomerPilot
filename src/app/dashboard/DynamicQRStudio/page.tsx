@@ -410,12 +410,11 @@ export default function DynamicQRStudioPage() {
             </span>
             <h1 className="text-2xl font-bold text-slate-900">Dynamic QR Studio</h1>
             <Badge className="bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs px-2.5 py-0.5">
-              Self-Hosted Dynamic QR Engine
+              Dynamic QR Engine
             </Badge>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-3xl leading-relaxed">
-            Generate permanent dynamic QR codes for <strong>ANY link</strong> (Website, Google Reviews, Instagram, PDF Menu, Offers).
-            Print once on counter standees, table cards, or packaging — <strong>change the destination URL anytime</strong> without ever re-printing!
+            Generate permanent dynamic QR codes for <strong>ANY link</strong> (Website, Google Reviews, Instagram, PDF Menu, Offers). Print once, edit destination anytime, zero ads.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -967,7 +966,7 @@ export default function DynamicQRStudioPage() {
               <QrIcon className="w-10 h-10 text-slate-300 mx-auto" />
               <div className="text-sm font-bold text-slate-800">No Dynamic QR Codes Yet</div>
               <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                Use the console above to create your first self-hosted dynamic QR code for any website, review link, or menu.
+                Use the console above to create your first dynamic QR code for any website, review link, or menu.
               </p>
             </div>
           ) : (

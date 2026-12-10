@@ -156,8 +156,8 @@ export const MASTER_PLANS: MasterPlanDefinition[] = [
     name: "Gear 3 : WhatsApp Digital Loyalty + Smart AI Google Review System + Smart Digital Business Card — 1 Year",
     description: "Full year trio retention powerhouse: Digital card, WhatsApp loyalty stamps, and smart AI reviews (1 Year).",
     days: 365,
-    price: 3499,
-    originalPrice: 3499,
+    price: 2399,
+    originalPrice: 2399,
     discountPercent: 0,
     badge: "Gear 3 · 1 Year",
     popular: false,
@@ -639,11 +639,11 @@ export const MASTER_PLANS: MasterPlanDefinition[] = [
     enabledModules: "LOYALTY,REVIEWS,AUTOREPLY,DIGITAL_CARD",
     active: true
   },
-  // ─── Module 1: Dynamic QR Studio (Self-Hosted QR Tiger Alternative) ───
+  // ─── Module 1: Dynamic QR Studio (QR Tiger / QRCake Alternative) ───
   {
     planKey: "qr_lite_monthly",
     name: "Dynamic QR Studio — Monthly",
-    description: "Self-hosted permanent dynamic QR with unlimited destination updates & scan analytics.",
+    description: "Permanent dynamic QR with unlimited destination updates, zero ads & scan analytics.",
     days: 30,
     price: 100,
     originalPrice: 299,
@@ -663,7 +663,7 @@ export const MASTER_PLANS: MasterPlanDefinition[] = [
   {
     planKey: "qr_lite_yearly",
     name: "Dynamic QR Studio — 1 Year Pro",
-    description: "1 Full Year of self-hosted dynamic QR (₹1.91/day). Never reprint counter QRs.",
+    description: "1 Full Year of permanent dynamic QR (₹1.91/day). Never reprint counter QRs.",
     days: 365,
     price: 699,
     originalPrice: 1499,

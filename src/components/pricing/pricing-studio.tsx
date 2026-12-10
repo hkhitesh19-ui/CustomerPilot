@@ -106,7 +106,7 @@ export const GEAR_COMBOS: GearComboDefinition[] = [
     modulesIncluded: ["card", "loyalty", "star"],
     tenures: {
       180: { offer: 1799, regular: 1799, planKey: "gear3_6mo" },
-      365: { offer: 3499, regular: 3499, planKey: "gear3_yearly" }
+      365: { offer: 2399, regular: 2399, planKey: "gear3_yearly" }
     }
   },
   {
@@ -194,7 +194,7 @@ export const STANDALONE_SERVICES = [
   {
     i: "qr_lite",
     n: "Dynamic QR Studio (QR Tiger Alternative)",
-    t: "Self-hosted permanent dynamic QR with unlimited destination updates, 0 paid APIs, and scan analytics.",
+    t: "Permanent dynamic QR with unlimited destination updates, zero ads, and scan analytics.",
     planKey6Mo: "qr_lite_monthly",
     planKey1Yr: "qr_lite_yearly",
     p: { 180: [499, 999], 365: [699, 1499] } as Record<number, [number, number]>,

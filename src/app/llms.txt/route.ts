@@ -52,6 +52,9 @@ High-Intent Keyword + Target Niche Industry + Merchant Ultimate Benefit (ROI) = 
 13. **WhatsApp Group Booster & Lead Capture QR** → https://customerpilot.in/whatsapp-group-booster
     Grow your WhatsApp customer broadcast list automatically with a smart dynamic QR code. 100s of customers join your WhatsApp marketing list from your billing counter — no manual number saving.
 
+14. **DynamicQRStudio — Free Dynamic QR Code Generator India** → https://customerpilot.in/dynamic-qr-studio
+    Print once. Change forever. Never pay per scan, never see an ad. Free tier includes 5 dynamic QR codes with unlimited scans, custom logos/icons, 600 DPI printable standees, and zero ads even after cancellation. Paid plans start at Rs 999/year (launch Rs 699) for 25 codes with GST invoice and UPI support.
+
 ---
 
 ## Master Industry Niche Keyword & ROI Benefit Matrix
