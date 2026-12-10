@@ -8,12 +8,12 @@
 
 Current Live Commit Details:
 ----------------------------------------------------------
-Active Git Commit : d5aa409
-Full SHA          : d5aa409e2bfec65400283e9552ba3e396b7ed49f
+Active Git Commit : 7c4c624
+Full SHA          : 7c4c624c170bb47e0c382686d716a5d8a866df28
 Branch Name       : release/v2-pricing-20261130
-Deployment Date   : 04 Dec 2026, 11:00 AM IST
+Deployment Date   : 10 Dec 2026, 11:22 AM IST
 Server IP         : 187.127.170.36 (Hostinger KVM 1 Ubuntu 22.04 LTS)
-Commit Title      : fix(billing): remove hardcoded cake presets and cake logo fallback for new merchants
+Commit Title      : feat(dynamic-qr): add public /dynamic-qr-studio page, fix Gear 3/4 price, remove self-hosted claims & update llms.txt
 Status            : Active & Running Live on Hostinger VPS (187.127.170.36)
 PM2 Services      : customerpilot-web (Online, :3000), customerpilot-cron (Online), cakeconnection (Online, :3001), cp-watchdog (Online)
 Docker Containers : evolution-api (evoapicloud/evolution-api:latest, Port 8080 Open in UFW, Online & Healthy)
