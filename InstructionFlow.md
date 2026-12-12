@@ -368,6 +368,7 @@ F:\CustomerPilot_ByGLM_July2026
 │   │   ├── ai-google-review-autoreply/page.tsx    # Dedicated Pillar Landing Page: 1-Click AI AutoReply on Google Maps
 │   │   ├── customerpilot-complete/page.tsx        # Flagship Landing Page: CustomerPilot Complete All-in-One Retention Stack
 │   │   ├── smart-digital-business-card/page.tsx   # Dedicated Pillar Landing Page: Smart Digital Business Card
+│   │   ├── temp1/page.tsx                         # Homepage Redesign Hybrid Preview (All 30 Strong Features from 5 Design Options)
 │   │   ├── whatsapp-digital-loyalty-card/page.tsx # Dedicated Pillar Landing Page: WhatsApp Digital Loyalty Cards
 │   │   ├── bakery-loyalty/page.tsx    # Industry Landing Page: Bakery Loyalty
 │   │   ├── menu/                      # Zomato-Style Online Ordering Menu Pages
