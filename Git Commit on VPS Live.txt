@@ -8,12 +8,12 @@
 
 Current Live Commit Details:
 ----------------------------------------------------------
-Active Git Commit : 7c4c624
-Full SHA          : 7c4c624c170bb47e0c382686d716a5d8a866df28
+Active Git Commit : d8744a6
+Full SHA          : d8744a6e0b2a97c3951bc9278f94486f3224157a
 Branch Name       : release/v2-pricing-20261130
-Deployment Date   : 10 Dec 2026, 11:22 AM IST
+Deployment Date   : 12 Dec 2026, 02:30 PM IST
 Server IP         : 187.127.170.36 (Hostinger KVM 1 Ubuntu 22.04 LTS)
-Commit Title      : feat(dynamic-qr): add public /dynamic-qr-studio page, fix Gear 3/4 price, remove self-hosted claims & update llms.txt
+Commit Title      : feat(dynamic-qr): add WhatsApp number + pre-filled message builder in Dynamic QR Studio
 Status            : Active & Running Live on Hostinger VPS (187.127.170.36)
 PM2 Services      : customerpilot-web (Online, :3000), customerpilot-cron (Online), cakeconnection (Online, :3001), cp-watchdog (Online)
 Docker Containers : evolution-api (evoapicloud/evolution-api:latest, Port 8080 Open in UFW, Online & Healthy)
