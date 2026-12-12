@@ -42,7 +42,25 @@ export default function DynamicQRStudioPage() {
   // Creation State
   const [newLabel, setNewLabel] = useState("")
   const [newDestUrl, setNewDestUrl] = useState("")
+  const [destInputMode, setDestInputMode] = useState<"url" | "whatsapp">("url")
+  const [waPhoneInput, setWaPhoneInput] = useState("")
+  const [waPrefilledMsg, setWaPrefilledMsg] = useState("")
   const [logoChoice, setLogoChoice] = useState<"store_logo" | "custom_icon" | "no_logo">("store_logo")
+
+  const syncWhatsAppDestination = (rawPhone: string, rawMsg: string) => {
+    const digits = rawPhone.replace(/\D/g, "")
+    if (!digits) {
+      setNewDestUrl("")
+      return
+    }
+    const normalized = digits.length === 10 ? `91${digits}` : digits
+    const trimmedMsg = rawMsg.trim()
+    setNewDestUrl(
+      trimmedMsg
+        ? `https://wa.me/${normalized}?text=${encodeURIComponent(trimmedMsg)}`
+        : `https://wa.me/${normalized}`
+    )
+  }
   const [customLogoUrl, setCustomLogoUrl] = useState("")
   const [customStandeeTopLogo, setCustomStandeeTopLogo] = useState<string | null>(null)
   const [customQrImages, setCustomQrImages] = useState<Record<string, string>>({})
@@ -309,6 +327,8 @@ export default function DynamicQRStudioPage() {
         toast({ title: "Dynamic QR Created! 🚀", description: "Saved to your Dynamic QR Library below." })
         setNewLabel("")
         setNewDestUrl("")
+        setWaPhoneInput("")
+        setWaPrefilledMsg("")
         setPreviewQrDataUrl(null)
         await fetchQrs()
       } else {
@@ -458,50 +478,121 @@ export default function DynamicQRStudioPage() {
                 />
               </div>
 
-              {/* Field 2: Target Destination URL (Core Edit Box) */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
+              {/* Field 2: Target Destination URL / WhatsApp Pre-filled Message */}
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <Label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                     <Globe className="w-3.5 h-3.5 text-teal-600" />
-                    <span>Destination URL (Edit Box)</span>
+                    <span>Destination Type</span>
                   </Label>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] text-slate-400">Can be changed anytime later</span>
-                    {newDestUrl && (
-                      <button
-                        type="button"
-                        onClick={() => setNewDestUrl("")}
-                        className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 flex items-center gap-0.5"
-                      >
-                        <X className="w-3 h-3" /> Clear
-                      </button>
-                    )}
+                  <div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+                    <button
+                      type="button"
+                      onClick={() => setDestInputMode("url")}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${
+                        destInputMode === "url" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600"
+                      }`}
+                    >
+                      Any URL
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDestInputMode("whatsapp")
+                        if (!waPhoneInput && merchantProfile?.whatsappPhone) {
+                          setWaPhoneInput(merchantProfile.whatsappPhone)
+                          syncWhatsAppDestination(merchantProfile.whatsappPhone, waPrefilledMsg)
+                        }
+                      }}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${
+                        destInputMode === "whatsapp" ? "bg-emerald-600 text-white shadow-xs" : "text-slate-600"
+                      }`}
+                    >
+                      WhatsApp + Message
+                    </button>
                   </div>
                 </div>
 
-                <div className="relative">
-                  <Input
-                    placeholder="https://maps.app.goo.gl/... or https://yourstore.com/menu.pdf"
-                    value={newDestUrl}
-                    onChange={(e) => setNewDestUrl(e.target.value)}
-                    onPaste={handlePasteNewDest}
-                    className={`rounded-xl text-xs py-2.5 font-mono pr-8 transition-colors ${
-                      detectMultipleUrls(newDestUrl)
-                        ? "border-amber-400 bg-amber-50/40 text-amber-950 focus:border-amber-500"
-                        : "border-slate-200 focus:border-teal-500"
-                    }`}
-                  />
-                  {newDestUrl && (
-                    <button
-                      type="button"
-                      onClick={() => setNewDestUrl("")}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded-full"
-                      title="Clear input"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
+                {destInputMode === "whatsapp" ? (
+                  <div className="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200 space-y-3">
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-bold text-slate-700">
+                        WhatsApp Number (with country code) *
+                      </Label>
+                      <Input
+                        placeholder="e.g. 917203824012"
+                        value={waPhoneInput}
+                        onChange={(e) => {
+                          setWaPhoneInput(e.target.value)
+                          syncWhatsAppDestination(e.target.value, waPrefilledMsg)
+                        }}
+                        className="rounded-xl border-emerald-200 bg-white text-xs font-mono"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-bold text-slate-700">
+                        Pre-filled Message (Optional)
+                      </Label>
+                      <textarea
+                        rows={2}
+                        placeholder="e.g. Hi! I would like to place an order / see today's menu."
+                        value={waPrefilledMsg}
+                        onChange={(e) => {
+                          setWaPrefilledMsg(e.target.value)
+                          syncWhatsAppDestination(waPhoneInput, e.target.value)
+                        }}
+                        className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                    {newDestUrl && (
+                      <div className="text-[10px] font-mono text-emerald-800 bg-white/80 px-2.5 py-1.5 rounded-lg border border-emerald-200 break-all">
+                        Generated Link: {newDestUrl}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] text-slate-500">Destination URL (Edit Box)</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] text-slate-400">Can be changed anytime later</span>
+                        {newDestUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setNewDestUrl("")}
+                            className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 flex items-center gap-0.5"
+                          >
+                            <X className="w-3 h-3" /> Clear
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="relative">
+                      <Input
+                        placeholder="https://maps.app.goo.gl/... or https://yourstore.com/menu.pdf"
+                        value={newDestUrl}
+                        onChange={(e) => setNewDestUrl(e.target.value)}
+                        onPaste={handlePasteNewDest}
+                        className={`rounded-xl text-xs py-2.5 font-mono pr-8 transition-colors ${
+                          detectMultipleUrls(newDestUrl)
+                            ? "border-amber-400 bg-amber-50/40 text-amber-950 focus:border-amber-500"
+                            : "border-slate-200 focus:border-teal-500"
+                        }`}
+                      />
+                      {newDestUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setNewDestUrl("")}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded-full"
+                          title="Clear input"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {/* Multiple URLs Warning Banner & 1-Click Auto-Clean */}
                 {detectMultipleUrls(newDestUrl) && (
