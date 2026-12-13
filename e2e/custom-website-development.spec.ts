@@ -19,7 +19,7 @@ test.describe('Custom Website Development Service Page E2E', () => {
 
     // Switch to eCommerce tab in explorer
     await page.getByRole('button', { name: /eCommerce & Online Stores/i }).first().click()
-    await expect(page.locator('#demos')).toContainText('atelier-luxe-demo.customerpilot.in')
+    await expect(page.locator('#demos')).toContainText('taana-atelier.demo')
 
     // Click Select eCommerce ($1,499) button
     await page.getByRole('button', { name: 'Select eCommerce ($1,499)' }).click()
