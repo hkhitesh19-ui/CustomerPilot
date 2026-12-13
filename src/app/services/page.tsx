@@ -58,9 +58,9 @@ export default function ServicesInfographicPage() {
     {
       id: 1,
       category: 'web_seo',
-      name: 'Website (Like Sales Machine)',
-      subtitle: 'Mini Website, Dynamic, E-Commerce — for All Businesses',
-      route: '/small-business-website-builder',
+      name: 'Custom Website Development (Sales Machine)',
+      subtitle: 'Conversion Websites, eCommerce, Booking & Custom Web Apps',
+      route: '/services/custom-website-development',
       dashboardRoute: '/dashboard',
       icon: Globe,
       color: 'text-blue-600',

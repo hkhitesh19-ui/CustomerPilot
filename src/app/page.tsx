@@ -494,6 +494,15 @@ export default function Home() {
                     <span className="text-[11px] text-slate-500 mt-0.5">Mobile POS billing, auto GST & 1-click print + WhatsApp PDF bill</span>
                   </Link>
 
+                  {/* Service 9: Custom Website Development */}
+                  <Link href="/services/custom-website-development" className="flex flex-col p-2.5 rounded-xl hover:bg-indigo-50/70 transition border border-transparent hover:border-indigo-100">
+                    <span className="text-xs font-bold text-slate-900 flex items-center justify-between">
+                      <span className="flex items-center gap-1.5"><Rocket className="w-3.5 h-3.5 text-indigo-600" /> Custom Website Development</span>
+                      <span className="text-[10px] bg-indigo-50 text-indigo-700 font-extrabold px-1.5 py-0.5 rounded-md">48-Hr Demo</span>
+                    </span>
+                    <span className="text-[11px] text-slate-500 mt-0.5">Conversion websites, eCommerce, booking &amp; SaaS apps</span>
+                  </Link>
+
                   {/* Utility: Free Tool */}
                   <Link href="/free-ai-google-review-generator" className="flex flex-col p-2 rounded-xl hover:bg-slate-50 transition bg-amber-50/40 mt-1">
                     <span className="text-xs font-bold text-slate-900 flex items-center justify-between">
@@ -2074,6 +2083,7 @@ export default function Home() {
                 <li><Link href={process.env.NODE_ENV === "production" ? "https://customerpilot.in/rankpilot" : "http://localhost:3000/rankpilot"} className="text-cyan-400 font-bold hover:text-cyan-300 transition-colors">📍 GBP Optimization (RankPilot AI)</Link></li>
                 <li><Link href="/customerpilot-complete" className="text-emerald-400 font-bold hover:text-emerald-300 transition-colors">🚀 CustomerPilot Complete (All-in-One)</Link></li>
                 <li><Link href="/guide/operations" className="text-slate-300 hover:text-emerald-300 transition-colors">🔄 Live Operations Manual</Link></li>
+                <li><Link href="/services/custom-website-development" className="text-indigo-400 font-bold hover:text-indigo-300 transition-colors">🌐 Custom Website Development</Link></li>
                 <li><Link href="/pricing" className="hover:text-emerald-400 transition-colors">Pricing &amp; Plans</Link></li>
               </ul>
             </div>

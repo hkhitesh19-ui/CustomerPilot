@@ -323,6 +323,8 @@ F:\CustomerPilot_ByGLM_July2026
 │   │   │   │   ├── gbp-manager-access/route.ts # 1-Click Agency Manager Invite & Access State API
 │   │   │   │   └── keyword-profile/route.ts # Smart Keyword Control & Grounding JSON Profile API
 │   │   │   ├── demo/                  # Public Sandboxed Demo APIs (AI Review Reply)
+│   │   │   ├── pricing/website-inquiry/ # Custom Website Development Lead Capture API
+│   │   │   │   └── route.ts           # Zod-validated project quote & 48-hr demo inquiry endpoint
 │   │   │   ├── digital-card/          # Standalone Digital Business Card APIs
 │   │   │   │   ├── route.ts           # Digital Card CRUD API (Get/Save)
 │   │   │   │   └── fetch-public-gbp/route.ts # Public Google Places Auto-Extractor (Zero OAuth)
@@ -368,6 +370,9 @@ F:\CustomerPilot_ByGLM_July2026
 │   │   ├── ai-google-review-autoreply/page.tsx    # Dedicated Pillar Landing Page: 1-Click AI AutoReply on Google Maps
 │   │   ├── customerpilot-complete/page.tsx        # Flagship Landing Page: CustomerPilot Complete All-in-One Retention Stack
 │   │   ├── smart-digital-business-card/page.tsx   # Dedicated Pillar Landing Page: Smart Digital Business Card
+│   │   ├── services/                              # Services Hub & Dedicated Service Funnels
+│   │   │   ├── page.tsx                           # 10 Core Services Infographic Hub
+│   │   │   └── custom-website-development/page.tsx # Custom Website Development & Growth Partner Funnel ($499/$999/$1,499 + Estimator)
 │   │   ├── temp1/page.tsx                         # Homepage Redesign Hybrid Preview (All 30 Strong Features from 5 Design Options)
 │   │   ├── whatsapp-digital-loyalty-card/page.tsx # Dedicated Pillar Landing Page: WhatsApp Digital Loyalty Cards
 │   │   ├── bakery-loyalty/page.tsx    # Industry Landing Page: Bakery Loyalty
@@ -418,6 +423,14 @@ F:\CustomerPilot_ByGLM_July2026
 │   │   └── super-admin/page.tsx       # Platform SuperAdmin Master Control Panel
 │   │
 │   ├── components/                    # Reusable React UI Components
+│   │   ├── services/custom-website/   # Modular Custom Website Development Funnel Components
+│   │   │   ├── site-shell.tsx         # Shared Header/Footer Shell
+│   │   │   ├── hero-and-objections.tsx # Outcome Hero + 3-Objection Strip
+│   │   │   ├── website-explorer-and-demos.tsx # 6-Category Grid + Interactive Demo Explorer
+│   │   │   ├── outcomes-and-growth-os.tsx # Outcomes, Growth OS, Comparison Table & Tech Stack
+│   │   │   ├── pricing-and-estimator.tsx # USD Pricing Tiers + Interactive Cost Estimator
+│   │   │   ├── process-faq-and-inquiry.tsx # 5-Step Process, 12 FAQs & Qualified Inquiry Form
+│   │   │   └── custom-website-client.tsx # Client Orchestrator (Package -> Scroll & Focus Wiring)
 │   │   ├── seo/                       # SEO, AEO & Schema Infrastructure
 │   │   │   └── schema-injector.tsx    # Unified Triple Schema Generator (LocalBusiness + FAQPage + OfferCatalog)
 │   │   ├── smart-keyword-control-engine.tsx    # Smart Keyword Control Engine (10 Categories, SEO/AEO/GEO & Blacklist Pill Studio)
