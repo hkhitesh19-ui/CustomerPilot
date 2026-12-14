@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useRef } from 'react'
+import React, { useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowRight, CheckCircle2, XCircle } from 'lucide-react'
 
@@ -32,180 +32,113 @@ const OBJECTION_PAIRS = [
   },
 ]
 
-function InteractiveMeshCanvas() {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null)
-
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    let animId = 0
-    let mouseX = 0
-    let mouseY = 0
-    let targetX = 0
-    let targetY = 0
-
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      const rect = canvas.getBoundingClientRect()
-      canvas.width = rect.width * dpr
-      canvas.height = rect.height * dpr
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    }
-
-    resize()
-    window.addEventListener('resize', resize)
-
-    const onPointerMove = (e: PointerEvent) => {
-      const rect = canvas.getBoundingClientRect()
-      targetX = ((e.clientX - rect.left) / rect.width - 0.5) * 2
-      targetY = ((e.clientY - rect.top) / rect.height - 0.5) * 2
-    }
-    window.addEventListener('pointermove', onPointerMove, { passive: true })
-
-    let t = 0
-    const cols = 22
-    const rows = 14
-
-    const draw = () => {
-      const rect = canvas.getBoundingClientRect()
-      const w = rect.width
-      const h = rect.height
-      ctx.clearRect(0, 0, w, h)
-
-      mouseX += (targetX - mouseX) * 0.05
-      mouseY += (targetY - mouseY) * 0.05
-      if (!reducedMotion) t += 0.014
-
-      const fov = 420
-      const points: { x: number; y: number; z: number }[][] = []
-
-      for (let r = 0; r < rows; r++) {
-        const rowPts: { x: number; y: number; z: number }[] = []
-        for (let c = 0; c < cols; c++) {
-          const nx = (c / (cols - 1) - 0.5) * 2
-          const ny = (r / (rows - 1) - 0.5) * 2
-          const wave =
-            Math.sin(nx * 2.8 + t) * 26 +
-            Math.cos(ny * 2.4 + t * 0.85) * 22 +
-            Math.sin((nx + ny) * 2.0 - t * 0.6) * 14
-
-          const x3d = nx * w * 0.62 + mouseX * 36
-          const y3d = ny * h * 0.45 + 90 + mouseY * 24
-          const z3d = 260 + wave + ny * 120
-
-          const scale = fov / (fov + z3d)
-          rowPts.push({
-            x: w * 0.5 + x3d * scale,
-            y: h * 0.56 + y3d * scale,
-            z: z3d,
-          })
-        }
-        points.push(rowPts)
-      }
-
-      ctx.lineWidth = 1
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const p = points[r][c]
-          const alpha = Math.max(0.05, Math.min(0.32, 0.34 - p.z / 950))
-          ctx.strokeStyle = `rgba(129, 140, 248, ${alpha})`
-
-          if (c < cols - 1) {
-            const pRight = points[r][c + 1]
-            ctx.beginPath()
-            ctx.moveTo(p.x, p.y)
-            ctx.lineTo(pRight.x, pRight.y)
-            ctx.stroke()
-          }
-          if (r < rows - 1) {
-            const pDown = points[r + 1][c]
-            ctx.beginPath()
-            ctx.moveTo(p.x, p.y)
-            ctx.lineTo(pDown.x, pDown.y)
-            ctx.stroke()
-          }
-        }
-      }
-
-      if (!reducedMotion) {
-        animId = requestAnimationFrame(draw)
-      }
-    }
-
-    draw()
-
-    return () => {
-      cancelAnimationFrame(animId)
-      window.removeEventListener('resize', resize)
-      window.removeEventListener('pointermove', onPointerMove)
-    }
-  }, [])
-
-  return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      className="absolute inset-0 w-full h-full pointer-events-none opacity-80"
-    />
-  )
-}
-
 export function HeroAndObjections({ onSelectQuickQuote }: HeroAndObjectionsProps) {
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 })
+
+  const handleHeroPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    const nx = (e.clientX - rect.left) / rect.width - 0.5
+    const ny = (e.clientY - rect.top) / rect.height - 0.5
+    setTilt({ rx: -ny * 8, ry: nx * 10 })
+  }
+
+  const resetTilt = () => setTilt({ rx: 0, ry: 0 })
+
   return (
     <>
-      {/* Editorial Dark 3D Stage Hero */}
-      <section className="relative overflow-hidden bg-[#09090b] text-white pt-20 pb-32 sm:pt-28 sm:pb-40 border-b border-white/10">
-        <InteractiveMeshCanvas />
+      {/* Full-Width Split Studio 3D Hero */}
+      <section className="relative overflow-hidden bg-[#09090b] text-white pt-16 pb-28 sm:pt-20 sm:pb-36 border-b border-white/10">
         <div
           aria-hidden="true"
-          className="absolute inset-0 pointer-events-none bg-gradient-to-b from-[#09090b]/40 via-transparent to-[#09090b]"
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              'radial-gradient(circle at 75% 35%, rgba(99, 102, 241, 0.18), transparent 50%), radial-gradient(circle at 20% 70%, rgba(16, 185, 129, 0.12), transparent 45%)',
+          }}
         />
 
         <div className="relative z-10 max-w-7xl mx-auto px-6 lg:px-10">
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            className="max-w-4xl"
-          >
-            <p className="text-xs font-mono uppercase tracking-[0.2em] text-emerald-400 mb-5">
-              CustomerPilot Web &amp; Growth Studio · 48-Hour Free Personalized Demo
-            </p>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+            {/* Left Copy Column */}
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+              className="lg:col-span-6"
+            >
+              <p className="text-xs font-mono uppercase tracking-[0.2em] text-emerald-400 mb-5">
+                CustomerPilot Web &amp; Growth Studio · 48-Hr Free Demo
+              </p>
 
-            <h1 className="text-4xl sm:text-6xl lg:text-[64px] font-black tracking-[-0.03em] leading-[1.04] text-white">
-              Your Website Should Do More Than Look Good.{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-sky-200 to-emerald-300">
-                It Should Grow Your Business.
-              </span>
-            </h1>
+              <h1 className="text-4xl sm:text-5xl xl:text-[56px] font-black tracking-[-0.03em] leading-[1.06] text-white">
+                Your Website Should Do More Than Look Good.{' '}
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-sky-200 to-emerald-300">
+                  It Should Grow Your Business.
+                </span>
+              </h1>
 
-            <p className="mt-7 text-base sm:text-xl text-zinc-300 max-w-2xl leading-relaxed font-normal">
-              Websites that turn local searches into booked customers. From conversion-focused business sites to 3D brand experiences, eCommerce stores, and custom SaaS apps —{' '}
-              <span className="text-white font-semibold">whatever your business needs online, we build it.</span>
-            </p>
+              <p className="mt-6 text-base sm:text-lg text-zinc-300 leading-relaxed max-w-xl">
+                Websites that turn local searches into booked customers. From conversion-focused business sites to 3D brand experiences, eCommerce stores, and custom SaaS apps —{' '}
+                <span className="text-white font-semibold">whatever your business needs online, we build it.</span>
+              </p>
 
-            <div className="mt-9 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
-              <a
-                href="#inquiry-form"
-                onClick={onSelectQuickQuote}
-                className="inline-flex items-center justify-center gap-2.5 bg-white text-zinc-950 hover:bg-zinc-100 font-extrabold px-7 py-4 rounded-xl transition text-sm sm:text-base shadow-xl shadow-white/10"
+              <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
+                <a
+                  href="#inquiry-form"
+                  onClick={onSelectQuickQuote}
+                  className="inline-flex items-center justify-center gap-2.5 bg-white text-zinc-950 hover:bg-zinc-100 font-extrabold px-7 py-4 rounded-xl transition text-sm sm:text-base shadow-xl shadow-white/10"
+                >
+                  <span>Get Your Free Website Quote</span>
+                  <ArrowRight className="w-4 h-4" />
+                </a>
+                <a
+                  href="#demos"
+                  className="inline-flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 border border-white/15 text-white font-semibold px-6 py-4 rounded-xl transition text-sm sm:text-base"
+                >
+                  <span>Explore Live Demos</span>
+                  <ArrowRight className="w-4 h-4 text-zinc-400" />
+                </a>
+              </div>
+            </motion.div>
+
+            {/* Right Interactive 3D Visual Stage */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.65, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+              onPointerMove={handleHeroPointerMove}
+              onPointerLeave={resetTilt}
+              className="lg:col-span-6"
+            >
+              <div
+                className="relative rounded-3xl overflow-hidden border border-white/15 bg-zinc-950 shadow-2xl shadow-indigo-950/50 transition-transform duration-200 ease-out"
+                style={{
+                  transform: `perspective(1200px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+                }}
               >
-                <span>Get Your Free Website Quote</span>
-                <ArrowRight className="w-4 h-4" />
-              </a>
-              <a
-                href="#demos"
-                className="inline-flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 border border-white/15 text-white font-semibold px-7 py-4 rounded-xl transition text-sm sm:text-base"
-              >
-                <span>Inspect Live Interactive Demos</span>
-                <ArrowRight className="w-4 h-4 text-zinc-400" />
-              </a>
-            </div>
-          </motion.div>
+                <img
+                  src="/images/custom-web/hero-3d-stage.jpg"
+                  alt="3D architectural glass and obsidian web interface sculpture"
+                  className="w-full h-[340px] sm:h-[420px] object-cover block"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-transparent to-transparent pointer-events-none" />
+                <div className="absolute bottom-4 left-4 right-4 rounded-2xl bg-zinc-950/85 backdrop-blur-md border border-white/15 px-5 py-4 flex items-center justify-between gap-4">
+                  <div>
+                    <div className="text-[11px] font-mono uppercase tracking-wider text-emerald-400">
+                      Bespoke 3D &amp; Conversion Builds
+                    </div>
+                    <div className="text-sm font-extrabold text-white mt-0.5">
+                      Custom Next.js · 60 FPS Motion · Growth OS Wired
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-lg font-black text-white">$499+</div>
+                    <div className="text-[11px] text-zinc-400">vs $3k–$5k agencies</div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </div>
 
           {/* Architectural KPI Strip */}
           <div className="mt-16 pt-8 border-t border-white/10 grid grid-cols-2 lg:grid-cols-4 gap-8">
