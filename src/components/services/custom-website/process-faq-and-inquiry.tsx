@@ -60,72 +60,54 @@ const INDUSTRIES = [
 
 const FAQS = [
   {
-    q: 'How much does a custom website cost?',
-    a: 'Starter 1-page conversion websites start at $499, 5–7 page Business (Growth Pro) websites are $999, and full eCommerce stores are $1,499. Complex SaaS apps, marketplaces, or 3D interactive sites are custom-quoted based on scope.',
+    q: 'How much does a website cost during the Christmas 2026 Offer?',
+    a: 'From 15 December to 31 December 2026, you get up to 50% OFF: Mini Website ₹999 (Reg. ₹1,999), Business Website ₹4,999 (Reg. ₹9,999), Professional Website ₹7,999 (Reg. ₹15,999), E-commerce Website ₹14,999 (Reg. ₹29,999), and 3D Interactive Website ₹34,999 (Reg. ₹69,999). All prices are in INR and exclude 18% GST.',
   },
   {
     q: 'How long does it take to build a website?',
-    a: 'You receive a free personalized demo within 48 hours of submitting your business details or Google Maps link. Full production builds typically launch in 5–7 days (Starter), 7–14 days (Growth Pro), or 14–21 days (eCommerce).',
+    a: 'Timelines begin after advance payment and receipt of all required content: Mini (3–5 Working Days), Business (7–10 Working Days), Professional (12–15 Working Days), E-commerce (3–4 Weeks), and 3D Interactive (4–6 Weeks).',
   },
   {
     q: 'Do you build custom websites or use templates?',
-    a: 'We build custom, conversion-focused Next.js & React websites tailored to your brand and industry. For ultra-simple brochure budgets, we can also advise when a lightweight starter layout makes more financial sense.',
+    a: 'We build custom, mobile/tablet/desktop responsive websites tailored to your brand, conversion goals, and industry — plus custom WebGL / Three.js 3D experiences for 3D Interactive packages.',
   },
   {
     q: 'Can I update my website myself?',
-    a: 'Yes. Growth Pro, eCommerce, and Custom Web App packages include a clean CMS or admin panel so your team can update text, photos, products, and offers without touching code.',
+    a: 'Yes! Business, Professional, and E-commerce packages include a CMS Admin Panel for content, image, gallery, and enquiry management. Blog management is included in Professional & E-commerce (and available as a ₹1,500 add-on for Business/3D). CMS Admin Panel is available as a ₹4,000 add-on for 3D Interactive.',
   },
   {
-    q: 'Will my website be mobile-friendly?',
-    a: '100% yes. Every site is designed mobile-first so tap targets, click-to-call buttons, menus, and checkout flows work smoothly on iOS and Android devices.',
+    q: 'Is domain and hosting included?',
+    a: 'Free Hosting is included for 3 Months (Mini), 6 Months (Business & 3D), and 12 Months (Professional & E-commerce). A 1-Year Free Domain (.com/.in) is included in Professional & E-commerce packages. Renewals are Actual Cost + ₹200 handling for domain and ₹3,000/year for shared hosting.',
   },
   {
-    q: 'Do you provide SEO services?',
-    a: 'Every build includes technical on-page SEO (clean headings, meta tags, OpenGraph, XML sitemap, and Schema.org JSON-LD). We also offer dedicated Google Business Profile ranking via RankPilot AI.',
+    q: 'What are the payment terms and revisions?',
+    a: 'Mini & Business: 100% Advance (1 & 2 revisions). Professional: 50% Advance + 50% Before Go-Live (2 revisions). E-commerce & 3D Interactive: 40% Advance + 30% at Design Approval + 30% Before Go-Live (3 revisions).',
   },
   {
-    q: 'Do you provide domain and hosting?',
-    a: 'We help configure your custom domain and SSL certificate. You can host on your own cloud account or opt into our $79/month Care Plan for fully managed hosting, backups, and monthly updates.',
+    q: 'What is included in E-commerce & 3D Interactive packages?',
+    a: 'E-commerce includes up to 15 pages, up to 500 products, cart, checkout, payment gateway, customer login, orders, inventory, coupons, tracking, wishlist, reviews, invoices, and shipping integration. 3D Interactive includes 3–5 custom 3D sections, WebGL/Three.js, object rotation, and up to 3 client-supplied 3D models.',
   },
   {
-    q: 'Can you redesign my existing website?',
-    a: 'Yes! Share your current URL or Google Maps link in the form below and we will audit speed/conversion gaps and send a redesigned demo preview in 48 hours.',
-  },
-  {
-    q: 'Do you provide ongoing maintenance?',
-    a: 'Yes — our optional $79/month Care Plan covers managed hosting, uptime monitoring, security patches, and priority content/offer updates.',
-  },
-  {
-    q: 'Do you work with clients across the USA?',
-    a: 'Yes, we work remotely with local businesses, D2C brands, and startups across all 50 US states as well as India and global markets, with responsive WhatsApp and email communication.',
-  },
-  {
-    q: 'What payment methods do you accept?',
-    a: 'We accept major credit/debit cards, Stripe, bank transfers, and UPI/Razorpay for Indian businesses. Projects are billed transparently in clear milestones.',
-  },
-  {
-    q: 'What happens if I need additional features later?',
-    a: 'Because we build on modular React/Next.js architecture, you can add booking calendars, customer portals, eCommerce checkout, or API integrations anytime without rebuilding from scratch.',
+    q: 'Do you provide ongoing maintenance & bug-fix support?',
+    a: 'Yes. Free bug-fix support is included (7 Days for Mini, 30 Days for Business, 3 Months for Pro & 3D, 6 Months for E-commerce). Optional AMC plans are ₹999/mo (Business), ₹1,999/mo (Pro), and ₹2,999/mo (E-commerce), or ₹500/hr for change requests.',
   },
 ]
 
 const PACKAGE_OPTIONS = [
-  'Starter Website ($499)',
-  'Business Website ($999)',
-  'eCommerce Website ($1,499)',
-  'Custom Web Application (Custom Quote)',
-  'Landing Page / One-Page Website',
-  'Booking & Automation Website',
-  'Marketplace / Portal',
+  'Mini Website (₹999)',
+  'Business Website (₹4,999)',
+  'Professional Website (₹7,999)',
+  'E-commerce Website (₹14,999)',
+  '3D Interactive Website (₹34,999)',
   'Not Sure – Need Guidance',
 ]
 
 const BUDGET_OPTIONS = [
-  'Under $1,000',
-  '$1,000 – $3,000',
-  '$3,000 – $5,000',
-  '$5,000 – $10,000',
-  '$10,000+',
+  'Under ₹5,000',
+  '₹5,000 – ₹10,000',
+  '₹10,000 – ₹20,000',
+  '₹20,000 – ₹40,000',
+  '₹40,000+',
   'Not Sure',
 ]
 
@@ -146,7 +128,7 @@ export function ProcessFaqAndInquiry({
   const [name, setName] = useState('')
   const [contact, setContact] = useState('')
   const [businessOrMapsUrl, setBusinessOrMapsUrl] = useState('')
-  const [budget, setBudget] = useState('Under $1,000')
+  const [budget, setBudget] = useState('Under ₹5,000')
   const [timeline, setTimeline] = useState('Within 2–4 weeks')
   const [details, setDetails] = useState('')
   const [copied, setCopied] = useState(false)
@@ -308,15 +290,15 @@ export function ProcessFaqAndInquiry({
       <section id="inquiry-form" className="py-16 sm:py-20 bg-white border-t border-slate-200 scroll-mt-20">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-10">
-            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-3.5 py-1 rounded-full mb-3">
+            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-rose-700 bg-rose-50 border border-rose-200 px-3.5 py-1 rounded-full mb-3">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Free 48-Hour Personalized Demo · No Obligation</span>
+              <span>🎄 Claim Your Christmas Offer Before 31 December 2026</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-black text-slate-900">
-              Ready to Turn Your Website Into a Business Growth Engine?
+              Book Your Website Today! Build Your Website. Grow Your Business.
             </h2>
             <p className="text-sm sm:text-base text-slate-600 mt-3">
-              Tell us what you want to build or paste your Google Maps link. We&apos;ll prepare a personalized demo and tailored proposal for your business.
+              Select your Christmas Special package or share your requirements below. Prices, features, add-ons and delivery timelines are subject to the final approved project scope and written quotation.
             </p>
           </div>
 

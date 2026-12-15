@@ -6,10 +6,11 @@ import { HeroAndObjections } from './hero-and-objections'
 import { WebsiteExplorerAndDemos } from './website-explorer-and-demos'
 import { OutcomesAndGrowthOS } from './outcomes-and-growth-os'
 import { PricingAndEstimator } from './pricing-and-estimator'
+import { ChristmasComparisonAndTerms } from './christmas-comparison-and-terms'
 import { ProcessFaqAndInquiry } from './process-faq-and-inquiry'
 
 export function CustomWebsiteClient() {
-  const [selectedPackage, setSelectedPackage] = useState<string>('Business Website ($999)')
+  const [selectedPackage, setSelectedPackage] = useState<string>('Business Website (₹4,999)')
   const [estimatedRange, setEstimatedRange] = useState<string>('')
   const nameInputRef = useRef<HTMLInputElement | null>(null)
 
@@ -39,6 +40,7 @@ export function CustomWebsiteClient() {
       <PricingAndEstimator
         onSelectPackage={(pkg, range) => scrollToFormAndFocus(pkg, range)}
       />
+      <ChristmasComparisonAndTerms />
       <ProcessFaqAndInquiry
         selectedPackage={selectedPackage}
         onPackageChange={setSelectedPackage}

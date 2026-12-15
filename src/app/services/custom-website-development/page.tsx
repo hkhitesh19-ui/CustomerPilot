@@ -3,25 +3,25 @@ import { BreadcrumbJsonLd } from '@/components/seo/json-ld'
 import { CustomWebsiteClient } from '@/components/services/custom-website/custom-website-client'
 
 export const metadata: Metadata = {
-  title: 'Custom Website Development — High-Converting Business Websites & Apps',
+  title: 'Christmas Special Website Development Offers 2026 — Starting ₹999 | CustomerPilot',
   description:
-    'Websites that turn local searches into booked customers. Custom business websites, eCommerce stores, booking systems, and SaaS web apps starting at $499 with a 48-hour free personalized demo.',
+    'Professional Websites to Grow Your Business Online. Christmas Special Offer (15 Dec – 31 Dec 2026): Up to 50% OFF! Mini Website ₹999, Business ₹4,999, Professional ₹7,999, E-commerce ₹14,999, 3D Interactive ₹34,999 (+18% GST).',
   keywords: [
-    'custom website development',
-    'small business website design',
-    'ecommerce website development',
-    'conversion focused web design',
-    'booking website automation',
-    'custom web application development',
+    'Christmas website development offer 2026',
+    'custom website development India',
+    'website design pricing INR',
+    'ecommerce website development ₹14999',
+    '3D interactive website Three.js',
+    'business website ₹4999',
     'CustomerPilot web studio',
   ],
   alternates: {
     canonical: 'https://customerpilot.in/services/custom-website-development',
   },
   openGraph: {
-    title: 'Custom Website Development That Grows Your Business | CustomerPilot',
+    title: '🎄 Christmas Special Website Development Offers 2026 | Up to 50% OFF',
     description:
-      'Get a 48-hour free personalized website demo from your Google Maps link. Flat transparent packages starting at $499 with pre-wired CustomerPilot Growth OS tools.',
+      'Valid 15 Dec – 31 Dec 2026. Custom Mini, Business, Professional, E-commerce & 3D Interactive websites starting at ₹999 (excl. 18% GST).',
     url: 'https://customerpilot.in/services/custom-website-development',
     siteName: 'CustomerPilot',
     type: 'website',
@@ -32,19 +32,19 @@ export const metadata: Metadata = {
 const CUSTOM_WEBSITE_SCHEMA = {
   '@context': 'https://schema.org',
   '@type': 'Service',
-  name: 'CustomerPilot Custom Website Development',
+  name: 'CustomerPilot Christmas Special Website Development 2026',
   provider: {
     '@type': 'Organization',
     name: 'CustomerPilot Technologies',
     url: 'https://customerpilot.in',
   },
-  serviceType: 'Custom Website & Web Application Development',
-  areaServed: ['US', 'IN', 'Global'],
+  serviceType: 'Custom Website, E-commerce & 3D Interactive Web Development',
+  areaServed: ['IN', 'Global'],
   offers: {
     '@type': 'AggregateOffer',
-    lowPrice: '499',
-    highPrice: '1499',
-    priceCurrency: 'USD',
+    lowPrice: '999',
+    highPrice: '34999',
+    priceCurrency: 'INR',
   },
 }
 

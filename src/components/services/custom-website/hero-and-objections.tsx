@@ -25,10 +25,10 @@ const OBJECTION_PAIRS = [
   },
   {
     index: '03',
-    problemTitle: 'Hidden Pricing & 6-Week Delays',
-    problemDesc: 'Traditional US agencies quote $3,000–$5,000+ with vague timelines and endless change-order surprises.',
-    solutionTitle: 'Flat Transparent Pricing + 48-Hr Demo',
-    solutionDesc: 'See a personalized demo from your Google Maps link in 48 hours, then launch in 7–14 days with locked scope.',
+    problemTitle: 'Hidden Pricing & Renewal Surprises',
+    problemDesc: 'Most agencies hide domain, hosting, CMS, and revision charges until after you pay an advance.',
+    solutionTitle: 'Up to 50% OFF Christmas Offer + Clear Terms',
+    solutionDesc: 'Transparent INR pricing from ₹999 to ₹34,999 (+18% GST), locked deliverables, and clear hosting & support policies.',
   },
 ]
 
@@ -66,36 +66,39 @@ export function HeroAndObjections({ onSelectQuickQuote }: HeroAndObjectionsProps
               transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
               className="lg:col-span-6"
             >
-              <p className="text-xs font-mono uppercase tracking-[0.2em] text-emerald-400 mb-5">
-                CustomerPilot Web &amp; Growth Studio · 48-Hr Free Demo
-              </p>
+              <div className="inline-flex flex-wrap items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-xs font-bold text-emerald-300 mb-5">
+                <span>🎄 Christmas Special Offers 2026</span>
+                <span className="text-white/40">•</span>
+                <span>15 Dec – 31 Dec 2026</span>
+                <span className="text-white/40">•</span>
+                <span className="text-amber-300 font-extrabold">Up to 50% OFF</span>
+              </div>
 
-              <h1 className="text-4xl sm:text-5xl xl:text-[56px] font-black tracking-[-0.03em] leading-[1.06] text-white">
-                Your Website Should Do More Than Look Good.{' '}
+              <h1 className="text-4xl sm:text-5xl xl:text-[54px] font-black tracking-[-0.03em] leading-[1.06] text-white">
+                Professional Websites to{' '}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-sky-200 to-emerald-300">
-                  It Should Grow Your Business.
+                  Grow Your Business Online.
                 </span>
               </h1>
 
               <p className="mt-6 text-base sm:text-lg text-zinc-300 leading-relaxed max-w-xl">
-                Websites that turn local searches into booked customers. From conversion-focused business sites to 3D brand experiences, eCommerce stores, and custom SaaS apps —{' '}
-                <span className="text-white font-semibold">whatever your business needs online, we build it.</span>
+                Lock in flat 50% OFF Christmas pricing on Mini, Business, Professional, E-commerce, and 3D Interactive websites.{' '}
+                <span className="text-white font-semibold">All prices are in INR and exclusive of 18% GST.</span>
               </p>
 
               <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
                 <a
-                  href="#inquiry-form"
-                  onClick={onSelectQuickQuote}
+                  href="#pricing"
                   className="inline-flex items-center justify-center gap-2.5 bg-white text-zinc-950 hover:bg-zinc-100 font-extrabold px-7 py-4 rounded-xl transition text-sm sm:text-base shadow-xl shadow-white/10"
                 >
-                  <span>Get Your Free Website Quote</span>
+                  <span>Claim 50% OFF Christmas Offer</span>
                   <ArrowRight className="w-4 h-4" />
                 </a>
                 <a
-                  href="#demos"
+                  href="#comparison"
                   className="inline-flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 border border-white/15 text-white font-semibold px-6 py-4 rounded-xl transition text-sm sm:text-base"
                 >
-                  <span>Explore Live Demos</span>
+                  <span>Compare All Features</span>
                   <ArrowRight className="w-4 h-4 text-zinc-400" />
                 </a>
               </div>
@@ -132,8 +135,8 @@ export function HeroAndObjections({ onSelectQuickQuote }: HeroAndObjectionsProps
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <div className="text-lg font-black text-white">$499+</div>
-                    <div className="text-[11px] text-zinc-400">vs $3k–$5k agencies</div>
+                    <div className="text-lg font-black text-white">₹999+</div>
+                    <div className="text-[11px] text-emerald-400">Up to 50% OFF · +18% GST</div>
                   </div>
                 </div>
               </div>
@@ -143,10 +146,10 @@ export function HeroAndObjections({ onSelectQuickQuote }: HeroAndObjectionsProps
           {/* Architectural KPI Strip */}
           <div className="mt-16 pt-8 border-t border-white/10 grid grid-cols-2 lg:grid-cols-4 gap-8">
             {[
-              { kpi: '48 Hours', desc: 'Free personalized demo from your Google Maps link' },
-              { kpi: '7–14 Days', desc: 'Average production launch for standard builds' },
-              { kpi: '95+ Vitals', desc: 'Custom Next.js speed & mobile-first execution' },
-              { kpi: '$499 Flat', desc: 'Transparent builds vs $3,000–$5,000 agencies' },
+              { kpi: 'Up to 50% OFF', desc: 'Christmas Offer valid 15 Dec – 31 Dec 2026' },
+              { kpi: '₹999 Starting', desc: 'Mini Website (Regular ₹1,999 · Save ₹1,000)' },
+              { kpi: '3–5 Days+', desc: 'Fast delivery from 3–5 working days to 4–6 weeks' },
+              { kpi: 'Excl. 18% GST', desc: 'Transparent INR pricing with advance confirmation' },
             ].map((item) => (
               <div key={item.kpi}>
                 <div className="text-2xl sm:text-3xl font-black tracking-tight text-white">

@@ -1,12 +1,15 @@
 import { test, expect } from './fixtures/hardened-test'
 
 test.describe('Custom Website Development Service Page E2E', () => {
-  test('renders page at /services/custom-website-development with SEO metadata and zero broken images', async ({ page }) => {
+  test('renders Christmas 2026 INR offer page with comparison table and zero broken placeholders', async ({ page }) => {
     const res = await page.goto('/services/custom-website-development', { waitUntil: 'domcontentloaded' })
     expect(res?.status()).toBe(200)
 
-    await expect(page).toHaveTitle(/Custom Website Development/i)
-    await expect(page.locator('h1')).toContainText('Your Website Should Do More Than Look Good')
+    await expect(page).toHaveTitle(/Christmas Special Website Development Offers 2026/i)
+    await expect(page.locator('h1')).toContainText('Professional Websites to Grow Your Business Online')
+    await expect(page.locator('#pricing')).toContainText('₹999')
+    await expect(page.locator('#pricing')).toContainText('₹34,999')
+    await expect(page.locator('#comparison')).toContainText('Complete Feature Comparison')
 
     // Zero dummy placeholders check
     const bodyText = await page.locator('body').innerText()
@@ -21,22 +24,22 @@ test.describe('Custom Website Development Service Page E2E', () => {
     await page.getByRole('button', { name: /eCommerce & Online Stores/i }).first().click()
     await expect(page.locator('#demos')).toContainText('taana-atelier.demo')
 
-    // Click Select eCommerce ($1,499) button
-    await page.getByRole('button', { name: 'Select eCommerce ($1,499)' }).click()
+    // Click Select E-commerce (₹14,999) button
+    await page.getByRole('button', { name: 'Select E-commerce (₹14,999)' }).click()
 
     const pkgSelect = page.locator('#inquiry-package')
-    await expect(pkgSelect).toHaveValue('eCommerce Website ($1,499)')
+    await expect(pkgSelect).toHaveValue('E-commerce Website (₹14,999)')
 
     // Wait 600ms for 500ms focus timeout
     await page.waitForTimeout(600)
     await expect(page.locator('#inquiry-name')).toBeFocused()
   })
 
-  test('cost estimator updates range and inquiry form submits to /api/website-inquiry cleanly', async ({ page }) => {
+  test('cost estimator updates INR total and inquiry form submits to /api/pricing/website-inquiry cleanly', async ({ page }) => {
     await page.goto('/services/custom-website-development', { waitUntil: 'domcontentloaded' })
 
-    // Select 3D Motion addon in estimator
-    await page.getByRole('button', { name: /3D Scroll-Driven & Animated Hero/i }).click()
+    // Select Blog Module add-on in estimator
+    await page.getByRole('button', { name: /Blog Module/i }).click()
     await page.getByRole('button', { name: /Lock In This Estimate/i }).click()
 
     // Fill and submit form
