@@ -45,6 +45,26 @@ const PRICING_TIERS: PricingTier[] = [
     ctaLabel: 'Select Mini (₹999)',
   },
   {
+    id: 'starter',
+    packageValue: 'Starter Website (₹2,999)',
+    name: 'Starter Website',
+    regularPrice: '₹5,999',
+    offerPrice: '₹2,999',
+    youSave: 'Save ₹3,000 (50% OFF)',
+    delivery: '5–7 Working Days · 100% Advance',
+    bestFor: 'Salons, clinics & pros needing a multi-page static site',
+    description:
+      '3–5 professional pages with gallery, Google Maps & WhatsApp — ideal when you do not need an Admin Panel.',
+    features: [
+      '3–5 professional responsive pages',
+      'Image Gallery & Google Maps included',
+      'Contact form, WhatsApp & Social links',
+      'Basic SEO setup & SSL certificate',
+      'No Admin Panel (developer-assisted edits)',
+    ],
+    ctaLabel: 'Select Starter (₹2,999)',
+  },
+  {
     id: 'business',
     packageValue: 'Business Website (₹4,999)',
     name: 'Business Website',
@@ -52,14 +72,14 @@ const PRICING_TIERS: PricingTier[] = [
     offerPrice: '₹4,999',
     youSave: 'Save ₹5,000 (50% OFF)',
     delivery: '7–10 Working Days · 100% Advance',
-    bestFor: 'Local businesses, service providers, shops & startups',
+    bestFor: 'Restaurants, local businesses & startups wanting self-editing',
     description:
-      'A professional multi-page website with CMS admin panel, content management, image management, and enquiry management.',
+      'Dynamic 7–9 page website with CMS Admin Panel so you can update menus, photos, content & enquiries yourself.',
     popular: true,
     features: [
-      '5–7 custom responsive pages',
-      'CMS Admin Panel (Content, Image, Gallery)',
-      'Enquiry Management & WhatsApp Integration',
+      '7–9 dynamic responsive pages',
+      'CMS Admin Panel (Content, Image, Enquiry)',
+      'Google Maps & Image Gallery included',
       '6 Months Free Hosting · Standard Security',
       '30 Days Bug-Fix Support · 2 Revisions',
     ],
@@ -130,7 +150,8 @@ const PRICING_TIERS: PricingTier[] = [
 
 const ESTIMATOR_TYPES = [
   { id: 'mini', label: 'Mini Website (1 Page)', basePrice: 999, regularPrice: 1999, days: '3–5 Working Days', pkg: 'Mini Website (₹999)' },
-  { id: 'business', label: 'Business Website (5–7 Pages)', basePrice: 4999, regularPrice: 9999, days: '7–10 Working Days', pkg: 'Business Website (₹4,999)' },
+  { id: 'starter', label: 'Starter Website (3–5 Pages, Static)', basePrice: 2999, regularPrice: 5999, days: '5–7 Working Days', pkg: 'Starter Website (₹2,999)' },
+  { id: 'business', label: 'Business Website (7–9 Pages + CMS)', basePrice: 4999, regularPrice: 9999, days: '7–10 Working Days', pkg: 'Business Website (₹4,999)' },
   { id: 'professional', label: 'Professional Website (8–12 Pages)', basePrice: 7999, regularPrice: 15999, days: '12–15 Working Days', pkg: 'Professional Website (₹7,999)' },
   { id: 'ecommerce', label: 'E-commerce Website (Up to 500 Products)', basePrice: 14999, regularPrice: 29999, days: '3–4 Weeks', pkg: 'E-commerce Website (₹14,999)' },
   { id: '3d', label: '3D Interactive Website (WebGL/Three.js)', basePrice: 34999, regularPrice: 69999, days: '4–6 Weeks', pkg: '3D Interactive Website (₹34,999)' },
@@ -194,8 +215,8 @@ export function PricingAndEstimator({ onSelectPackage }: PricingAndEstimatorProp
           </p>
         </div>
 
-        {/* 5 Christmas Package Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5 items-stretch">
+        {/* 6 Christmas Package Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
           {PRICING_TIERS.map((tier) => (
             <div
               key={tier.id}

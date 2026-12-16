@@ -8,6 +8,7 @@ test.describe('Custom Website Development Service Page E2E', () => {
     await expect(page).toHaveTitle(/Christmas Special Website Development Offers 2026/i)
     await expect(page.locator('h1')).toContainText('Professional Websites to Grow Your Business Online')
     await expect(page.locator('#pricing')).toContainText('₹999')
+    await expect(page.locator('#pricing')).toContainText('₹2,999')
     await expect(page.locator('#pricing')).toContainText('₹34,999')
     await expect(page.locator('#comparison')).toContainText('Complete Feature Comparison')
 

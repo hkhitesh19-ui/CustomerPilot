@@ -61,7 +61,11 @@ const INDUSTRIES = [
 const FAQS = [
   {
     q: 'How much does a website cost during the Christmas 2026 Offer?',
-    a: 'From 15 December to 31 December 2026, you get up to 50% OFF: Mini Website ₹999 (Reg. ₹1,999), Business Website ₹4,999 (Reg. ₹9,999), Professional Website ₹7,999 (Reg. ₹15,999), E-commerce Website ₹14,999 (Reg. ₹29,999), and 3D Interactive Website ₹34,999 (Reg. ₹69,999). All prices are in INR and exclude 18% GST.',
+    a: 'From 15 December to 31 December 2026, you get up to 50% OFF across 6 packages: Mini Website ₹999 (Reg. ₹1,999), Starter Website ₹2,999 (Reg. ₹5,999), Business Website ₹4,999 (Reg. ₹9,999), Professional Website ₹7,999 (Reg. ₹15,999), E-commerce Website ₹14,999 (Reg. ₹29,999), and 3D Interactive Website ₹34,999 (Reg. ₹69,999). All prices are in INR and exclude 18% GST.',
+  },
+  {
+    q: 'What is the difference between Starter (₹2,999) and Business (₹4,999)?',
+    a: 'Starter (₹2,999) is a 3–5 page static-style website (e.g. for a Salon) with gallery, Google Maps, and WhatsApp — edits require developer assistance. Business (₹4,999) is a 7–9 page dynamic website (e.g. for a Restaurant) with a CMS Admin Panel so you can update menus, photos, content, and customer enquiries yourself.',
   },
   {
     q: 'How long does it take to build a website?',
@@ -95,6 +99,7 @@ const FAQS = [
 
 const PACKAGE_OPTIONS = [
   'Mini Website (₹999)',
+  'Starter Website (₹2,999)',
   'Business Website (₹4,999)',
   'Professional Website (₹7,999)',
   'E-commerce Website (₹14,999)',

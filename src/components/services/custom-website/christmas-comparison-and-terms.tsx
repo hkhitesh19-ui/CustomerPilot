@@ -8,6 +8,7 @@ type ComparisonTab = 'all' | 'design' | 'management' | 'seo' | 'ecommerce' | '3d
 interface MatrixRow {
   feature: string
   mini: string
+  starter: string
   business: string
   pro: string
   ecommerce: string
@@ -15,55 +16,56 @@ interface MatrixRow {
 }
 
 const DESIGN_ROWS: MatrixRow[] = [
-  { feature: 'Christmas Price (Excl. 18% GST)', mini: '₹999', business: '₹4,999', pro: '₹7,999', ecommerce: '₹14,999', d3: '₹34,999' },
-  { feature: 'Website Pages', mini: '1', business: '5–7', pro: '8–12', ecommerce: 'Up to 15 + Products', d3: '3–5 Sections' },
-  { feature: 'Design Level', mini: 'Basic', business: 'Professional', pro: 'Advanced', ecommerce: 'Advanced', d3: 'Custom 3D' },
-  { feature: 'Professional Design', mini: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
-  { feature: 'Mobile Responsive', mini: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
-  { feature: 'Tablet Responsive', mini: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
-  { feature: 'Desktop Responsive', mini: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
-  { feature: 'Landing Page', mini: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
-  { feature: 'Fast Loading Structure', mini: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: 'Optimized' },
+  { feature: 'Christmas Price (Excl. 18% GST)', mini: '₹999', starter: '₹2,999', business: '₹4,999', pro: '₹7,999', ecommerce: '₹14,999', d3: '₹34,999' },
+  { feature: 'Website Pages', mini: '1', starter: '3–5', business: '7–9', pro: '8–12', ecommerce: 'Up to 15 + Products', d3: '3–5 Sections' },
+  { feature: 'Design Level', mini: 'Basic', starter: 'Basic / Static-style', business: 'Dynamic / Professional', pro: 'Advanced', ecommerce: 'Advanced', d3: 'Custom 3D' },
+  { feature: 'Professional Design', mini: '✅', starter: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
+  { feature: 'Mobile Responsive', mini: '✅', starter: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
+  { feature: 'Tablet Responsive', mini: '✅', starter: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
+  { feature: 'Desktop Responsive', mini: '✅', starter: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
+  { feature: 'Landing Page', mini: '✅', starter: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
+  { feature: 'Fast Loading Structure', mini: '✅', starter: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: 'Optimized' },
 ]
 
 const MANAGEMENT_ROWS: MatrixRow[] = [
-  { feature: 'Contact Form', mini: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
-  { feature: 'WhatsApp Integration', mini: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
-  { feature: 'Social Media Links', mini: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
-  { feature: 'Google Maps Integration', mini: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
-  { feature: 'CMS Admin Panel', mini: '❌', business: '✅', pro: '✅', ecommerce: '✅', d3: 'Add-on' },
-  { feature: 'Content Management', mini: '❌', business: '✅', pro: '✅', ecommerce: '✅', d3: 'Add-on' },
-  { feature: 'Image Management', mini: '❌', business: '✅', pro: '✅', ecommerce: '✅', d3: 'Add-on' },
-  { feature: 'Enquiry Management', mini: '❌', business: '✅', pro: '✅', ecommerce: '✅', d3: 'Add-on' },
-  { feature: 'CMS Gallery Management', mini: '❌', business: '✅', pro: '✅', ecommerce: '✅', d3: '❌' },
-  { feature: 'Blog Management', mini: '❌', business: 'Add-on', pro: '✅', ecommerce: '✅', d3: 'Add-on' },
+  { feature: 'Contact Form', mini: '✅', starter: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
+  { feature: 'WhatsApp Integration', mini: '✅', starter: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
+  { feature: 'Social Media Links', mini: '✅', starter: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
+  { feature: 'Google Maps Integration', mini: '✅', starter: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
+  { feature: 'Image Gallery', mini: '❌', starter: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
+  { feature: 'CMS Admin Panel', mini: '❌', starter: '❌', business: '✅', pro: '✅', ecommerce: '✅', d3: 'Add-on' },
+  { feature: 'Content Management', mini: '❌', starter: 'Developer Assist', business: '✅', pro: '✅', ecommerce: '✅', d3: 'Add-on' },
+  { feature: 'Image Management', mini: '❌', starter: 'Developer Assist', business: '✅', pro: '✅', ecommerce: '✅', d3: 'Add-on' },
+  { feature: 'Enquiry Management', mini: '❌', starter: 'Contact Form', business: '✅', pro: '✅', ecommerce: '✅', d3: 'Add-on' },
+  { feature: 'CMS Gallery Management', mini: '❌', starter: '❌', business: '✅', pro: '✅', ecommerce: '✅', d3: '❌' },
+  { feature: 'Blog Management', mini: '❌', starter: '❌', business: 'Add-on', pro: '✅', ecommerce: '✅', d3: 'Add-on' },
 ]
 
 const SEO_ROWS: MatrixRow[] = [
-  { feature: 'Basic SEO Setup', mini: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
-  { feature: 'SEO-Friendly URLs', mini: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
-  { feature: 'SSL Certificate', mini: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
-  { feature: 'Security Setup', mini: 'Basic', business: 'Standard', pro: 'Advanced', ecommerce: 'Advanced', d3: 'Advanced' },
-  { feature: 'Website Backup', mini: 'Add-on', business: 'Add-on', pro: 'Monthly', ecommerce: 'Weekly', d3: 'Add-on' },
+  { feature: 'Basic SEO Setup', mini: '✅', starter: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
+  { feature: 'SEO-Friendly URLs', mini: '✅', starter: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
+  { feature: 'SSL Certificate', mini: '✅', starter: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
+  { feature: 'Security Setup', mini: 'Basic', starter: 'Basic', business: 'Standard', pro: 'Advanced', ecommerce: 'Advanced', d3: 'Advanced' },
+  { feature: 'Website Backup', mini: 'Add-on', starter: 'Add-on', business: 'Add-on', pro: 'Monthly', ecommerce: 'Weekly', d3: 'Add-on' },
 ]
 
 const ECOMMERCE_ROWS: MatrixRow[] = [
-  { feature: 'Product Catalog', mini: '❌', business: '❌', pro: 'Up to 50', ecommerce: 'Up to 500*', d3: 'Add-on' },
-  { feature: 'Product Categories', mini: '❌', business: '❌', pro: '✅', ecommerce: '✅', d3: 'Add-on' },
-  { feature: 'Product Search & Filters', mini: '❌', business: '❌', pro: '❌', ecommerce: '✅', d3: 'Add-on' },
-  { feature: 'Shopping Cart', mini: '❌', business: '❌', pro: 'Add-on', ecommerce: '✅', d3: 'Add-on' },
-  { feature: 'Checkout System', mini: '❌', business: '❌', pro: 'Add-on', ecommerce: '✅', d3: 'Add-on' },
-  { feature: 'Payment Gateway', mini: '❌', business: '❌', pro: 'Add-on', ecommerce: '✅', d3: 'Add-on' },
-  { feature: 'Customer Registration/Login', mini: '❌', business: '❌', pro: 'Add-on', ecommerce: '✅', d3: 'Add-on' },
-  { feature: 'Customer Management', mini: '❌', business: '❌', pro: '❌', ecommerce: '✅', d3: 'Add-on' },
-  { feature: 'Order Management', mini: '❌', business: '❌', pro: '❌', ecommerce: '✅', d3: 'Add-on' },
-  { feature: 'Inventory Management', mini: '❌', business: '❌', pro: '❌', ecommerce: '✅', d3: 'Add-on' },
-  { feature: 'Discount & Coupons', mini: '❌', business: '❌', pro: '❌', ecommerce: '✅', d3: 'Add-on' },
-  { feature: 'Order Tracking', mini: '❌', business: '❌', pro: '❌', ecommerce: '✅', d3: 'Add-on' },
-  { feature: 'Wishlist', mini: '❌', business: '❌', pro: '❌', ecommerce: '✅', d3: 'Add-on' },
-  { feature: 'Reviews & Ratings', mini: '❌', business: '❌', pro: '❌', ecommerce: '✅', d3: 'Add-on' },
-  { feature: 'Invoice Generation', mini: '❌', business: '❌', pro: '❌', ecommerce: '✅', d3: 'Add-on' },
-  { feature: 'Shipping Integration', mini: '❌', business: '❌', pro: '❌', ecommerce: '✅', d3: 'Add-on' },
+  { feature: 'Product Catalog', mini: '❌', starter: '❌', business: '❌', pro: 'Up to 50', ecommerce: 'Up to 500*', d3: 'Add-on' },
+  { feature: 'Product Categories', mini: '❌', starter: '❌', business: '❌', pro: '✅', ecommerce: '✅', d3: 'Add-on' },
+  { feature: 'Product Search & Filters', mini: '❌', starter: '❌', business: '❌', pro: '❌', ecommerce: '✅', d3: 'Add-on' },
+  { feature: 'Shopping Cart', mini: '❌', starter: '❌', business: '❌', pro: 'Add-on', ecommerce: '✅', d3: 'Add-on' },
+  { feature: 'Checkout System', mini: '❌', starter: '❌', business: '❌', pro: 'Add-on', ecommerce: '✅', d3: 'Add-on' },
+  { feature: 'Payment Gateway', mini: '❌', starter: '❌', business: '❌', pro: 'Add-on', ecommerce: '✅', d3: 'Add-on' },
+  { feature: 'Customer Registration/Login', mini: '❌', starter: '❌', business: '❌', pro: 'Add-on', ecommerce: '✅', d3: 'Add-on' },
+  { feature: 'Customer Management', mini: '❌', starter: '❌', business: '❌', pro: '❌', ecommerce: '✅', d3: 'Add-on' },
+  { feature: 'Order Management', mini: '❌', starter: '❌', business: '❌', pro: '❌', ecommerce: '✅', d3: 'Add-on' },
+  { feature: 'Inventory Management', mini: '❌', starter: '❌', business: '❌', pro: '❌', ecommerce: '✅', d3: 'Add-on' },
+  { feature: 'Discount & Coupons', mini: '❌', starter: '❌', business: '❌', pro: '❌', ecommerce: '✅', d3: 'Add-on' },
+  { feature: 'Order Tracking', mini: '❌', starter: '❌', business: '❌', pro: '❌', ecommerce: '✅', d3: 'Add-on' },
+  { feature: 'Wishlist', mini: '❌', starter: '❌', business: '❌', pro: '❌', ecommerce: '✅', d3: 'Add-on' },
+  { feature: 'Reviews & Ratings', mini: '❌', starter: '❌', business: '❌', pro: '❌', ecommerce: '✅', d3: 'Add-on' },
+  { feature: 'Invoice Generation', mini: '❌', starter: '❌', business: '❌', pro: '❌', ecommerce: '✅', d3: 'Add-on' },
+  { feature: 'Shipping Integration', mini: '❌', starter: '❌', business: '❌', pro: '❌', ecommerce: '✅', d3: 'Add-on' },
 ]
 
 const SPECIAL_3D_FEATURES = [
@@ -82,12 +84,12 @@ const SPECIAL_3D_FEATURES = [
 ]
 
 const HOSTING_SUPPORT_ROWS: MatrixRow[] = [
-  { feature: 'Free Domain (.com/.in)', mini: 'Not Included', business: 'Not Included', pro: '1 Year', ecommerce: '1 Year', d3: 'Not Included' },
-  { feature: 'Free Hosting', mini: '3 Months', business: '6 Months', pro: '12 Months', ecommerce: '12 Months', d3: '6 Months' },
-  { feature: 'SSL Certificate', mini: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
-  { feature: 'Bug-Fix Support', mini: '7 Days', business: '30 Days', pro: '3 Months', ecommerce: '6 Months', d3: '3 Months' },
-  { feature: 'Website Backup', mini: 'Add-on', business: 'Add-on', pro: 'Monthly', ecommerce: 'Weekly', d3: 'Add-on' },
-  { feature: 'Delivery Timeline', mini: '3–5 Working Days', business: '7–10 Working Days', pro: '12–15 Working Days', ecommerce: '3–4 Weeks', d3: '4–6 Weeks' },
+  { feature: 'Free Domain (.com/.in)', mini: 'Not Included', starter: 'Not Included', business: 'Not Included', pro: '1 Year', ecommerce: '1 Year', d3: 'Not Included' },
+  { feature: 'Free Hosting', mini: '3 Months', starter: '3 Months', business: '6 Months', pro: '12 Months', ecommerce: '12 Months', d3: '6 Months' },
+  { feature: 'SSL Certificate', mini: '✅', starter: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
+  { feature: 'Bug-Fix Support', mini: '7 Days', starter: '15 Days', business: '30 Days', pro: '3 Months', ecommerce: '6 Months', d3: '3 Months' },
+  { feature: 'Website Backup', mini: 'Add-on', starter: 'Add-on', business: 'Add-on', pro: 'Monthly', ecommerce: 'Weekly', d3: 'Add-on' },
+  { feature: 'Delivery Timeline', mini: '3–5 Working Days', starter: '5–7 Working Days', business: '7–10 Working Days', pro: '12–15 Working Days', ecommerce: '3–4 Weeks', d3: '4–6 Weeks' },
 ]
 
 const ADDON_GROUPS = [
@@ -151,7 +153,7 @@ const TERMS_CLAUSES = [
   {
     title: '3. Payment Terms',
     points: [
-      'Mini & Business: 100% Advance.',
+      'Mini, Starter & Business: 100% Advance.',
       'Professional: 50% Advance + 50% Before Go-Live.',
       'E-commerce & 3D Interactive: 40% Advance + 30% at Design Approval + 30% Before Go-Live.',
       'Website goes live or source files are released only after full payment. Development starts after advance payment and client content receipt.',
@@ -174,7 +176,7 @@ const TERMS_CLAUSES = [
   {
     title: '6. Revisions',
     points: [
-      'Included Revision Rounds — Mini: 1 Round | Business: 2 Rounds | Professional: 2 Rounds | E-commerce: 3 Rounds | 3D Interactive: 3 Rounds.',
+      'Included Revision Rounds — Mini: 1 Round | Starter: 1 Round | Business: 2 Rounds | Professional: 2 Rounds | E-commerce: 3 Rounds | 3D Interactive: 3 Rounds.',
       'One revision round means one consolidated set of changes to approved design/content. Complete redesign after approval is treated as a new project.',
     ],
   },
@@ -246,7 +248,7 @@ function StatusBadge({ value }: { value: string }) {
       </span>
     )
   }
-  return <span className="text-xs font-bold text-slate-800">{value}</span>
+  return <span className="text-[11px] font-bold text-slate-800">{value}</span>
 }
 
 function ComparisonTableBlock({ title, rows }: { title: string; rows: MatrixRow[] }) {
@@ -254,26 +256,28 @@ function ComparisonTableBlock({ title, rows }: { title: string; rows: MatrixRow[
     <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
       <div className="bg-slate-900 text-white px-5 py-3.5 text-sm font-extrabold">{title}</div>
       <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse min-w-[680px]">
+        <table className="w-full text-left border-collapse min-w-[780px]">
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
-              <th className="py-3 px-4 w-[28%]">Features</th>
-              <th className="py-3 px-3 text-center">Mini</th>
-              <th className="py-3 px-3 text-center">Business</th>
-              <th className="py-3 px-3 text-center">Pro</th>
-              <th className="py-3 px-3 text-center">E-commerce</th>
-              <th className="py-3 px-3 text-center">3D Interactive</th>
+              <th className="py-3 px-4 w-[24%]">Features</th>
+              <th className="py-3 px-2.5 text-center">Mini</th>
+              <th className="py-3 px-2.5 text-center">Starter</th>
+              <th className="py-3 px-2.5 text-center">Business</th>
+              <th className="py-3 px-2.5 text-center">Pro</th>
+              <th className="py-3 px-2.5 text-center">E-commerce</th>
+              <th className="py-3 px-2.5 text-center">3D Interactive</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 text-xs">
             {rows.map((r) => (
               <tr key={r.feature} className="hover:bg-slate-50/80 transition">
                 <td className="py-2.5 px-4 font-semibold text-slate-800">{r.feature}</td>
-                <td className="py-2.5 px-3 text-center"><StatusBadge value={r.mini} /></td>
-                <td className="py-2.5 px-3 text-center"><StatusBadge value={r.business} /></td>
-                <td className="py-2.5 px-3 text-center"><StatusBadge value={r.pro} /></td>
-                <td className="py-2.5 px-3 text-center"><StatusBadge value={r.ecommerce} /></td>
-                <td className="py-2.5 px-3 text-center"><StatusBadge value={r.d3} /></td>
+                <td className="py-2.5 px-2.5 text-center"><StatusBadge value={r.mini} /></td>
+                <td className="py-2.5 px-2.5 text-center"><StatusBadge value={r.starter} /></td>
+                <td className="py-2.5 px-2.5 text-center"><StatusBadge value={r.business} /></td>
+                <td className="py-2.5 px-2.5 text-center"><StatusBadge value={r.pro} /></td>
+                <td className="py-2.5 px-2.5 text-center"><StatusBadge value={r.ecommerce} /></td>
+                <td className="py-2.5 px-2.5 text-center"><StatusBadge value={r.d3} /></td>
               </tr>
             ))}
           </tbody>
@@ -289,9 +293,53 @@ export function ChristmasComparisonAndTerms() {
 
   return (
     <>
-      {/* Section 2: Complete Feature Comparison Table */}
+      {/* Section 2: Starter vs Business Real-Life Examples + Complete Feature Comparison Table */}
       <section id="comparison" className="py-16 sm:py-20 bg-slate-50 border-t border-slate-200 scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          {/* Starter vs Business Real-Life Difference Callout */}
+          <div className="rounded-3xl border border-indigo-200 bg-white p-6 sm:p-8 shadow-sm">
+            <div className="max-w-3xl mb-6">
+              <span className="inline-block text-xs font-extrabold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-200">
+                Starter (₹2,999) vs Business (₹4,999)
+              </span>
+              <h3 className="text-xl sm:text-2xl font-black text-slate-900 mt-2">
+                Which One Fits Your Business? Pages + CMS Self-Management Explained
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-base font-extrabold text-slate-900">Example 1: Salon / Beauty Parlour</h4>
+                  <span className="text-xs font-black text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-lg">
+                    Starter · ₹2,999
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  <strong>Pages:</strong> Home, About Us, Services, Gallery, Contact Us (3–5 static-style pages). Visitors browse photos, services, Google Maps location, and book on WhatsApp.
+                </p>
+                <p className="text-xs text-slate-700 font-medium">
+                  Best if you rarely change services/photos — future edits use developer assistance.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border-2 border-indigo-600 bg-indigo-50/40 p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-base font-extrabold text-slate-900">Example 2: Restaurant / Hotel</h4>
+                  <span className="text-xs font-black text-white bg-indigo-600 px-2.5 py-1 rounded-lg">
+                    Business · ₹4,999
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  <strong>Pages:</strong> Home, About, Menu, Food Gallery, Special Offers, Services, Testimonials, Contact (7–9 dynamic pages) + Google Maps &amp; Image Gallery.
+                </p>
+                <p className="text-xs text-indigo-950 font-semibold">
+                  Includes CMS Admin Panel so you can update menu items, food photos, offers &amp; customer enquiries yourself anytime.
+                </p>
+              </div>
+            </div>
+          </div>
+
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div>
               <span className="inline-block text-xs font-extrabold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-3.5 py-1 rounded-full border border-indigo-200">
