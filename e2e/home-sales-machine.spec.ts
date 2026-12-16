@@ -6,7 +6,7 @@ test.describe('CustomerPilot Sales Machine Homepage & /growth-os Route E2E', () 
     expect(res?.status()).toBe(200)
 
     await expect(page).toHaveTitle(/CustomerPilot — Premium Websites & Custom Sales Machines/i)
-    await expect(page.locator('h1')).toContainText(/Website Development|Sales Machine/i)
+    await expect(page.locator('h1')).toContainText(/Digital Presence|Powerful Website/i)
     await expect(page.locator('#packages')).toContainText('₹999')
     await expect(page.locator('#packages')).toContainText('₹4,999')
     await expect(page.locator('#packages')).toContainText('₹34,999')
