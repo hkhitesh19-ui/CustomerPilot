@@ -2,317 +2,219 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import {
-  ArrowRight, CheckCircle2, Smartphone, Sparkles, TrendingUp,
-  Zap, ShieldCheck, Globe, Layers, Award
-} from 'lucide-react'
+import { CheckCircle2, Smartphone, ShoppingBag, Sparkles, ArrowRight } from 'lucide-react'
 import { CountUp } from '@/components/count-up'
 
-const HERO_SLIDES = [
+const HERO_BANNERS = [
   {
-    id: 'sales-machine',
-    eyebrow: 'Premium Website Engineering · Built for Revenue',
-    headlineTop: "We Don't Just Build",
-    headlineAccent: 'Premium Websites.',
-    headlineBottom: 'We Build Sales Machines.',
-    subheadline:
-      'Custom-engineered business websites, D2C eCommerce stores, booking portals, and 3D interactive experiences designed around your exact requirements to capture leads and drive sales.',
-    badges: [
-      'Custom Architecture',
-      'Sales-Focused UX',
-      'Mobile & Speed First',
-      'Growth OS Ready',
+    id: 'slide-1',
+    badgeLeft: ['Custom Design', 'Mobile Friendly'],
+    badgeRight: ['E-commerce Ready', 'Sales Machine'],
+    titleTop: 'PROFESSIONAL',
+    titleAccent: 'Website Development',
+    subtitle: 'We Don’t Just Build Premium Websites — We Build Custom Sales Machines',
+    phones: [
+      { name: 'Cake Connection', tag: 'Bakery Store', bg: 'from-amber-400 to-orange-500' },
+      { name: 'Scent Studio', tag: 'Luxury Perfume', bg: 'from-rose-400 to-pink-600' },
+      { name: 'Manikyaa', tag: 'D2C Jewellery', bg: 'from-indigo-500 to-purple-600' },
+      { name: 'Mansoof Store', tag: 'Gadgets & Tech', bg: 'from-sky-500 to-blue-600' },
+      { name: 'Aura Clinic', tag: 'Booking Funnel', bg: 'from-emerald-500 to-teal-600' },
     ],
-    mockupTitle: 'Luxury Boutique & D2C Store',
-    mockupMetric: '+3.4x Direct Orders',
   },
   {
-    id: 'ecommerce-3d',
-    eyebrow: 'eCommerce · Booking · 3D Interactive · SaaS',
-    headlineTop: 'From Business Sites to',
-    headlineAccent: '3D & eCommerce',
-    headlineBottom: 'Built Around Your Goals.',
-    subheadline:
-      'Whether you need a high-converting 1-page funnel, a full 500-product online store with Razorpay & Shiprocket, or a WebGL 3D showcase — we engineer it end-to-end.',
-    badges: [
-      'CMS Admin Panel',
-      'Razorpay & UPI Ready',
-      'WhatsApp Lead Sync',
-      'SEO & SSL Included',
+    id: 'slide-2',
+    badgeLeft: ['E-commerce Websites', 'Payment Integration'],
+    badgeRight: ['SEO & Speed Ready', 'Growth OS Sync'],
+    titleTop: 'HIGH-CONVERTING',
+    titleAccent: 'Sales Machine Websites',
+    subtitle: 'Modern | Responsive | Built Around Your Exact Business Requirements',
+    phones: [
+      { name: 'Taana Atelier', tag: 'Fashion D2C', bg: 'from-purple-500 to-indigo-600' },
+      { name: 'Maw & Paw', tag: 'Pet Wellness', bg: 'from-teal-500 to-emerald-600' },
+      { name: '3D Product Stage', tag: 'WebGL Showcase', bg: 'from-slate-700 to-indigo-900' },
+      { name: 'Vinayak Jewels', tag: 'Catalog + WhatsApp', bg: 'from-amber-500 to-red-500' },
+      { name: 'Royal Kitchen', tag: 'Online Ordering', bg: 'from-orange-500 to-rose-600' },
     ],
-    mockupTitle: 'Interactive 3D Product Stage',
-    mockupMetric: '60 FPS WebGL Experience',
   },
 ]
 
 export function HomeHeroAndAbout() {
-  const [activeSlide, setActiveSlide] = useState(0)
+  const [slideIdx, setSlideIdx] = useState(0)
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length)
-    }, 6500)
-    return () => clearInterval(timer)
+    const t = setInterval(() => setSlideIdx((p) => (p + 1) % HERO_BANNERS.length), 6000)
+    return () => clearInterval(t)
   }, [])
 
-  const slide = HERO_SLIDES[activeSlide]
+  const current = HERO_BANNERS[slideIdx]
 
   return (
     <>
-      {/* 1. HERO SHOWCASE (otomarket-inspired visual density + Sales Machine copy) */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#070B24] via-[#0B1445] to-[#1D1252] text-white py-14 lg:py-20">
-        {/* Ambient radial accents */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-32 -left-24 w-96 h-96 rounded-full bg-indigo-500/20 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-32 right-0 w-[28rem] h-[28rem] rounded-full bg-cyan-500/15 blur-3xl"
-        />
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-10 items-center">
-          {/* Left Copy Column */}
-          <div className="lg:col-span-7 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-cyan-300 text-xs font-bold tracking-wide">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>{slide.eyebrow}</span>
-            </div>
-
-            <h1 className="text-3xl sm:text-5xl lg:text-[3.25rem] font-black tracking-tight leading-[1.08]">
-              {slide.headlineTop}{' '}
-              <span className="bg-gradient-to-r from-cyan-300 via-sky-300 to-purple-300 bg-clip-text text-transparent">
-                {slide.headlineAccent}
+      {/* 1. BRIGHT FULL-BLEED HERO BANNER (Ditto otomarket.in white/pastel showcase + multi-phone mockups) */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#F7F6FF] via-white to-[#EEF2FF] border-b border-slate-200/80 py-10 lg:py-14">
+        <div className="max-w-[1260px] mx-auto px-4 sm:px-8">
+          <div className="text-center max-w-4xl mx-auto space-y-3">
+            <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#0943A6]">
+              Modern | Responsive | Sales Focused
+            </p>
+            <h1 className="text-3xl sm:text-5xl lg:text-[3.4rem] font-black tracking-tight text-[#0B123D] leading-[1.08]">
+              {current.titleTop}{' '}
+              <span className="bg-gradient-to-r from-[#0943A6] via-[#7C3AED] to-[#C026D3] bg-clip-text text-transparent">
+                {current.titleAccent}
               </span>
-              <br />
-              {slide.headlineBottom}
             </h1>
-
-            <p className="text-sm sm:text-base text-slate-200 max-w-2xl leading-relaxed">
-              {slide.subheadline}
+            <p className="text-sm sm:text-lg font-semibold text-slate-700">
+              {current.subtitle}
             </p>
 
-            {/* 4 Feature Pills (inspired by otomarket's 4 circular badges, upgraded to clean pills) */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
-              {slide.badges.map((badge) => (
-                <div
-                  key={badge}
-                  className="flex items-center gap-2 bg-white/10 border border-white/15 rounded-xl px-3 py-2 text-xs font-bold text-white"
+            {/* 4 Purple Pill/Circle Badges (Ditto otomarket.in hero badges) */}
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              {[...current.badgeLeft, ...current.badgeRight].map((b) => (
+                <span
+                  key={b}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#6D28D9] to-[#9333EA] text-white text-xs font-bold shadow-sm"
                 >
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>{badge}</span>
-                </div>
+                  <CheckCircle2 className="w-3.5 h-3.5 text-cyan-200" />
+                  <span>{b}</span>
+                </span>
               ))}
             </div>
+          </div>
 
-            {/* Real Clickable CTAs */}
-            <div className="flex flex-wrap items-center gap-3.5 pt-2">
-              <a
-                href="#enquiry"
-                className="inline-flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-sm px-6 py-3.5 rounded-xl shadow-lg shadow-emerald-500/20 transition-all"
+          {/* 5 Angled Smartphone Storefront Mockups Fanned Across Full Width (Ditto otomarket.in hero visual) */}
+          <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 items-end">
+            {current.phones.map((phone, idx) => (
+              <div
+                key={phone.name}
+                className={`rounded-[26px] border-[5px] border-slate-900 bg-white shadow-xl overflow-hidden transition-transform duration-300 hover:-translate-y-2 ${
+                  idx === 2 ? 'lg:scale-105 z-10' : ''
+                } ${idx === 4 ? 'hidden sm:block' : ''}`}
               >
-                <span>Get Your Free Website Blueprint</span>
-                <ArrowRight className="w-4 h-4" />
-              </a>
-              <a
-                href="#packages"
-                className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/25 text-white font-bold text-sm px-5 py-3.5 rounded-xl transition-all"
-              >
-                <span>View INR Packages (From ₹999)</span>
-              </a>
-            </div>
+                <div className="bg-slate-900 h-4 flex items-center justify-center">
+                  <span className="w-10 h-1 rounded-full bg-slate-700" />
+                </div>
+                <div className={`bg-gradient-to-br ${phone.bg} p-4 text-white h-40 flex flex-col justify-between`}>
+                  <span className="text-[10px] font-bold uppercase tracking-wider bg-black/25 self-start px-2 py-0.5 rounded-full">
+                    {phone.tag}
+                  </span>
+                  <div>
+                    <p className="text-sm font-black leading-tight">{phone.name}</p>
+                    <p className="text-[10px] text-white/90 mt-0.5">Live Conversion Layout</p>
+                  </div>
+                </div>
+                <div className="p-2.5 bg-slate-50 flex items-center justify-between text-[10px] font-bold text-slate-700">
+                  <span>Order / Book</span>
+                  <span className="text-emerald-600">WhatsApp Sync</span>
+                </div>
+              </div>
+            ))}
+          </div>
 
-            {/* Slide Switcher Dots */}
-            <div className="flex items-center gap-3 pt-2">
-              {HERO_SLIDES.map((s, idx) => (
+          {/* Direct Action Row + Slide Dots */}
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <a
+              href="#packages"
+              className="inline-flex items-center gap-2 bg-[#0943A6] hover:bg-[#00329E] text-white text-xs sm:text-sm font-extrabold px-6 py-3 rounded-xl shadow-md transition"
+            >
+              <span>View Website Plans (From ₹999)</span>
+              <ArrowRight className="w-4 h-4" />
+            </a>
+            <a
+              href="#enquiry"
+              className="inline-flex items-center gap-2 bg-[#277128] hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold px-6 py-3 rounded-xl shadow-md transition"
+            >
+              <span>Get Free Quote</span>
+            </a>
+            <div className="flex items-center gap-2 ml-2">
+              {HERO_BANNERS.map((s, idx) => (
                 <button
                   key={s.id}
                   type="button"
-                  onClick={() => setActiveSlide(idx)}
-                  className={`h-2 rounded-full transition-all ${
-                    idx === activeSlide ? 'w-8 bg-cyan-400' : 'w-2.5 bg-white/30 hover:bg-white/50'
+                  onClick={() => setSlideIdx(idx)}
+                  aria-label={`Slide ${idx + 1}`}
+                  className={`h-2.5 rounded-full transition-all cursor-pointer ${
+                    idx === slideIdx ? 'w-7 bg-[#0943A6]' : 'w-2.5 bg-slate-300'
                   }`}
-                  aria-label={`Show hero slide ${idx + 1}`}
                 />
               ))}
-              <span className="text-[11px] text-slate-300 font-medium ml-1">
-                Christmas 2026 Special Offer: Up to 50% OFF till 31 Dec 2026
-              </span>
-            </div>
-          </div>
-
-          {/* Right Angled Multi-Device Mockup Stage (live HTML + real local imagery) */}
-          <div className="lg:col-span-5">
-            <div className="relative mx-auto max-w-md lg:max-w-none">
-              {/* Desktop Mockup Frame */}
-              <div className="rounded-2xl border border-white/20 bg-slate-900/90 p-2.5 shadow-2xl">
-                <div className="flex items-center justify-between px-2 pb-2 border-b border-white/10">
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-rose-400" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                  </div>
-                  <span className="text-[10px] font-mono text-slate-400">
-                    https://yourbusiness.in
-                  </span>
-                  <span className="text-[10px] font-bold text-emerald-400">SSL Live</span>
-                </div>
-                <div className="relative mt-2 rounded-xl overflow-hidden aspect-[16/10] bg-slate-950">
-                  <img
-                    src={
-                      activeSlide === 0
-                        ? '/images/custom-web/fashion-indigo.jpg'
-                        : '/images/custom-web/hero-3d-stage.jpg'
-                    }
-                    alt={slide.mockupTitle}
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent flex flex-col justify-end p-4">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">
-                      Demo Showcase · Sales Machine
-                    </span>
-                    <div className="flex items-center justify-between gap-2 mt-1">
-                      <span className="text-sm font-black text-white">{slide.mockupTitle}</span>
-                      <span className="text-[11px] font-extrabold bg-emerald-500 text-slate-950 px-2.5 py-0.5 rounded-full">
-                        {slide.mockupMetric}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Overlapping Floating Mobile Storefront Preview */}
-              <div className="hidden sm:block absolute -bottom-6 -left-6 w-44 rounded-2xl border-2 border-cyan-400/50 bg-slate-950 p-2 shadow-2xl">
-                <div className="rounded-xl overflow-hidden aspect-[9/14] relative">
-                  <img
-                    src="/images/custom-web/fashion-terracotta.jpg"
-                    alt="Mobile Storefront Preview"
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 bg-slate-950/85 p-2 text-center">
-                    <p className="text-[10px] font-extrabold text-white">Mobile-First Checkout</p>
-                    <p className="text-[9px] text-emerald-300 font-bold">WhatsApp + UPI Sync</p>
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. SECTION HEADING DIVIDER ("Website Designing & Sales Engineering") */}
-      <div className="bg-white py-8 text-center border-b border-slate-100">
-        <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-          Custom Website &amp; Sales Machine Engineering
+      {/* 2. SECTION HEADING DIVIDER (Ditto "Website Designing Company" + short solid black underline) */}
+      <div className="bg-white py-9 text-center">
+        <h2 className="text-2xl sm:text-3xl font-black text-black tracking-tight">
+          Website Designing &amp; Sales Machine Company
         </h2>
-        <div className="w-20 h-1 bg-[#0943A6] mx-auto mt-2.5 rounded-full" />
+        <div className="w-36 h-[3px] bg-black mx-auto mt-3" />
       </div>
 
-      {/* 3. ABOUT US & POSITIONING (Asymmetric 2-column layout inspired by otomarket.in) */}
-      <section className="bg-[#F4F5FA] py-14 lg:py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-5">
-            <div className="rounded-3xl overflow-hidden border border-slate-200 bg-white shadow-lg">
+      {/* 3. ABOUT US SECTION (Ditto #F0F0F0 light gray background + overlapping white card) */}
+      <section id="about" className="bg-[#F0F0F0] py-14">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-8 grid lg:grid-cols-12 gap-0 items-center">
+          <div className="lg:col-span-6">
+            <div className="rounded-xl overflow-hidden shadow-lg bg-white">
               <img
                 src="/images/custom-web/hero-3d-stage.jpg"
-                alt="CustomerPilot Website Engineering Studio"
-                className="w-full h-64 sm:h-72 object-cover"
+                alt="CustomerPilot Website Engineering Team"
+                className="w-full h-72 sm:h-80 object-cover"
               />
-              <div className="p-5 bg-slate-900 text-white flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-bold text-cyan-300 uppercase tracking-wider">
-                    Built in India · Global Standards
-                  </p>
-                  <p className="text-sm font-extrabold mt-0.5">
-                    Design + Code + Conversion Funnels
-                  </p>
-                </div>
-                <Award className="w-7 h-7 text-amber-400 shrink-0" />
-              </div>
             </div>
           </div>
 
-          <div className="lg:col-span-7">
-            <div className="bg-white rounded-3xl p-7 sm:p-10 shadow-sm border border-slate-200/80 space-y-4">
-              <span className="inline-block text-xs font-black uppercase tracking-widest text-[#0943A6]">
-                About CustomerPilot Web Studio
-              </span>
-              <h3 className="text-2xl sm:text-3xl font-black text-slate-900 leading-tight">
-                Why Settle for a Pretty Brochure When Your Website Can Run Like a 24/7 Sales Machine?
-              </h3>
-              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                Most agencies hand over a slow generic template that sits idle. At{' '}
-                <strong className="text-slate-900">CustomerPilot</strong>, we architect high-converting
-                websites tailored to your exact business requirements — engineered with clear calls
-                to action, mobile-first speed, WhatsApp enquiry routing, and optional{' '}
-                <Link href="/growth-os" className="text-[#0943A6] font-bold underline">
-                  Growth OS
-                </Link>{' '}
-                automation (Google Reviews &amp; Loyalty) so every visitor turns into a real customer.
+          <div className="lg:col-span-6 lg:-ml-12 z-10 mt-6 lg:mt-0">
+            <div className="bg-white p-8 sm:p-10 shadow-xl rounded-xl space-y-4">
+              <h2 className="text-2xl sm:text-3xl font-black text-[#0B123D] uppercase tracking-tight">
+                ABOUT US
+              </h2>
+              <p className="text-sm text-slate-700 leading-relaxed">
+                Welcome to <strong className="text-[#0943A6]">CustomerPilot</strong> Website Design
+                &amp; Sales Machine Studio. We create all kinds of websites — we build websites you
+                can be proud of, engineered around your exact business requirements to generate leads,
+                bookings, and online orders.
               </p>
-
-              <div className="grid sm:grid-cols-3 gap-4 pt-3">
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                  <TrendingUp className="w-5 h-5 text-[#0943A6] mb-1.5" />
-                  <p className="text-xs font-black text-slate-900">Conversion-First UI</p>
-                  <p className="text-[11px] text-slate-600 mt-0.5">
-                    Layouts built to generate calls, WhatsApp chats &amp; orders.
-                  </p>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                  <Layers className="w-5 h-5 text-indigo-600 mb-1.5" />
-                  <p className="text-xs font-black text-slate-900">Tailored to Your Scope</p>
-                  <p className="text-[11px] text-slate-600 mt-0.5">
-                    1-page funnels, dynamic CMS, eCommerce, or 3D WebGL.
-                  </p>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                  <ShieldCheck className="w-5 h-5 text-emerald-600 mb-1.5" />
-                  <p className="text-xs font-black text-slate-900">Transparent INR Pricing</p>
-                  <p className="text-[11px] text-slate-600 mt-0.5">
-                    Clear deliverables, GST-ready billing &amp; dedicated support.
-                  </p>
-                </div>
-              </div>
+              <p className="text-sm text-slate-700 leading-relaxed">
+                <strong>Web Design &amp; Development</strong> — We build high-converting Dynamic,
+                eCommerce, Booking, and 3D Interactive websites.
+                <br />
+                <strong>Growth OS Integration</strong> — Plug your website directly into our{' '}
+                <Link href="/growth-os" className="text-[#0943A6] font-bold underline">
+                  CustomerPilot Growth OS
+                </Link>{' '}
+                (WhatsApp Loyalty, AI Google Reviews &amp; Smart POS).
+              </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 4. METRICS / COUNTER BAR (Dark Navy #0B123D strip from otomarket.in) */}
+      {/* 4. METRICS / COUNTER BAR (Ditto Dark Navy #0B123D band) */}
       <section className="bg-[#0B123D] text-white py-12">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+        <div className="max-w-[1140px] mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
           <div>
-            <div className="text-3xl sm:text-4xl font-black text-cyan-300">
+            <p className="text-sm font-bold text-slate-200 mb-1">Years</p>
+            <div className="text-4xl font-black text-white">
               <CountUp end={10} suffix="+" />
             </div>
-            <p className="text-xs sm:text-sm font-bold text-slate-300 mt-1 uppercase tracking-wider">
-              Years Engineering
-            </p>
           </div>
           <div>
-            <div className="text-3xl sm:text-4xl font-black text-emerald-300">
+            <p className="text-sm font-bold text-slate-200 mb-1">Happy Clients</p>
+            <div className="text-4xl font-black text-white">
               <CountUp end={1200} suffix="+" />
             </div>
-            <p className="text-xs sm:text-sm font-bold text-slate-300 mt-1 uppercase tracking-wider">
-              Indian Businesses
-            </p>
           </div>
           <div>
-            <div className="text-3xl sm:text-4xl font-black text-amber-300">
-              <CountUp end={6} />
+            <p className="text-sm font-bold text-slate-200 mb-1">Startup Growth</p>
+            <div className="text-4xl font-black text-white">
+              <CountUp end={10} suffix="+" />
             </div>
-            <p className="text-xs sm:text-sm font-bold text-slate-300 mt-1 uppercase tracking-wider">
-              Tailored Packages
-            </p>
           </div>
           <div>
-            <div className="text-3xl sm:text-4xl font-black text-purple-300">
-              <CountUp end={48} suffix=" Hr" />
+            <p className="text-sm font-bold text-slate-200 mb-1">Core Engines</p>
+            <div className="text-4xl font-black text-white">
+              <CountUp end={6} suffix="+" />
             </div>
-            <p className="text-xs sm:text-sm font-bold text-slate-300 mt-1 uppercase tracking-wider">
-              Blueprint Turnaround
-            </p>
           </div>
         </div>
       </section>

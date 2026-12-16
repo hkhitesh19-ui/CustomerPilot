@@ -3,108 +3,93 @@
 import { useState, useRef } from 'react'
 import Link from 'next/link'
 import {
-  Check, ArrowRight, MessageSquare, Phone, Shield, Sparkles,
-  CheckCircle2, Loader2, ExternalLink
+  Check, ChevronRight, MessageSquare, Phone, CheckCircle2, Loader2,
+  ArrowRight, Star, Facebook, Instagram, Linkedin
 } from 'lucide-react'
 import { BrandLogo } from '@/components/brand-logo'
 
-const PACKAGES = [
-  {
-    id: 'Mini Website (₹999)',
-    name: 'Mini Website',
-    regular: '₹1,999',
-    offer: '₹999',
-    badge: '50% OFF',
-    bestFor: 'Personal brands, freelancers & 1-page launch',
-    features: [
-      '1 High-Converting Landing Page',
-      'Mobile, Tablet & Desktop Responsive',
-      'Contact Form + WhatsApp Integration',
-      'Google Maps & Social Links',
-      'Basic SEO + SSL + 3 Months Hosting',
-    ],
-    featured: false,
-  },
-  {
-    id: 'Starter Website (₹2,999)',
-    name: 'Starter Website',
-    regular: '₹5,999',
-    offer: '₹2,999',
-    badge: '50% OFF',
-    bestFor: 'Salons, clinics & local businesses',
-    features: [
-      '3–5 Professional Pages',
-      'Image Gallery + Google Maps Integration',
-      'WhatsApp & Contact Enquiry Form',
-      'Basic On-Page SEO Setup',
-      'SSL Certificate + Mobile Responsive',
-    ],
-    featured: false,
-  },
+const FLAGSHIP_PLANS = [
   {
     id: 'Business Website (₹4,999)',
-    name: 'Business Website',
+    titleLine1: 'DYNAMIC',
+    titleLine2: 'WEBSITE',
+    sub: 'PLAN · ₹4,999',
     regular: '₹9,999',
-    offer: '₹4,999',
-    badge: 'MOST POPULAR',
-    bestFor: 'Restaurants, agencies & self-managed SMBs',
     features: [
-      '5–9 Pages + Full CMS Admin Panel',
-      'Edit Content, Images & Enquiries Yourself',
-      'WhatsApp + Social + Maps Integration',
-      '6 Months Free Hosting + 30-Day Bug Fix',
+      'CMS Admin Panel',
+      'Mobile Responsive',
+      '7–9 Professional Pages',
+      'Enquiry Management',
+      'All Pages Editable',
+      'Click to Call & WhatsApp',
+      'Image & Content Management',
+      '6 Months Free Hosting',
+      '30 Days Bug-Fix Support',
+      'SSL Certificate & Basic SEO',
       '7–10 Working Days Delivery',
     ],
-    featured: true,
-  },
-  {
-    id: 'Professional Website (₹7,999)',
-    name: 'Professional Website',
-    regular: '₹15,999',
-    offer: '₹7,999',
-    badge: 'GROWTH TIER',
-    bestFor: 'Growing brands needing catalog & blog',
-    features: [
-      '8–12 Pages + Advanced CMS & Blog',
-      'Enquiry-Based Catalog (Up to 50 Products)',
-      '1 Year Free Domain (.com/.in) + Hosting',
-      'Monthly Backup + 3 Months Bug-Fix Support',
-      '12–15 Working Days Delivery',
-    ],
-    featured: false,
   },
   {
     id: 'E-commerce Website (₹14,999)',
-    name: 'E-commerce Website',
+    titleLine1: 'E-COMMERCE',
+    titleLine2: 'WEBSITE',
+    sub: 'PLAN · ₹14,999',
     regular: '₹29,999',
-    offer: '₹14,999',
-    badge: 'ONLINE STORE',
-    bestFor: 'D2C brands & retail stores selling online',
     features: [
-      'Up to 15 Pages + 500 Products Catalog',
-      'Shopping Cart, Checkout & Payment Gateway',
-      'Order, Inventory, Coupons & Invoice System',
-      '1 Year Free Domain + Hosting + Weekly Backup',
+      'Admin Panel & Up to 500 Products',
+      'Customer Registration (Login/Signup)',
+      'Customer Invoicing & Tax Ready',
+      'Order & Inventory Management',
+      'Discount & Coupon System',
+      'Online Payment Gateway (Razorpay)',
+      'COD Payment & Shipping Sync',
+      'Cart, Checkout & Wishlist',
+      'Product Search & Filters',
+      '1 Year Free Domain + Hosting',
       '6 Months Bug-Fix Support',
     ],
-    featured: false,
   },
   {
     id: '3D Interactive Website (₹34,999)',
-    name: '3D Interactive Website',
+    titleLine1: '3D & SALES',
+    titleLine2: 'MACHINE',
+    sub: 'PLAN · ₹34,999',
     regular: '₹69,999',
-    offer: '₹34,999',
-    badge: 'PREMIUM 3D',
-    bestFor: 'Flagship brands & immersive product launches',
     features: [
-      'Custom WebGL / Three.js 3D Experience',
-      'Up to 3 Interactive 3D Product Models',
-      'Scroll-Driven 3D Animations & Rotation',
-      'Mobile-Responsive 3D + Performance Tuned',
-      '6 Months Hosting + 3 Months Support',
+      'Custom 3D WebGL / Three.js Design',
+      'Interactive 3D Product Models (Up to 3)',
+      'Scroll-Driven 3D Animations',
+      '3D Object Rotation & Effects',
+      'Mobile Responsive 3D Tuning',
+      'Performance Optimization',
+      'WhatsApp & Lead Funnel Sync',
+      'Growth OS Ready (Loyalty + Reviews)',
+      '6 Months Free Hosting',
+      '3 Months Bug-Fix Support',
+      '4–6 Weeks Delivery Timeline',
     ],
-    featured: false,
   },
+]
+
+const OTHER_TIERS = [
+  { id: 'Mini Website (₹999)', label: 'Mini Website — ₹999 (1 Page)' },
+  { id: 'Starter Website (₹2,999)', label: 'Starter Website — ₹2,999 (3–5 Pages)' },
+  { id: 'Professional Website (₹7,999)', label: 'Professional Website — ₹7,999 (8–12 Pages + 50 Catalog)' },
+]
+
+const CUSTOMER_BADGES = [
+  'Cake Connection',
+  'Maw & Paw',
+  'Aakar Graphics',
+  'Shreenath Dairy',
+  'Suvarna Jewellery',
+  'Vinayak Jewels',
+  'Manikyaa Boutique',
+  'Aura Dental Clinic',
+  'Royal Kitchen',
+  'Klassy Kreations',
+  'Sportology',
+  'Nature’s Lap',
 ]
 
 export function HomePackagesAndFooter() {
@@ -120,20 +105,14 @@ export function HomePackagesAndFooter() {
 
   const handleSelectPackage = (pkgId: string) => {
     setSelectedPkg(pkgId)
-    const el = document.getElementById('enquiry')
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' })
-    }
-    setTimeout(() => {
-      nameInputRef.current?.focus()
-    }, 450)
+    document.getElementById('enquiry')?.scrollIntoView({ behavior: 'smooth' })
+    setTimeout(() => nameInputRef.current?.focus(), 450)
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setErrorMsg('')
     setSubmitting(true)
-
     try {
       const res = await fetch('/api/pricing/website-inquiry', {
         method: 'POST',
@@ -148,12 +127,12 @@ export function HomePackagesAndFooter() {
       })
       const data = await res.json()
       if (!res.ok || !data.success) {
-        setErrorMsg(data.error || 'Could not submit inquiry. Please try again.')
+        setErrorMsg(data.error || 'Could not submit inquiry.')
       } else {
         setSubmittedId(data.inquiryId || 'CONFIRMED')
       }
     } catch {
-      setErrorMsg('Network error. Please retry or message us directly on WhatsApp.')
+      setErrorMsg('Network error. Please retry or message us on WhatsApp.')
     } finally {
       setSubmitting(false)
     }
@@ -161,203 +140,209 @@ export function HomePackagesAndFooter() {
 
   return (
     <>
-      {/* 9. PRICING / PACKAGES — "Select The Best Plan For Your Website" */}
+      {/* 9. SELECT THE BEST PLAN FOR YOUR WEBSITE (Ditto otomarket.in 3-column pastel purple-blue gradient cards) */}
       <section
         id="packages"
-        className="py-16 bg-gradient-to-br from-[#EEF0FF] via-[#E5E9FF] to-[#F3EFFF]"
+        className="py-16 bg-gradient-to-br from-[#DCD8FF] via-[#CED8FF] to-[#E6DCFF]"
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-10">
-          <div className="text-center max-w-3xl mx-auto space-y-3">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#0943A6] text-white text-xs font-black uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              <span>Christmas Special Offer · 15–31 Dec 2026 (Up to 50% OFF)</span>
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-black text-slate-900">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-8 space-y-10">
+          <div className="text-center">
+            <h2 className="text-2xl sm:text-3xl font-black text-black">
               Select The Best Plan For Your Website
             </h2>
-            <p className="text-xs sm:text-sm text-slate-700">
-              All prices in INR (exclusive of 18% GST). Real clickable WhatsApp &amp; instant quote
-              buttons — zero hidden charges.
+            <div className="w-36 h-[3px] bg-black mx-auto mt-3" />
+            <p className="text-xs sm:text-sm font-bold text-[#0B123D] mt-3">
+              Christmas Special Offer (15–31 Dec 2026) · Up to 50% OFF · Excl. 18% GST
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {PACKAGES.map((pkg) => (
+          {/* 3 Vertical Comparison Cards (Ditto otomarket.in Navy Header + Orange Title + Chevron Rows + Green WhatsApp Button) */}
+          <div className="grid md:grid-cols-3 gap-7 items-stretch">
+            {FLAGSHIP_PLANS.map((plan) => (
               <div
-                key={pkg.id}
-                className={`rounded-3xl bg-white overflow-hidden flex flex-col justify-between transition-all ${
-                  pkg.featured
-                    ? 'border-2 border-[#0943A6] shadow-xl ring-4 ring-[#0943A6]/10'
-                    : 'border border-slate-200 shadow-sm hover:shadow-lg'
-                }`}
+                key={plan.id}
+                className="relative bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col justify-between border border-slate-200"
               >
                 <div>
-                  {/* Navy Card Header (otomarket-inspired high contrast header) */}
-                  <div className="bg-[#0B123D] text-white p-6">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950">
-                        {pkg.badge}
-                      </span>
-                      <span className="text-xs text-slate-400 line-through">{pkg.regular}</span>
+                  {/* Dark Navy Curved Top Header */}
+                  <div className="bg-[#0B123D] text-white px-6 pt-6 pb-8 rounded-b-[42px] text-center relative">
+                    <div className="flex items-center justify-center gap-1.5 text-amber-400 mb-2">
+                      <Star className="w-3.5 h-3.5 fill-amber-400" />
+                      <Star className="w-4 h-4 fill-amber-400" />
+                      <Star className="w-3.5 h-3.5 fill-amber-400" />
                     </div>
-                    <h3 className="text-xl font-black mt-3">{pkg.name}</h3>
-                    <div className="flex items-baseline gap-2 mt-1">
-                      <span className="text-3xl font-black text-cyan-300">{pkg.offer}</span>
-                      <span className="text-[11px] text-slate-300">+ 18% GST</span>
+                    <h3 className="text-2xl font-black tracking-tight leading-none">
+                      {plan.titleLine1}
+                    </h3>
+                    <p className="text-2xl font-black text-[#FF9800] tracking-tight leading-tight mt-0.5">
+                      {plan.titleLine2}
+                    </p>
+                    <div className="mt-2 inline-flex items-center gap-2 bg-white/10 px-3 py-1 rounded-full text-xs font-extrabold">
+                      <span className="text-cyan-300">{plan.sub}</span>
+                      <span className="text-slate-400 line-through">{plan.regular}</span>
                     </div>
-                    <p className="text-xs text-slate-300 mt-2">{pkg.bestFor}</p>
                   </div>
 
-                  {/* Feature List */}
-                  <ul className="p-6 space-y-2.5 text-xs sm:text-sm text-slate-700">
-                    {pkg.features.map((feat) => (
-                      <li key={feat} className="flex items-start gap-2">
-                        <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>{feat}</span>
+                  {/* White Checklist Rows with Chevron (Ditto otomarket.in) */}
+                  <ul className="px-5 py-4 divide-y divide-slate-100">
+                    {plan.features.map((feat) => (
+                      <li
+                        key={feat}
+                        className="py-2 flex items-center justify-between gap-2 text-xs font-semibold text-slate-800"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <span className="w-5 h-5 rounded-full bg-[#0B123D] text-white flex items-center justify-center shrink-0">
+                            <Check className="w-3 h-3" />
+                          </span>
+                          <span>{feat}</span>
+                        </span>
+                        <ChevronRight className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                       </li>
                     ))}
                   </ul>
                 </div>
 
-                {/* Real Clickable Actions */}
-                <div className="px-6 pb-6 space-y-2.5">
-                  <button
-                    type="button"
-                    onClick={() => handleSelectPackage(pkg.id)}
-                    className={`w-full py-3 px-4 rounded-xl text-xs font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                      pkg.featured
-                        ? 'bg-[#0943A6] hover:bg-[#00329E] text-white shadow-md'
-                        : 'bg-slate-900 hover:bg-slate-800 text-white'
-                    }`}
-                  >
-                    <span>Select &amp; Get Quote</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-
+                {/* Bottom Diagonal Accent + Real Clickable Green WHATSAPP ENQUIRY Pill */}
+                <div className="bg-[#0B123D] p-5 text-center space-y-2 border-t-4 border-[#FF9800]">
                   <a
                     href={`https://wa.me/919033304707?text=${encodeURIComponent(
-                      `Hi CustomerPilot Team, I am interested in the ${pkg.id} Christmas Offer package.`
+                      `Hi CustomerPilot Team, I want to enquire about ${plan.id}.`
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5"
+                    className="w-full py-2.5 px-5 rounded-full bg-[#277128] hover:bg-emerald-600 text-white font-black text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow-md transition"
                   >
-                    <MessageSquare className="w-3.5 h-3.5" />
-                    <span>WhatsApp Enquiry</span>
+                    <MessageSquare className="w-4 h-4" />
+                    <span>WHATSAPP ENQUIRY</span>
                   </a>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectPackage(plan.id)}
+                    className="text-[11px] font-bold text-cyan-300 hover:underline cursor-pointer"
+                  >
+                    Or Select &amp; Submit Enquiry Below ↓
+                  </button>
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="text-center pt-2">
+          {/* Compact Row for Mini ₹999, Starter ₹2,999 & Pro ₹7,999 + Full Comparison Link */}
+          <div className="bg-white/90 rounded-2xl p-4 sm:p-5 border border-indigo-200 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-black text-[#0B123D] uppercase mr-1">
+                More INR Tiers:
+              </span>
+              {OTHER_TIERS.map((tier) => (
+                <button
+                  key={tier.id}
+                  type="button"
+                  onClick={() => handleSelectPackage(tier.id)}
+                  className="text-xs font-bold bg-[#E8E8FC] hover:bg-[#0943A6] hover:text-white text-[#0943A6] px-3 py-1.5 rounded-lg transition cursor-pointer"
+                >
+                  {tier.label}
+                </button>
+              ))}
+            </div>
             <Link
               href="/services/custom-website-development"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white border border-slate-300 hover:border-[#0943A6] text-slate-900 font-extrabold text-xs sm:text-sm shadow-xs transition"
+              className="text-xs font-black text-[#0943A6] hover:underline flex items-center gap-1"
             >
-              <span>View Complete 6-Tier Feature Matrix, Add-on Rate Card &amp; Terms</span>
-              <ExternalLink className="w-4 h-4 text-[#0943A6]" />
+              <span>Full Feature Table &amp; Terms</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
         </div>
       </section>
 
-      {/* 10. GROWTH OS ECOSYSTEM STRIP (Bridges Website Visitors to /growth-os) */}
-      <section className="bg-white py-12 border-y border-slate-200">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col lg:flex-row items-center justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <span className="text-xs font-black uppercase tracking-wider text-emerald-700">
-              Why CustomerPilot Websites Convert Better
-            </span>
-            <h3 className="text-xl sm:text-2xl font-black text-slate-900">
-              Every Website Can Plug Directly Into CustomerPilot Growth OS
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600">
-              Need WhatsApp Loyalty Stamp Cards, AI 5-Star Google Review QR, 1-Click AutoReply, or
-              RankPilot Google Maps SEO along with your website? Explore our full Retention SaaS
-              suite.
-            </p>
+      {/* 10. OUR CUSTOMERS LOGO WALL (Ditto otomarket.in) */}
+      <section className="bg-white py-14">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-8 space-y-8">
+          <div className="text-center">
+            <h2 className="text-2xl sm:text-3xl font-black text-black">Our Customers</h2>
+            <div className="w-28 h-[3px] bg-black mx-auto mt-3" />
           </div>
-          <Link
-            href="/growth-os"
-            className="shrink-0 inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm px-6 py-3.5 rounded-xl shadow-md transition"
-          >
-            <span>Explore CustomerPilot Growth OS</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
+            {CUSTOMER_BADGES.map((brand) => (
+              <div
+                key={brand}
+                className="h-16 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center px-3 text-center text-xs font-black text-slate-700 shadow-2xs"
+              >
+                {brand}
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* 11. INLINE PROJECT INQUIRY FORM (#enquiry) */}
-      <section id="enquiry" className="bg-[#F4F5FA] py-16">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-xl p-7 sm:p-10 space-y-6">
-            <div className="text-center space-y-2">
-              <span className="text-xs font-black uppercase tracking-widest text-[#0943A6]">
-                48-Hour Free Blueprint &amp; Custom Proposal
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-                Tell Us About Your Website Project
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-600">
-                Select your package or describe your custom requirements — we will share a clear
-                roadmap, timeline &amp; exact quote.
+      {/* 11. PAYMENT MODE SECTION (Ditto otomarket.in #E8E8FC 5-card row) */}
+      <section className="bg-[#E8E8FC] py-14">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-8 space-y-8">
+          <div className="text-center">
+            <h2 className="text-2xl sm:text-3xl font-black text-black">Payment Mode</h2>
+            <div className="w-28 h-[3px] bg-black mx-auto mt-3" />
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-200 text-xs space-y-1">
+              <p className="font-black text-[#0943A6] uppercase">Bank / Invoice</p>
+              <p className="font-bold text-slate-900">CustomerPilot Studio</p>
+              <p className="text-slate-600">GST-Ready Invoice</p>
+              <p className="text-slate-600">NEFT / IMPS / RTGS</p>
+            </div>
+            {['Paytm', 'Google Pay', 'PhonePe', 'UPI'].map((method) => (
+              <div
+                key={method}
+                className="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col items-center justify-center text-center"
+              >
+                <p className="text-base font-black text-[#0943A6]">{method}</p>
+                <p className="text-xs font-bold text-slate-700 mt-1">+91 90333 04707</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 12. INLINE ENQUIRY FORM (#enquiry) */}
+      <section id="enquiry" className="bg-white py-14">
+        <div className="max-w-2xl mx-auto px-4 sm:px-6">
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-7 sm:p-9 shadow-md space-y-5">
+            <div className="text-center space-y-1.5">
+              <h2 className="text-2xl font-black text-black">Quick Website Enquiry</h2>
+              <div className="w-24 h-[3px] bg-black mx-auto" />
+              <p className="text-xs text-slate-600 pt-1">
+                Submit your requirement for a free proposal &amp; 48-hour demo.
               </p>
             </div>
 
             {submittedId ? (
               <div
                 role="status"
-                className="rounded-2xl bg-emerald-50 border border-emerald-200 p-6 text-center space-y-3"
+                className="rounded-xl bg-emerald-50 border border-emerald-200 p-6 text-center space-y-2"
               >
-                <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
-                <h3 className="text-lg font-black text-emerald-950">
-                  Inquiry Confirmed! Reference: {submittedId}
-                </h3>
-                <p className="text-xs sm:text-sm text-emerald-800">
-                  We received your request for <strong>{selectedPkg}</strong>. Our engineering team
-                  will contact you shortly on <strong>{contact}</strong>.
+                <CheckCircle2 className="w-9 h-9 text-emerald-600 mx-auto" />
+                <p className="text-base font-black text-emerald-950">
+                  Inquiry Confirmed! Ref: {submittedId}
                 </p>
-                <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
-                  <a
-                    href={`https://wa.me/919033304707?text=${encodeURIComponent(
-                      `Hi CustomerPilot, my inquiry ID is ${submittedId} for ${selectedPkg} (${businessOrMapsUrl}).`
-                    )}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black px-5 py-2.5 rounded-xl"
-                  >
-                    <MessageSquare className="w-4 h-4" />
-                    <span>Fast-Track on WhatsApp</span>
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSubmittedId('')
-                      setName('')
-                      setContact('')
-                      setBusinessOrMapsUrl('')
-                      setDetails('')
-                    }}
-                    className="text-xs font-bold text-slate-600 hover:text-slate-900 underline"
-                  >
-                    Submit Another Inquiry
-                  </button>
-                </div>
+                <p className="text-xs text-emerald-800">
+                  Selected: <strong>{selectedPkg}</strong>. We will reach out on{' '}
+                  <strong>{contact}</strong>.
+                </p>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-3.5">
                 {errorMsg && (
-                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700">
+                  <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700">
                     {errorMsg}
                   </div>
                 )}
 
-                <div className="grid sm:grid-cols-2 gap-4">
+                <div className="grid sm:grid-cols-2 gap-3.5">
                   <div>
                     <label
                       htmlFor="home-inq-name"
-                      className="block text-xs font-bold text-slate-800 mb-1.5"
+                      className="block text-xs font-bold text-slate-800 mb-1"
                     >
                       Your Name *
                     </label>
@@ -368,17 +353,16 @@ export function HomePackagesAndFooter() {
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. Rajesh Patel"
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0943A6]"
+                      placeholder="Your Name"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
                     />
                   </div>
-
                   <div>
                     <label
                       htmlFor="home-inq-contact"
-                      className="block text-xs font-bold text-slate-800 mb-1.5"
+                      className="block text-xs font-bold text-slate-800 mb-1"
                     >
-                      WhatsApp Number or Email *
+                      WhatsApp / Email *
                     </label>
                     <input
                       id="home-inq-contact"
@@ -386,19 +370,19 @@ export function HomePackagesAndFooter() {
                       required
                       value={contact}
                       onChange={(e) => setContact(e.target.value)}
-                      placeholder="e.g. +91 98XXXXXXXX or email"
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0943A6]"
+                      placeholder="+91 98XXXXXXXX"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
                     />
                   </div>
                 </div>
 
-                <div className="grid sm:grid-cols-2 gap-4">
+                <div className="grid sm:grid-cols-2 gap-3.5">
                   <div>
                     <label
                       htmlFor="home-inq-biz"
-                      className="block text-xs font-bold text-slate-800 mb-1.5"
+                      className="block text-xs font-bold text-slate-800 mb-1"
                     >
-                      Business Name / Google Maps Link *
+                      Business Name / City *
                     </label>
                     <input
                       id="home-inq-biz"
@@ -406,31 +390,34 @@ export function HomePackagesAndFooter() {
                       required
                       value={businessOrMapsUrl}
                       onChange={(e) => setBusinessOrMapsUrl(e.target.value)}
-                      placeholder="e.g. Apex Dental Clinic, Vadodara"
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0943A6]"
+                      placeholder="e.g. Cake Connection, Vadodara"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
                     />
                   </div>
-
                   <div>
                     <label
                       htmlFor="home-inq-pkg"
-                      className="block text-xs font-bold text-slate-800 mb-1.5"
+                      className="block text-xs font-bold text-slate-800 mb-1"
                     >
-                      Select Website Package *
+                      Select Package *
                     </label>
                     <select
                       id="home-inq-pkg"
                       value={selectedPkg}
                       onChange={(e) => setSelectedPkg(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#0943A6]"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
                     >
-                      {PACKAGES.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.id}
-                        </option>
-                      ))}
-                      <option value="Custom SaaS / Marketplace Quote">
-                        Custom SaaS / Marketplace Quote
+                      <option value="Mini Website (₹999)">Mini Website (₹999)</option>
+                      <option value="Starter Website (₹2,999)">Starter Website (₹2,999)</option>
+                      <option value="Business Website (₹4,999)">Business Website (₹4,999)</option>
+                      <option value="Professional Website (₹7,999)">
+                        Professional Website (₹7,999)
+                      </option>
+                      <option value="E-commerce Website (₹14,999)">
+                        E-commerce Website (₹14,999)
+                      </option>
+                      <option value="3D Interactive Website (₹34,999)">
+                        3D Interactive Website (₹34,999)
                       </option>
                     </select>
                   </div>
@@ -439,35 +426,32 @@ export function HomePackagesAndFooter() {
                 <div>
                   <label
                     htmlFor="home-inq-details"
-                    className="block text-xs font-bold text-slate-800 mb-1.5"
+                    className="block text-xs font-bold text-slate-800 mb-1"
                   >
-                    Project Requirements (Optional)
+                    Requirements (Optional)
                   </label>
                   <textarea
                     id="home-inq-details"
-                    rows={3}
+                    rows={2}
                     value={details}
                     onChange={(e) => setDetails(e.target.value)}
-                    placeholder="Pages needed, features, payment gateway, 3D models, or timeline..."
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0943A6]"
+                    placeholder="Share your website requirements..."
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3.5 px-6 rounded-xl bg-[#0943A6] hover:bg-[#00329E] disabled:opacity-60 text-white font-black text-sm flex items-center justify-center gap-2 shadow-md transition cursor-pointer"
+                  className="w-full py-3 px-5 rounded-lg bg-[#0943A6] hover:bg-[#00329E] text-white font-black text-sm flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {submitting ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Submitting Request...</span>
+                      <span>Submitting...</span>
                     </>
                   ) : (
-                    <>
-                      <span>Get My Free Website Proposal</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </>
+                    <span>Get My Free Website Proposal</span>
                   )}
                 </button>
               </form>
@@ -476,170 +460,150 @@ export function HomePackagesAndFooter() {
         </div>
       </section>
 
-      {/* 12. PRE-FOOTER CTA BANNER ("Do you have a project in your mind?") */}
-      <section className="bg-gradient-to-r from-[#07153B] via-[#0B2563] to-[#083D6B] text-white py-14 px-4 text-center">
-        <div className="max-w-4xl mx-auto space-y-5">
-          <h2 className="text-2xl sm:text-4xl font-black">
-            Do you have a project in your mind?
-          </h2>
-          <p className="text-xs sm:text-sm text-cyan-100 max-w-xl mx-auto">
-            Let&apos;s turn your business idea into a high-converting website &amp; automated sales
-            machine.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <a
-              href="#enquiry"
-              className="inline-flex items-center gap-2 bg-white text-[#0943A6] hover:bg-cyan-50 font-black text-xs sm:text-sm px-7 py-3.5 rounded-xl shadow-lg transition"
+      {/* 13. PRE-FOOTER DARK TECH CTA BANNER (Ditto otomarket.in) */}
+      <section className="bg-gradient-to-r from-[#071B4B] via-[#0B2D6E] to-[#084C6E] text-white py-14 px-4 text-center">
+        <div className="max-w-3xl mx-auto space-y-5">
+          <h2 className="text-2xl sm:text-4xl font-bold">Do you have a project in your mind?</h2>
+          <div>
+            <Link
+              href="/contact"
+              className="inline-block bg-white text-[#0943A6] hover:bg-slate-100 font-black text-xs sm:text-sm px-8 py-3 rounded-lg shadow-lg uppercase tracking-wider transition"
             >
-              <span>CONTACT US</span>
-              <ArrowRight className="w-4 h-4" />
-            </a>
-            <a
-              href="https://wa.me/919033304707?text=Hi%20CustomerPilot%2C%20I%20have%20a%20website%20project%20in%20mind."
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm px-6 py-3.5 rounded-xl shadow-lg transition"
-            >
-              <MessageSquare className="w-4 h-4" />
-              <span>Chat on WhatsApp</span>
-            </a>
+              CONTACT US
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* 13. FOOTER (4-Column Dark Footer linking Website Studio + Growth OS) */}
-      <footer className="bg-slate-950 text-slate-400 pt-14 pb-10 border-t border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-10">
-          <div className="space-y-4">
-            <Link
-              href="/"
-              className="inline-block bg-white px-3 py-1.5 rounded-xl no-underline"
-            >
+      {/* 14. SOLID BLACK 4-COLUMN FOOTER + GREEN COPYRIGHT BAR (Ditto otomarket.in) */}
+      <footer className="bg-black text-slate-300 pt-14">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-8 pb-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-8 text-xs">
+          <div className="space-y-3">
+            <h4 className="text-sm font-black text-white uppercase">ABOUT US</h4>
+            <div className="inline-block bg-white px-2.5 py-1 rounded">
               <BrandLogo size="sm" />
-            </Link>
-            <p className="text-xs leading-relaxed text-slate-400">
-              CustomerPilot builds premium websites &amp; custom sales machines engineered for
-              leads, online orders, and automated customer retention.
-            </p>
-            <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
-              <Shield className="w-3.5 h-3.5 text-emerald-500" />
-              <span>Vadodara, Gujarat · Serving India &amp; Global Clients</span>
             </div>
+            <p className="leading-relaxed text-slate-400">
+              Welcome to CustomerPilot Website Design &amp; Sales Machine Company. We build
+              high-converting websites &amp; Growth OS systems you can be proud of.
+            </p>
           </div>
 
-          <div className="space-y-3">
-            <h4 className="text-xs font-extrabold text-white uppercase tracking-wider">
-              Website Solutions
-            </h4>
-            <ul className="space-y-2 text-xs">
+          <div className="space-y-2.5">
+            <h4 className="text-sm font-black text-white uppercase">COMPANY INFO</h4>
+            <ul className="space-y-2">
               <li>
-                <Link href="/services/custom-website-development" className="hover:text-cyan-300">
-                  Custom Website Development
+                <Link href="/" className="hover:text-white">
+                  Home
                 </Link>
               </li>
-              <li>
-                <a href="#packages" className="hover:text-cyan-300">
-                  Christmas 2026 INR Packages
-                </a>
-              </li>
-              <li>
-                <a href="#portfolio" className="hover:text-cyan-300">
-                  Recent Websites &amp; Demos
-                </a>
-              </li>
-              <li>
-                <a href="#enquiry" className="hover:text-cyan-300">
-                  Request Free Blueprint
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <div className="space-y-3">
-            <h4 className="text-xs font-extrabold text-white uppercase tracking-wider">
-              Growth OS SaaS
-            </h4>
-            <ul className="space-y-2 text-xs">
               <li>
                 <Link href="/growth-os" className="text-emerald-400 font-bold hover:text-emerald-300">
-                  CustomerPilot Growth OS (Main)
+                  Growth OS (Retention SaaS)
                 </Link>
               </li>
               <li>
-                <Link href="/customerpilot-complete" className="hover:text-cyan-300">
-                  CustomerPilot Complete Suite
+                <Link href="/terms" className="hover:text-white">
+                  Term &amp; Conditions
                 </Link>
               </li>
               <li>
-                <Link href="/rankpilot" className="hover:text-cyan-300">
-                  RankPilot AI (Google Maps SEO)
-                </Link>
-              </li>
-              <li>
-                <Link href="/pricing" className="hover:text-cyan-300">
-                  SaaS Retention Pricing
+                <Link href="/contact" className="hover:text-white">
+                  Contact us
                 </Link>
               </li>
             </ul>
           </div>
 
-          <div className="space-y-3">
-            <h4 className="text-xs font-extrabold text-white uppercase tracking-wider">
-              Contact &amp; Legal
-            </h4>
-            <ul className="space-y-2 text-xs">
+          <div className="space-y-2.5">
+            <h4 className="text-sm font-black text-white uppercase">SERVICES</h4>
+            <ul className="space-y-2">
               <li>
-                <a href="tel:+919033304707" className="hover:text-cyan-300">
-                  Call: +91 90333 04707
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://wa.me/919033304707"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-emerald-400 font-bold hover:text-emerald-300"
-                >
-                  WhatsApp Support (Mon–Sat)
-                </a>
-              </li>
-              <li>
-                <Link href="/terms" className="hover:text-cyan-300">
-                  Terms &amp; Conditions
+                <Link href="/services/custom-website-development" className="hover:text-white">
+                  Website Designing
                 </Link>
               </li>
               <li>
-                <Link href="/privacy" className="hover:text-cyan-300">
-                  Privacy Policy
+                <Link href="/services/custom-website-development#packages" className="hover:text-white">
+                  Ecommerce Designing
+                </Link>
+              </li>
+              <li>
+                <Link href="/rankpilot" className="hover:text-white">
+                  Search Engine Optimization
+                </Link>
+              </li>
+              <li>
+                <Link href="/customerpilot-complete" className="hover:text-white">
+                  CustomerPilot Complete
                 </Link>
               </li>
             </ul>
+          </div>
+
+          <div className="space-y-2.5">
+            <h4 className="text-sm font-black text-white uppercase">OPERATING HOURS</h4>
+            <p className="text-slate-400">Mon - Sat : 10 A.M to 7 P.M</p>
+            <p>
+              <a href="tel:+919033304707" className="text-white font-bold hover:underline">
+                Call : +91 90333 04707
+              </a>
+            </p>
+            <h4 className="text-sm font-black text-white uppercase pt-2">SOCIAL MEDIA</h4>
+            <div className="flex items-center gap-2 pt-1">
+              <a
+                href="https://wa.me/919033304707"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Facebook"
+                className="w-7 h-7 rounded bg-[#0943A6] text-white flex items-center justify-center"
+              >
+                <Facebook className="w-3.5 h-3.5" />
+              </a>
+              <a
+                href="https://wa.me/919033304707"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram"
+                className="w-7 h-7 rounded bg-[#0943A6] text-white flex items-center justify-center"
+              >
+                <Instagram className="w-3.5 h-3.5" />
+              </a>
+              <a
+                href="https://wa.me/919033304707"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="LinkedIn"
+                className="w-7 h-7 rounded bg-[#0943A6] text-white flex items-center justify-center"
+              >
+                <Linkedin className="w-3.5 h-3.5" />
+              </a>
+            </div>
           </div>
         </div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 mt-10 pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500">
-          <span>© {new Date().getFullYear()} CustomerPilot. All Rights Reserved.</span>
-          <span>Websites + Sales Machines + Growth OS</span>
+        <div className="bg-[#277128] text-white text-center py-2.5 text-xs font-bold">
+          © Copyright CustomerPilot {new Date().getFullYear()}. ALL RIGHT RESERVED
         </div>
       </footer>
 
-      {/* 14. FLOATING WHATSAPP & CALL CONVERSION WIDGETS */}
-      <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5">
+      {/* 15. FLOATING WHATSAPP & PHONE BUTTONS (Bottom-Left Ditto otomarket.in) */}
+      <div className="fixed bottom-5 left-5 z-50 flex flex-col gap-2.5">
+        <a
+          href="https://wa.me/919033304707?text=Hi%20CustomerPilot%20Team%2C%20I%20want%20to%20build%20a%20website."
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="WhatsApp Enquiry"
+          className="w-12 h-12 rounded-full bg-[#277128] hover:bg-emerald-600 text-white shadow-xl flex items-center justify-center transition-transform hover:scale-105"
+        >
+          <MessageSquare className="w-5 h-5" />
+        </a>
         <a
           href="tel:+919033304707"
           aria-label="Call CustomerPilot"
-          className="w-12 h-12 rounded-full bg-[#0943A6] hover:bg-[#00329E] text-white shadow-xl flex items-center justify-center transition-transform hover:scale-105"
+          className="w-12 h-12 rounded-full bg-[#1B5E20] hover:bg-emerald-700 text-white shadow-xl flex items-center justify-center transition-transform hover:scale-105"
         >
           <Phone className="w-5 h-5" />
-        </a>
-        <a
-          href="https://wa.me/919033304707?text=Hi%20CustomerPilot%20Team%2C%20I%20want%20to%20build%20a%20custom%20website."
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Chat on WhatsApp"
-          className="w-12 h-12 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-xl flex items-center justify-center transition-transform hover:scale-105"
-        >
-          <MessageSquare className="w-5 h-5" />
         </a>
       </div>
     </>
