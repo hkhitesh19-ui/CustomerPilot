@@ -125,28 +125,32 @@ const PROCESS_STEPS = [
 export function HomePortfolioAndProcess() {
   return (
     <>
-      {/* 5. OUR RECENT WEBSITE (Ditto otomarket.in: 6 real-UI phone mockups + 3 laptop mockups) */}
+      {/* 5. OUR RECENT WEBSITE (Ditto otomarket.in: 6 tall realistic phone mockups + 3 laptop mockups) */}
       <section id="portfolio" className="bg-white py-14">
-        <div className="max-w-[1520px] mx-auto px-6 lg:px-12 space-y-10">
+        <div className="max-w-[1320px] mx-auto px-4 sm:px-8 space-y-10">
           <div className="text-center">
             <h2 className="text-2xl sm:text-3xl font-black text-black">Our Recent Website</h2>
             <div className="w-32 h-[3px] bg-black mx-auto mt-3" />
           </div>
 
-          {/* Top Row: 6 Crisp Vertical Smartphone Storefront UIs */}
+          {/* Top Row: 6 Tall Crisp Smartphone Storefront UIs */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
             {MOBILE_SHOWCASE.map((item) => (
               <a
                 key={item.name}
                 href="#enquiry"
-                className="group rounded-[24px] border-[4px] border-slate-900 bg-white overflow-hidden shadow-md hover:-translate-y-1 transition flex flex-col"
+                className="group min-h-[275px] rounded-[24px] border-[3px] border-[#4A3B2C] bg-white overflow-hidden shadow-md hover:-translate-y-1 transition flex flex-col"
               >
-                {/* Notch + Mini Store Header */}
+                {/* Status Bar + Store Header */}
                 <div className={`${item.headerBg} text-white px-2.5 pt-1.5 pb-2`}>
-                  <div className="w-10 h-1 bg-black/30 rounded-full mx-auto mb-1.5" />
-                  <div className="flex items-center justify-between text-[9px] font-black">
+                  <div className="flex items-center justify-between text-[7px] opacity-80 mb-1">
+                    <span>9:41</span>
+                    <span className="w-8 h-1 bg-black/40 rounded-full" />
+                    <span>5G</span>
+                  </div>
+                  <div className="flex items-center justify-between text-[10px] font-black">
                     <span className="truncate">{item.name}</span>
-                    <div className="flex items-center gap-1 opacity-90">
+                    <div className="flex items-center gap-1 opacity-95">
                       <Search className="w-2.5 h-2.5" />
                       <ShoppingCart className="w-2.5 h-2.5" />
                     </div>
@@ -154,28 +158,28 @@ export function HomePortfolioAndProcess() {
                 </div>
 
                 {/* Storefront Hero Banner */}
-                <div className={`bg-gradient-to-r ${item.heroBg} px-2.5 py-3 text-white`}>
+                <div className={`bg-gradient-to-r ${item.heroBg} px-2.5 py-4 text-white`}>
                   <span className="inline-block text-[8px] font-black uppercase bg-black/25 px-1.5 py-0.5 rounded">
                     {item.badge}
                   </span>
-                  <p className="text-[11px] font-black leading-tight mt-1">{item.type}</p>
-                  <div className="flex items-center gap-0.5 text-amber-200 mt-0.5">
-                    <Star className="w-2 h-2 fill-amber-200" />
-                    <Star className="w-2 h-2 fill-amber-200" />
-                    <Star className="w-2 h-2 fill-amber-200" />
-                    <Star className="w-2 h-2 fill-amber-200" />
-                    <Star className="w-2 h-2 fill-amber-200" />
+                  <p className="text-xs font-black leading-tight mt-1">{item.type}</p>
+                  <div className="flex items-center gap-0.5 text-amber-200 mt-1">
+                    <Star className="w-2.5 h-2.5 fill-amber-200" />
+                    <Star className="w-2.5 h-2.5 fill-amber-200" />
+                    <Star className="w-2.5 h-2.5 fill-amber-200" />
+                    <Star className="w-2.5 h-2.5 fill-amber-200" />
+                    <Star className="w-2.5 h-2.5 fill-amber-200" />
                   </div>
                 </div>
 
-                {/* Product Cards Grid inside Phone */}
+                {/* Dense 2-Column Product Cards Grid inside Phone */}
                 <div className="p-2 bg-slate-50 grid grid-cols-2 gap-1.5 flex-1">
                   {item.items.map((prod) => (
                     <div
                       key={prod.title}
-                      className="rounded-lg bg-white border border-slate-200 p-1.5 text-center"
+                      className="rounded-lg bg-white border border-slate-200 p-1.5 text-center flex flex-col justify-between"
                     >
-                      <div className="h-7 rounded bg-slate-100 mb-1" />
+                      <div className={`h-14 rounded bg-gradient-to-br ${item.heroBg} opacity-20 mb-1`} />
                       <p className="text-[8px] font-bold text-slate-800 truncate">{prod.title}</p>
                       <p className="text-[9px] font-black text-[#0943A6]">{prod.price}</p>
                     </div>
@@ -216,26 +220,21 @@ export function HomePortfolioAndProcess() {
         </div>
       </section>
 
-      {/* 6. CORE SERVICES 3-CARD ROW (Ditto otomarket.in device mockup + solid #0943A6 blue bottom bar) */}
+      {/* 6. CORE SERVICES 3-CARD ROW (Ditto otomarket.in: full-bleed device mockup directly above solid #0943A6 blue bar) */}
       <section className="bg-white pb-14 pt-4">
-        <div className="max-w-[1520px] mx-auto px-6 lg:px-12 grid md:grid-cols-3 gap-7">
+        <div className="max-w-[1320px] mx-auto px-4 sm:px-8 grid md:grid-cols-3 gap-7">
           {CORE_CARDS.map((card) => (
             <Link
               key={card.title}
               href={card.href}
               className="group rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-md hover:shadow-xl transition flex flex-col justify-between"
             >
-              <div className="p-4 bg-white">
-                <div className="rounded-xl overflow-hidden aspect-[16/10] bg-slate-100">
-                  <img
-                    src={card.image}
-                    alt={card.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                </div>
-                <p className="text-[11px] font-bold text-slate-600 text-center mt-2.5">
-                  {card.subtitle}
-                </p>
+              <div className="aspect-[16/10] bg-slate-100 overflow-hidden">
+                <img
+                  src={card.image}
+                  alt={card.title}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
               </div>
               <div className="bg-[#0943A6] group-hover:bg-[#00329E] text-white text-center py-4 px-4 font-bold text-base tracking-wide transition-colors">
                 {card.title}

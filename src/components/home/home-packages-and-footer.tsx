@@ -202,26 +202,32 @@ export function HomePackagesAndFooter() {
                   </ul>
                 </div>
 
-                {/* Bottom Diagonal Accent + Real Clickable Green WHATSAPP ENQUIRY Pill */}
-                <div className="bg-[#0B123D] p-5 text-center space-y-2 border-t-4 border-[#FF9800]">
+                {/* Bottom White Base + Diagonal Corner Ribbon + Floating Green WHATSAPP ENQUIRY Pill (Ditto otomarket.in) */}
+                <div className="relative bg-white px-5 pt-2 pb-6 text-center space-y-2 overflow-hidden">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -bottom-10 -right-10 w-28 h-28 bg-[#0B123D] rotate-45 border-t-4 border-[#FF9800]"
+                  />
                   <a
                     href={`https://wa.me/919033304707?text=${encodeURIComponent(
                       `Hi CustomerPilot Team, I want to enquire about ${plan.id}.`
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full py-2.5 px-5 rounded-full bg-[#277128] hover:bg-emerald-600 text-white font-black text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow-md transition"
+                    className="relative z-10 inline-flex items-center justify-center gap-2 py-2.5 px-6 rounded-full bg-[#277128] hover:bg-emerald-600 text-white font-black text-xs uppercase tracking-wider shadow-md transition"
                   >
                     <MessageSquare className="w-4 h-4" />
                     <span>WHATSAPP ENQUIRY</span>
                   </a>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectPackage(plan.id)}
-                    className="text-[11px] font-bold text-cyan-300 hover:underline cursor-pointer"
-                  >
-                    Or Select &amp; Submit Enquiry Below ↓
-                  </button>
+                  <div className="relative z-10">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectPackage(plan.id)}
+                      className="text-[11px] font-bold text-[#0943A6] hover:underline cursor-pointer"
+                    >
+                      Or Select &amp; Submit Enquiry Below ↓
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -461,8 +467,17 @@ export function HomePackagesAndFooter() {
       </section>
 
       {/* 13. PRE-FOOTER DARK TECH CTA BANNER (Ditto otomarket.in) */}
-      <section className="bg-gradient-to-r from-[#071B4B] via-[#0B2D6E] to-[#084C6E] text-white py-14 px-4 text-center">
-        <div className="max-w-3xl mx-auto space-y-5">
+      <section className="relative overflow-hidden bg-gradient-to-r from-[#071B4B] via-[#0B2D6E] to-[#084C6E] text-white py-16 px-4 text-center">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-15"
+          style={{
+            backgroundImage:
+              'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.6) 1px, transparent 0)',
+            backgroundSize: '20px 20px',
+          }}
+        />
+        <div className="relative z-10 max-w-3xl mx-auto space-y-5">
           <h2 className="text-2xl sm:text-4xl font-bold">Do you have a project in your mind?</h2>
           <div>
             <Link

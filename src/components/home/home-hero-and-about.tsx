@@ -14,15 +14,15 @@ const HERO_BADGES = [
 export function HomeHeroAndAbout() {
   return (
     <>
-      {/* 1. FULL-BLEED OTOMARKET-STYLE HERO (Clean 2-column split: Left copy + 4 badges | Right 5-phone banner, ZERO overlap/crop) */}
-      <section className="w-full overflow-hidden bg-gradient-to-r from-[#FDF2FA] via-[#F3F1FF] to-[#E5EEFF] border-b border-slate-200/70">
-        <div className="max-w-[1520px] mx-auto px-6 lg:px-12 py-10 lg:py-14 grid lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-5 space-y-5">
+      {/* 1. FULL-BLEED OTOMARKET-STYLE HERO (Seamless pastel wave + 4 badges + GET STARTED pill + blended 5-phone stage) */}
+      <section className="relative w-full overflow-hidden bg-gradient-to-r from-[#FCEEF7] via-[#F2F0FF] to-[#D4E3FF] border-b border-slate-200/60">
+        <div className="max-w-[1320px] mx-auto px-6 lg:px-10 py-10 lg:py-12 grid lg:grid-cols-12 gap-6 items-center">
+          <div className="lg:col-span-5 space-y-4 z-10">
             <p className="text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.26em] text-slate-600">
               MODERN &nbsp;|&nbsp; RESPONSIVE &nbsp;|&nbsp; E-COMMERCE READY
             </p>
 
-            <h1 className="text-4xl sm:text-5xl xl:text-[3.5rem] font-black tracking-tight text-[#0B123D] leading-[1.06]">
+            <h1 className="text-4xl sm:text-5xl xl:text-[3.35rem] font-black tracking-tight text-[#0B123D] leading-[1.06]">
               Build Your{' '}
               <span className="bg-gradient-to-r from-[#5B21B6] via-[#9333EA] to-[#EC4899] bg-clip-text text-transparent">
                 Digital Presence
@@ -35,7 +35,7 @@ export function HomeHeroAndAbout() {
               </span>
             </h1>
 
-            <p className="text-sm sm:text-base font-semibold text-slate-700 max-w-lg">
+            <p className="text-sm font-semibold text-slate-700 max-w-md">
               We Don&apos;t Just Build Premium Websites — We Build Custom{' '}
               <strong className="text-[#0943A6]">Sales Machines</strong> tailored to your exact
               requirements.
@@ -60,20 +60,14 @@ export function HomeHeroAndAbout() {
               })}
             </div>
 
-            {/* Pink-to-Blue Gradient Pill CTA (Ditto otomarket.in GET STARTED ->) */}
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            {/* Single Pink-to-Blue Gradient Pill CTA (Ditto otomarket.in GET STARTED ->) */}
+            <div className="pt-2">
               <a
                 href="#packages"
                 className="inline-flex items-center gap-2 bg-gradient-to-r from-[#EC4899] via-[#9333EA] to-[#2563EB] hover:opacity-95 text-white text-xs sm:text-sm font-black uppercase tracking-wider px-8 py-3.5 rounded-full shadow-lg transition"
               >
                 <span>GET STARTED</span>
                 <ArrowRight className="w-4 h-4" />
-              </a>
-              <a
-                href="#enquiry"
-                className="inline-flex items-center gap-2 bg-white hover:bg-slate-50 border border-slate-300 text-[#0943A6] text-xs sm:text-sm font-extrabold px-5 py-3.5 rounded-full shadow-xs transition"
-              >
-                <span>Free Quote</span>
               </a>
             </div>
           </div>
@@ -82,7 +76,7 @@ export function HomeHeroAndAbout() {
             <img
               src="/images/home/hero-phones-stage.jpg"
               alt="5 Custom eCommerce and Business Website Mockups"
-              className="w-full max-w-[820px] h-auto max-h-[460px] object-contain rounded-2xl shadow-sm"
+              className="w-full max-w-[760px] h-auto max-h-[430px] object-contain mix-blend-multiply select-none"
             />
           </div>
         </div>
@@ -96,21 +90,21 @@ export function HomeHeroAndAbout() {
         <div className="w-36 h-[3px] bg-black mx-auto mt-3" />
       </div>
 
-      {/* 3. ABOUT US SECTION (Ditto #F0F0F0 light gray background + real team photo + overlapping white card) */}
-      <section id="about" className="bg-[#F0F0F0] py-14">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-8 grid lg:grid-cols-12 gap-0 items-center">
-          <div className="lg:col-span-6">
-            <div className="rounded-xl overflow-hidden shadow-lg bg-white">
+      {/* 3. ABOUT US SECTION (Ditto #F0F0F0 light gray background + staggered overlapping white card) */}
+      <section id="about" className="bg-[#F0F0F0] py-16">
+        <div className="max-w-[1060px] mx-auto px-4 sm:px-8 grid lg:grid-cols-12 gap-0 items-start">
+          <div className="lg:col-span-6 lg:mt-8">
+            <div className="overflow-hidden shadow-md bg-white">
               <img
                 src="/images/home/about-team.jpg"
                 alt="CustomerPilot Website Engineering Team"
-                className="w-full h-72 sm:h-80 object-cover"
+                className="w-full h-64 sm:h-72 object-cover"
               />
             </div>
           </div>
 
-          <div className="lg:col-span-6 lg:-ml-12 z-10 mt-6 lg:mt-0">
-            <div className="bg-white p-8 sm:p-10 shadow-xl rounded-xl space-y-4">
+          <div className="lg:col-span-6 lg:-ml-16 z-10 mt-4 lg:mt-0">
+            <div className="bg-white p-7 sm:p-9 shadow-xl space-y-3.5">
               <h2 className="text-2xl sm:text-3xl font-black text-[#0B123D] uppercase tracking-tight">
                 ABOUT US
               </h2>
