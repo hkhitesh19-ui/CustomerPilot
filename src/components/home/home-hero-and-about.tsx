@@ -14,26 +14,15 @@ const HERO_BADGES = [
 export function HomeHeroAndAbout() {
   return (
     <>
-      {/* 1. FULL-BLEED OTOMARKET-STYLE HERO (Left copy + 4 circular badges + gradient pill | Right 5 real iPhones banner) */}
-      <section className="relative overflow-hidden bg-[#F5F3FF] border-b border-slate-200/70">
-        <img
-          src="/images/home/hero-phones-stage.jpg"
-          alt="5 Custom eCommerce and Business Website Mockups"
-          className="hidden lg:block absolute inset-0 w-full h-full object-cover object-right"
-        />
-        {/* Soft left readability wash so dark navy text is razor-sharp over the pastel wave */}
-        <div
-          aria-hidden="true"
-          className="hidden lg:block absolute inset-0 bg-gradient-to-r from-white/95 via-white/80 to-transparent w-[54%]"
-        />
-
-        <div className="relative max-w-[1340px] mx-auto px-4 sm:px-8 py-12 lg:py-16 grid lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-6 space-y-5">
-            <p className="text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.28em] text-slate-600">
-              MODERN &nbsp;|&nbsp; RESPONSIVE &nbsp;|&nbsp; SALES-FOCUSED
+      {/* 1. FULL-BLEED OTOMARKET-STYLE HERO (Clean 2-column split: Left copy + 4 badges | Right 5-phone banner, ZERO overlap/crop) */}
+      <section className="w-full overflow-hidden bg-gradient-to-r from-[#FDF2FA] via-[#F3F1FF] to-[#E5EEFF] border-b border-slate-200/70">
+        <div className="max-w-[1520px] mx-auto px-6 lg:px-12 py-10 lg:py-14 grid lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-5 space-y-5">
+            <p className="text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.26em] text-slate-600">
+              MODERN &nbsp;|&nbsp; RESPONSIVE &nbsp;|&nbsp; E-COMMERCE READY
             </p>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-[3.35rem] font-black tracking-tight text-[#0B123D] leading-[1.06]">
+            <h1 className="text-4xl sm:text-5xl xl:text-[3.5rem] font-black tracking-tight text-[#0B123D] leading-[1.06]">
               Build Your{' '}
               <span className="bg-gradient-to-r from-[#5B21B6] via-[#9333EA] to-[#EC4899] bg-clip-text text-transparent">
                 Digital Presence
@@ -46,7 +35,7 @@ export function HomeHeroAndAbout() {
               </span>
             </h1>
 
-            <p className="text-sm sm:text-base font-semibold text-slate-700 max-w-xl">
+            <p className="text-sm sm:text-base font-semibold text-slate-700 max-w-lg">
               We Don&apos;t Just Build Premium Websites — We Build Custom{' '}
               <strong className="text-[#0943A6]">Sales Machines</strong> tailored to your exact
               requirements.
@@ -82,19 +71,18 @@ export function HomeHeroAndAbout() {
               </a>
               <a
                 href="#enquiry"
-                className="inline-flex items-center gap-2 bg-white/90 hover:bg-white border border-slate-300 text-[#0943A6] text-xs sm:text-sm font-extrabold px-5 py-3.5 rounded-full shadow-xs transition"
+                className="inline-flex items-center gap-2 bg-white hover:bg-slate-50 border border-slate-300 text-[#0943A6] text-xs sm:text-sm font-extrabold px-5 py-3.5 rounded-full shadow-xs transition"
               >
                 <span>Free Quote</span>
               </a>
             </div>
           </div>
 
-          {/* Mobile/Tablet fallback hero visual */}
-          <div className="lg:hidden rounded-2xl overflow-hidden shadow-lg border border-white">
+          <div className="lg:col-span-7 flex justify-center lg:justify-end">
             <img
               src="/images/home/hero-phones-stage.jpg"
-              alt="Custom Website Mobile Storefront Mockups"
-              className="w-full h-auto object-cover"
+              alt="5 Custom eCommerce and Business Website Mockups"
+              className="w-full max-w-[820px] h-auto max-h-[460px] object-contain rounded-2xl shadow-sm"
             />
           </div>
         </div>

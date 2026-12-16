@@ -127,7 +127,7 @@ export function HomePortfolioAndProcess() {
     <>
       {/* 5. OUR RECENT WEBSITE (Ditto otomarket.in: 6 real-UI phone mockups + 3 laptop mockups) */}
       <section id="portfolio" className="bg-white py-14">
-        <div className="max-w-[1340px] mx-auto px-4 sm:px-8 space-y-10">
+        <div className="max-w-[1520px] mx-auto px-6 lg:px-12 space-y-10">
           <div className="text-center">
             <h2 className="text-2xl sm:text-3xl font-black text-black">Our Recent Website</h2>
             <div className="w-32 h-[3px] bg-black mx-auto mt-3" />
@@ -218,7 +218,7 @@ export function HomePortfolioAndProcess() {
 
       {/* 6. CORE SERVICES 3-CARD ROW (Ditto otomarket.in device mockup + solid #0943A6 blue bottom bar) */}
       <section className="bg-white pb-14 pt-4">
-        <div className="max-w-[1260px] mx-auto px-4 sm:px-8 grid md:grid-cols-3 gap-7">
+        <div className="max-w-[1520px] mx-auto px-6 lg:px-12 grid md:grid-cols-3 gap-7">
           {CORE_CARDS.map((card) => (
             <Link
               key={card.title}
