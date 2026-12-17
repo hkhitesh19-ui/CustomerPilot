@@ -128,6 +128,9 @@ export function SiteHeader() {
             </button>
             {solutionsOpen && (
               <div className="absolute top-full left-0 w-64 bg-white border border-slate-200 rounded-2xl shadow-xl p-2 z-50">
+                <Link href="/all-services" className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50/70 hover:bg-emerald-100/70 transition text-xs font-bold text-emerald-800 mb-1">
+                  📋 All 12 Services (Master Table)
+                </Link>
                 <Link href="/bakery-loyalty" className="flex items-center gap-2 p-2.5 rounded-xl hover:bg-slate-50 transition text-xs font-semibold text-slate-800">
                   🍰 Bakery Loyalty Engine
                 </Link>
@@ -193,6 +196,9 @@ export function SiteHeader() {
           </Link>
           <Link href="/services" onClick={() => setMobileMenuOpen(false)} className="block px-2 py-2 text-sm font-semibold text-slate-800 rounded-lg hover:bg-slate-50">
             All Services
+          </Link>
+          <Link href="/all-services" onClick={() => setMobileMenuOpen(false)} className="block px-2 py-2 text-sm font-bold text-emerald-700 rounded-lg hover:bg-emerald-50">
+            12-Service Master Table
           </Link>
           <Link href="/pricing" onClick={() => setMobileMenuOpen(false)} className="block px-2 py-2 text-sm font-semibold text-slate-800 rounded-lg hover:bg-slate-50">
             SaaS Pricing

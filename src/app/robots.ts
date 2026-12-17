@@ -20,6 +20,7 @@ export default function robots(): MetadataRoute.Robots {
     "/free-ai-google-review-generator",
     "/ai-google-review-autoreply",
     "/services",
+    "/all-services",
     "/rankpilot",
     "/google-business-profile-ranking",
     "/whatsapp-group-booster",

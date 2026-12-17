@@ -43,6 +43,7 @@ export function SiteFooter() {
           <div className="space-y-3">
             <h4 className="text-xs font-extrabold text-white uppercase tracking-wider">Product Services</h4>
             <ul className="space-y-2.5 text-xs text-slate-400 list-none p-0 m-0">
+              <li><Link href="/all-services" className="text-emerald-400 font-bold hover:text-emerald-300 transition-colors">📋 All 12 Services (Master Table)</Link></li>
               <li><Link href="/services/custom-website-development" className="text-indigo-400 font-bold hover:text-indigo-300 transition-colors">🌐 Custom Website Development</Link></li>
               <li><Link href="/packages" className="hover:text-emerald-400 transition-colors">🎄 Website Packages (INR)</Link></li>
               <li><Link href="/growth-os" className="text-emerald-400 font-bold hover:text-emerald-300 transition-colors">🚀 CustomerPilot Growth OS</Link></li>

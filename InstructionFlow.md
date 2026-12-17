@@ -373,6 +373,7 @@ F:\CustomerPilot_ByGLM_July2026
 │   │   ├── services/                              # Services Hub & Dedicated Service Funnels
 │   │   │   ├── page.tsx                           # 10 Core Services Infographic Hub
 │   │   │   └── custom-website-development/page.tsx # Custom Website Development & Growth Partner Funnel ($499/$999/$1,499 + Estimator)
+│   │   ├── all-services/page.tsx                  # High-Impact 12-Service Master Table (Problem, What You Get, Possible Result, Price + URLs)
 │   │   ├── temp1/page.tsx                         # Homepage Redesign Hybrid Preview (All 30 Strong Features from 5 Design Options)
 │   │   ├── whatsapp-digital-loyalty-card/page.tsx # Dedicated Pillar Landing Page: WhatsApp Digital Loyalty Cards
 │   │   ├── bakery-loyalty/page.tsx    # Industry Landing Page: Bakery Loyalty
@@ -423,6 +424,8 @@ F:\CustomerPilot_ByGLM_July2026
 │   │   └── super-admin/page.tsx       # Platform SuperAdmin Master Control Panel
 │   │
 │   ├── components/                    # Reusable React UI Components
+│   │   ├── services/                  # Services & Directory UI Components
+│   │   │   └── all-12-services-table.tsx # High-Impact 12-Service Master Table (Desktop Table + Mobile Stacked Cards)
 │   │   ├── services/custom-website/   # Modular Custom Website Development Funnel Components
 │   │   │   ├── site-shell.tsx         # Shared Header/Footer Shell
 │   │   │   ├── hero-and-objections.tsx # Outcome Hero + 3-Objection Strip

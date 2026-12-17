@@ -54,6 +54,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...DIGITAL_CARD_ROUTES,
     // All 12 Services — dedicated SEO landing pages
     "/services",
+    "/all-services",
     "/rankpilot",
     "/google-business-profile-ranking",
     "/whatsapp-group-booster",
