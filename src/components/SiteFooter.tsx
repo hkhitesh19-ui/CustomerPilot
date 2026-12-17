@@ -1,129 +1,105 @@
-import { footer, site } from "@/lib/content";
-import { BrandMark } from "./BrandMark";
-import {
-  ArrowRightIcon,
-  FacebookIcon,
-  InstagramIcon,
-  LinkedInIcon,
-  MailIcon,
-  PhoneIcon,
-  WhatsAppIcon,
-} from "./Icons";
-
-const socialIcons = {
-  Facebook: FacebookIcon,
-  Instagram: InstagramIcon,
-  LinkedIn: LinkedInIcon,
-} as const;
+import Link from 'next/link'
+import { MessageSquare, Shield } from 'lucide-react'
+import { BrandLogo } from '@/components/brand-logo'
 
 export function SiteFooter() {
   return (
-    <footer id="contact" className="relative overflow-hidden bg-[#070f24] text-white/70">
+    <footer id="contact" className="bg-slate-950 text-slate-400 border-t border-slate-800/80 pt-16 pb-12 relative overflow-hidden">
       <span id="terms" className="block h-0" aria-hidden="true" />
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-[1px] bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent" />
 
-      <div className="pointer-events-none absolute -left-24 -top-32 h-72 w-72 rounded-full bg-[#0b6bf2]/20 blur-[110px]" />
-      <div className="pointer-events-none absolute -bottom-24 right-0 h-80 w-80 rounded-full bg-[#22e0d5]/12 blur-[120px]" />
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#22e0d5]/60 to-transparent" />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-10 lg:gap-8">
+          <div className="lg:col-span-2 space-y-4">
+            <Link href="/" className="no-underline inline-block bg-white/95 hover:bg-white px-3 py-1.5 rounded-xl shadow-xs transition">
+              <BrandLogo size="sm" />
+            </Link>
+            <p className="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-sm">
+              Turn every walk-in into a lifetime customer — with custom high-converting websites, WhatsApp loyalty rewards, Google reviews, and replies on autopilot.
+            </p>
 
-      <div className="relative mx-auto max-w-[1200px] px-4">
-        <div className="grid gap-12 border-b border-white/10 py-16 lg:grid-cols-[1.5fr_1fr_1fr_1.3fr]">
-          <div>
-            <BrandMark variant="footer" onDark />
-            <p className="mt-6 max-w-xs text-[13.5px] leading-relaxed text-white/55">{footer.aboutBody}</p>
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-300">
+              <span className="text-amber-400">★</span> 4.9 Rating · 1,200+ Indian Store Owners
+            </div>
 
-            <div className="mt-6 flex items-center gap-2.5">
-              {site.socials.map((social) => {
-                const Icon = socialIcons[social.label as keyof typeof socialIcons];
-                return (
-                  <a
-                    key={social.label}
-                    href={social.href}
-                    aria-label={social.label}
-                    className="grid h-9 w-9 place-items-center rounded-full border border-white/15 text-white/70 transition-all hover:-translate-y-0.5 hover:border-[#22e0d5]/60 hover:text-white"
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                  </a>
-                );
-              })}
+            <div className="pt-2">
+              <a
+                href="https://wa.me/919033304707?text=Hi%20CustomerPilot%20Team%2C%20I%20need%20assistance%20with%20CustomerPilot."
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-xs font-bold text-emerald-400 hover:text-emerald-300 bg-emerald-950/60 hover:bg-emerald-900/60 px-4 py-2.5 rounded-xl border border-emerald-500/30 transition shadow-sm"
+              >
+                <MessageSquare className="w-4 h-4 text-emerald-400" />
+                <span>24/7 WhatsApp: +91 90333 04707</span>
+              </a>
+            </div>
+
+            <div className="text-[11px] text-slate-500 flex items-center gap-1.5 pt-1">
+              <Shield className="w-3.5 h-3.5 text-emerald-500/70" />
+              <span>100% Encrypted &amp; WhatsApp Business Approved</span>
             </div>
           </div>
 
-          {footer.columns.map((column) => (
-            <div key={column.title}>
-              <h3 className="font-display text-[12px] font-bold uppercase tracking-[0.16em] text-white">
-                {column.title}
-              </h3>
-              <ul className="mt-5 space-y-3">
-                {column.links.map((link) => (
-                  <li key={link.label}>
-                    <a
-                      href={link.href}
-                      className="group inline-flex items-center gap-1.5 text-[13.5px] text-white/55 transition-colors hover:text-white"
-                    >
-                      <span className="h-px w-0 bg-[#22e0d5] transition-all group-hover:w-3" />
-                      {link.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          <div className="space-y-3">
+            <h4 className="text-xs font-extrabold text-white uppercase tracking-wider">Product Services</h4>
+            <ul className="space-y-2.5 text-xs text-slate-400 list-none p-0 m-0">
+              <li><Link href="/services/custom-website-development" className="text-indigo-400 font-bold hover:text-indigo-300 transition-colors">🌐 Custom Website Development</Link></li>
+              <li><Link href="/packages" className="hover:text-emerald-400 transition-colors">🎄 Website Packages (INR)</Link></li>
+              <li><Link href="/growth-os" className="text-emerald-400 font-bold hover:text-emerald-300 transition-colors">🚀 CustomerPilot Growth OS</Link></li>
+              <li><Link href="/dashboard/DynamicQRStudio" className="hover:text-emerald-400 transition-colors">🔲 Dynamic QR Studio</Link></li>
+              <li><Link href="/whatsapp-group-booster" className="hover:text-emerald-400 transition-colors">👥 WhatsApp Group Booster</Link></li>
+              <li><Link href="/dashboard/billing" className="hover:text-emerald-400 transition-colors">🧾 Smart POS Billing &amp; WA Invoices</Link></li>
+              <li><Link href="/smart-digital-business-card" className="hover:text-emerald-400 transition-colors">🪪 Smart Digital Business Card</Link></li>
+              <li><Link href="/whatsapp-digital-loyalty-card" className="hover:text-emerald-400 transition-colors">🎁 Digital Loyalty &amp; Stamps</Link></li>
+              <li><Link href="/ai-google-review-qr-generator" className="hover:text-emerald-400 transition-colors">⭐ Smart AI Google Reviews</Link></li>
+              <li><Link href="/ai-google-review-autoreply" className="hover:text-emerald-400 transition-colors">⚡ 1-Click AI AutoReply</Link></li>
+              <li><Link href="/pricing" className="hover:text-emerald-400 transition-colors">Pricing &amp; Plans</Link></li>
+            </ul>
+          </div>
 
-          <div>
-            <h3 className="font-display text-[12px] font-bold uppercase tracking-[0.16em] text-white">
-              Get in touch
-            </h3>
+          <div className="space-y-3">
+            <h4 className="text-xs font-extrabold text-white uppercase tracking-wider">Compare</h4>
+            <ul className="space-y-2.5 text-xs text-slate-400 list-none p-0 m-0">
+              <li><Link href="/vs/stamp-me" className="text-emerald-400 font-bold hover:text-emerald-300 transition-colors">vs Stamp Me (New)</Link></li>
+              <li><Link href="/vs/reelo" className="hover:text-emerald-400 transition-colors">vs Reelo</Link></li>
+              <li><Link href="/vs/bingage" className="hover:text-emerald-400 transition-colors">vs Bingage</Link></li>
+              <li><Link href="/compare/vs-traditional-pos" className="hover:text-emerald-400 transition-colors">vs Traditional POS</Link></li>
+              <li><Link href="/pricing" className="hover:text-emerald-400 transition-colors">Compare All Plans</Link></li>
+            </ul>
+          </div>
 
-            <a
-              href={`tel:${site.phoneHref}`}
-              className="mt-5 flex items-start gap-3 text-white transition-opacity hover:opacity-80"
-            >
-              <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/8 text-[#22e0d5]">
-                <PhoneIcon className="h-3.5 w-3.5" />
-              </span>
-              <span className="font-display text-[15px] font-semibold leading-tight">{site.phonePrimary}</span>
-            </a>
+          <div className="space-y-3">
+            <h4 className="text-xs font-extrabold text-white uppercase tracking-wider">Industries</h4>
+            <ul className="space-y-2.5 text-xs text-slate-400 list-none p-0 m-0">
+              <li><Link href="/bakery-loyalty" className="hover:text-emerald-400 transition-colors">Bakery &amp; Cake Shops</Link></li>
+              <li><Link href="/cafe-loyalty" className="hover:text-emerald-400 transition-colors">Cafes &amp; Coffee Bars</Link></li>
+              <li><Link href="/restaurant-loyalty" className="hover:text-emerald-400 transition-colors">Restaurants &amp; Dining</Link></li>
+              <li><Link href="/salon-loyalty" className="hover:text-emerald-400 transition-colors">Salons &amp; Spas</Link></li>
+            </ul>
+          </div>
 
-            <a
-              href={`mailto:${site.email}`}
-              className="mt-3 flex items-center gap-3 text-[13.5px] text-white/60 transition-colors hover:text-white"
-            >
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/8 text-[#22e0d5]">
-                <MailIcon className="h-3.5 w-3.5" />
-              </span>
-              {site.email}
-            </a>
-
-            <p className="mt-3 text-[13px] text-white/45">{footer.hours.lines[0]}</p>
-
-            <a
-              href={`https://wa.me/${site.whatsapp}`}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-5 inline-flex items-center gap-2 rounded-full border border-[#22e0d5]/40 bg-[#22e0d5]/10 px-4 py-2.5 font-display text-[12.5px] font-bold text-[#9cf3ec] transition-colors hover:bg-[#22e0d5]/20"
-            >
-              <WhatsAppIcon className="h-4 w-4" />
-              Chat on WhatsApp
-              <ArrowRightIcon className="h-3 w-3" />
-            </a>
+          <div className="space-y-3">
+            <h4 className="text-xs font-extrabold text-white uppercase tracking-wider">Legal &amp; Trust</h4>
+            <ul className="space-y-2.5 text-xs text-slate-400 list-none p-0 m-0">
+              <li><Link href="/privacy" className="hover:text-emerald-400 transition-colors">Privacy Policy</Link></li>
+              <li><Link href="/terms" className="hover:text-emerald-400 transition-colors">Terms of Service</Link></li>
+              <li><Link href="/security" className="hover:text-emerald-400 transition-colors">Security &amp; Architecture</Link></li>
+              <li><Link href="/contact" className="hover:text-emerald-400 transition-colors">Contact Support</Link></li>
+              <li><Link href="/help" className="hover:text-emerald-400 transition-colors">Help &amp; Documentation</Link></li>
+            </ul>
           </div>
         </div>
 
-        <div className="flex flex-col items-center justify-between gap-3 py-6 text-[12px] text-white/40 sm:flex-row">
-          <p>{footer.copyright}</p>
-          <div className="flex items-center gap-5">
-            <a href="/packages#terms" className="transition-colors hover:text-white/70">
-              Privacy
-            </a>
-            <a href="/packages#terms" className="transition-colors hover:text-white/70">
-              Terms
-            </a>
-            <a href="/#contact" className="transition-colors hover:text-white/70">
-              Contact
-            </a>
+        <div className="border-t border-slate-800/80 pt-8 mt-12 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+          <div>
+            © {new Date().getFullYear()} CustomerPilot · Manjalpur / Kalali Road, Vadodara, Gujarat 390011 · support@customerpilot.in
+          </div>
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-[11px] text-slate-300 font-medium">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span>All Systems Operational</span>
           </div>
         </div>
       </div>
     </footer>
-  );
+  )
 }

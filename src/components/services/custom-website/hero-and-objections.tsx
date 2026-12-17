@@ -13,7 +13,7 @@ const OBJECTION_PAIRS = [
     index: '01',
     problemTitle: 'Slow, Bloated Templates',
     problemDesc: 'Generic WordPress & Wix themes stall for 5+ seconds on mobile, losing buyers before your headline even loads.',
-    solutionTitle: '95+ Speed Next.js Architecture',
+    solutionTitle: 'Fast-Loading Next.js Architecture',
     solutionDesc: 'Hand-crafted React & Next.js builds engineered for instant mobile rendering and Google Core Web Vitals.',
   },
   {
@@ -82,7 +82,7 @@ export function HeroAndObjections({ onSelectQuickQuote }: HeroAndObjectionsProps
               </h1>
 
               <p className="mt-6 text-base sm:text-lg text-zinc-300 leading-relaxed max-w-xl">
-                Lock in flat 50% OFF Christmas pricing on Mini, Business, Professional, E-commerce, and 3D Interactive websites.{' '}
+                Lock in up to 50% OFF Christmas pricing on Mini (₹999), Starter (₹2,999), Business (₹4,999), Professional (₹7,999), E-commerce (₹14,999), and 3D Interactive websites.{' '}
                 <span className="text-white font-semibold">All prices are in INR and exclusive of 18% GST.</span>
               </p>
 
@@ -131,7 +131,7 @@ export function HeroAndObjections({ onSelectQuickQuote }: HeroAndObjectionsProps
                       Bespoke 3D &amp; Conversion Builds
                     </div>
                     <div className="text-sm font-extrabold text-white mt-0.5">
-                      Custom Next.js · 60 FPS Motion · Growth OS Wired
+                      Custom Next.js · Smooth Motion · Growth OS Wired
                     </div>
                   </div>
                   <div className="text-right shrink-0">

@@ -141,7 +141,7 @@ export function SiteShell({ children, onQuoteClick }: SiteShellProps) {
             <div className="space-y-4">
               <BrandLogo size="sm" />
               <p className="text-xs text-slate-400 leading-relaxed max-w-xs">
-                Website Development &amp; Growth Partner for US &amp; global local businesses, D2C brands, and SaaS teams. Built for speed, SEO, and booked revenue.
+                Website Development &amp; Growth Partner for Indian SMBs, D2C brands, and local businesses. Built for speed, SEO, and booked revenue.
               </p>
               <a
                 href="https://wa.me/919033304707?text=Hi%20CustomerPilot%20Team%2C%20I%20would%20like%20to%20discuss%20a%20custom%20website%20project."

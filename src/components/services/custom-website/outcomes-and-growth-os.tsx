@@ -13,7 +13,7 @@ const OUTCOMES = [
 ]
 
 const GROWTH_OS_INTEGRATIONS = [
-  { title: 'Smart AI Google Reviews', tag: 'Bundled Bonus', desc: 'Connect live 5-star Google review QR flows directly to your website.' },
+  { title: 'Smart AI Google Reviews', tag: '30-Day Growth OS Bonus', desc: 'Google review QR & AI reply setup included (30-day onboarding trial, zero review-gating).' },
   { title: 'WhatsApp Lead Routing', tag: 'Instant Alert', desc: 'Route form leads and quote requests straight to your sales WhatsApp.' },
   { title: 'GBP Local SEO (RankPilot)', tag: 'Map Pack Ready', desc: 'City & service schema aligned with your Google Business Profile.' },
   { title: 'Smart Digital Business Card', tag: 'Free With Build', desc: 'Includes a contactless vCard + Dynamic QR link synced to your site.' },
@@ -58,7 +58,7 @@ const TECH_STACK = [
   { layer: '3D & Motion', stack: 'HTML5 Canvas / WebGL, Scroll-Synced Transforms' },
   { layer: 'Backend', stack: 'Node.js, Next.js API Routes, REST & Webhooks' },
   { layer: 'Database', stack: 'PostgreSQL, Supabase, Prisma ORM' },
-  { layer: 'Commerce', stack: 'Shopify, WooCommerce, Stripe, Razorpay' },
+  { layer: 'Commerce', stack: 'Next.js, Razorpay, PayU, Cashfree, Shiprocket' },
 ]
 
 export function OutcomesAndGrowthOS() {
@@ -175,7 +175,7 @@ export function OutcomesAndGrowthOS() {
                 ))}
               </div>
               <p className="text-[11px] text-zinc-500 mt-5 pt-4 border-t border-zinc-100">
-                Third-party domain, cloud hosting, or optional Care Plan ($79/mo) are itemized transparently upfront.
+                Third-party domain, cloud hosting renewals, or optional AMC Maintenance (₹999–₹2,999/mo) are itemized transparently upfront.
               </p>
             </div>
 

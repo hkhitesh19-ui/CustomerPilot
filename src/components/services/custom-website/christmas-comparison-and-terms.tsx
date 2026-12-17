@@ -29,6 +29,7 @@ const DESIGN_ROWS: MatrixRow[] = [
 
 const MANAGEMENT_ROWS: MatrixRow[] = [
   { feature: 'Contact Form', mini: '✅', starter: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
+  { feature: 'Click-to-Call Integration', mini: '✅', starter: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
   { feature: 'WhatsApp Integration', mini: '✅', starter: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
   { feature: 'Social Media Links', mini: '✅', starter: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },
   { feature: 'Google Maps Integration', mini: '✅', starter: '✅', business: '✅', pro: '✅', ecommerce: '✅', d3: '✅' },

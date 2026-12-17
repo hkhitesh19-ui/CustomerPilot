@@ -4,7 +4,7 @@ import React, { useState } from 'react'
 import {
   ChevronDown,
   ArrowRight,
-  Copy,
+  MessageSquare,
   Check,
   CheckCircle2,
   Loader2,
@@ -230,7 +230,7 @@ export function ProcessFaqAndInquiry({
           {/* Industries We Serve */}
           <div className="mt-14 pt-12 border-t border-slate-800 text-center">
             <p className="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-5">
-              Industries We Serve Across USA &amp; Global Markets
+              Industries We Serve Across India
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2.5">
               {INDUSTRIES.map((ind) => (
@@ -352,7 +352,7 @@ export function ProcessFaqAndInquiry({
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. Alex Morgan"
+                      placeholder="e.g. Rahul Patel"
                       className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
                     />
                   </div>
@@ -367,7 +367,7 @@ export function ProcessFaqAndInquiry({
                       required
                       value={contact}
                       onChange={(e) => setContact(e.target.value)}
-                      placeholder="alex@company.com or +1 (555) 234-5678"
+                      placeholder="rahul@yourbusiness.in or +91 90333 04707"
                       className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
                     />
                   </div>
@@ -398,24 +398,6 @@ export function ProcessFaqAndInquiry({
                       className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
                     >
                       {PACKAGE_OPTIONS.map((opt) => (
-                        <option key={opt} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label htmlFor="inquiry-budget" className="block text-xs font-bold text-slate-700 mb-1.5">
-                      Estimated Budget
-                    </label>
-                    <select
-                      id="inquiry-budget"
-                      value={budget}
-                      onChange={(e) => setBudget(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
-                    >
-                      {BUDGET_OPTIONS.map((opt) => (
                         <option key={opt} value={opt}>
                           {opt}
                         </option>
@@ -463,14 +445,17 @@ export function ProcessFaqAndInquiry({
                 )}
 
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={handleCopyInquiry}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 transition"
+                  <a
+                    href={`https://wa.me/919033304707?text=${encodeURIComponent(
+                      `Hi CustomerPilot Team, I want a free 48-hour demo for ${selectedPackage}. Business: ${businessOrMapsUrl || 'N/A'}`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-xs font-bold text-emerald-800 transition"
                   >
-                    {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-                    <span>{copied ? 'Inquiry Copied!' : 'Copy Project Inquiry'}</span>
-                  </button>
+                    <MessageSquare className="w-4 h-4 text-emerald-600" />
+                    <span>Send Directly on WhatsApp</span>
+                  </a>
 
                   <button
                     type="submit"
