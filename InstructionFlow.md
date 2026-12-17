@@ -430,6 +430,7 @@ F:\CustomerPilot_ByGLM_July2026
 │   │   │   ├── site-shell.tsx         # Shared Header/Footer Shell
 │   │   │   ├── hero-and-objections.tsx # Outcome Hero + 3-Objection Strip
 │   │   │   ├── website-explorer-and-demos.tsx # 6-Category Grid + Interactive Demo Explorer
+│   │   │   ├── sales-machine-infographic.tsx # Interactive 8-Stage Sales Machine Infographic & Live Simulators
 │   │   │   ├── outcomes-and-growth-os.tsx # Outcomes, Growth OS, Comparison Table & Tech Stack
 │   │   │   ├── pricing-and-estimator.tsx # USD Pricing Tiers + Interactive Cost Estimator
 │   │   │   ├── process-faq-and-inquiry.tsx # 5-Step Process, 12 FAQs & Qualified Inquiry Form

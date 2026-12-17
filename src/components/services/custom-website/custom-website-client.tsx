@@ -4,6 +4,7 @@ import React, { useState, useRef } from 'react'
 import { SiteShell } from './site-shell'
 import { HeroAndObjections } from './hero-and-objections'
 import { WebsiteExplorerAndDemos } from './website-explorer-and-demos'
+import { SalesMachineInfographic } from './sales-machine-infographic'
 import { OutcomesAndGrowthOS } from './outcomes-and-growth-os'
 import { PricingAndEstimator } from './pricing-and-estimator'
 import { ChristmasComparisonAndTerms } from './christmas-comparison-and-terms'
@@ -36,6 +37,7 @@ export function CustomWebsiteClient() {
       <WebsiteExplorerAndDemos
         onExploreCategory={(pkg) => scrollToFormAndFocus(pkg)}
       />
+      <SalesMachineInfographic onActionClick={() => scrollToFormAndFocus()} />
       <OutcomesAndGrowthOS />
       <PricingAndEstimator
         onSelectPackage={(pkg, range) => scrollToFormAndFocus(pkg, range)}
