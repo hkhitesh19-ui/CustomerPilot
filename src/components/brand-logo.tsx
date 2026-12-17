@@ -35,7 +35,7 @@ export function BrandLogo({
     <div className={`inline-flex items-center select-none relative group ${className}`}>
       <img
         src="/cplogo_horizontal.png"
-        alt="CustomerPilot - Turns Every Walkins into LifeTime Customers"
+        alt="CustomerPilot - Increase Customers Automatically"
         width={1159}
         height={220}
         className={`${heightClass} w-auto max-w-full object-contain transition-transform duration-200 group-hover:scale-102`}
