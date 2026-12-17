@@ -8,12 +8,12 @@
 
 Current Live Commit Details:
 ----------------------------------------------------------
-Active Git Commit : d8744a6
-Full SHA          : d8744a6e0b2a97c3951bc9278f94486f3224157a
+Active Git Commit : e38a6ba
+Full SHA          : e38a6baf0cb4c18d075fbb1607ad55728abc906e
 Branch Name       : release/v2-pricing-20261130
-Deployment Date   : 12 Dec 2026, 02:30 PM IST
+Deployment Date   : 17 Dec 2026, 10:15 AM IST
 Server IP         : 187.127.170.36 (Hostinger KVM 1 Ubuntu 22.04 LTS)
-Commit Title      : feat(dynamic-qr): add WhatsApp number + pre-filled message builder in Dynamic QR Studio
+Commit Title      : chore(brand): update CustomerPilot logo + OpenHands homepage, /packages & /services/custom-website-development
 Status            : Active & Running Live on Hostinger VPS (187.127.170.36)
 PM2 Services      : customerpilot-web (Online, :3000), customerpilot-cron (Online), cakeconnection (Online, :3001), cp-watchdog (Online)
 Docker Containers : evolution-api (evoapicloud/evolution-api:latest, Port 8080 Open in UFW, Online & Healthy)
