@@ -43,7 +43,7 @@ describe("Cake Connection GBP Optimization Suite", () => {
     expect(merchant?.gbpProfileStatus).toBe("VERIFIED");
     expect(merchant?.whatsappPhone).toBe("917203824012");
     expect(merchant?.merchantGoogleConnections?.placeId).toBe("ChIJCakeConnectionVadodaraEva");
-    expect(merchant?.gbpChecklistItems.length).toBeGreaterThanOrEqual(16);
+    expect(merchant?.gbpChecklistItems.length).toBe(28);
     expect(merchant?.gbpPosts.length).toBeGreaterThanOrEqual(3);
   });
 
