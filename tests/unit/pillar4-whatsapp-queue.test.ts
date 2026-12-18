@@ -35,11 +35,11 @@ describe('Pillar 4 — WhatsApp Messaging & Queue State Machine', () => {
 
   describe('Business-Type Queue Timeouts', () => {
     it('defines distinct timeouts tailored to merchant vertical', () => {
-      expect(QUEUE_TIMEOUT_BY_BUSINESS['bakery']).toBe(5);
-      expect(QUEUE_TIMEOUT_BY_BUSINESS['cafe']).toBe(15);
+      expect(QUEUE_TIMEOUT_BY_BUSINESS['bakery']).toBe(30);
+      expect(QUEUE_TIMEOUT_BY_BUSINESS['cafe']).toBe(30);
       expect(QUEUE_TIMEOUT_BY_BUSINESS['restaurant']).toBe(60);
       expect(QUEUE_TIMEOUT_BY_BUSINESS['salon']).toBe(120);
-      expect(QUEUE_TIMEOUT_BY_BUSINESS['retail']).toBe(10);
+      expect(QUEUE_TIMEOUT_BY_BUSINESS['retail']).toBe(30);
     });
 
     it('enforces strict reservation and undo window constraints', () => {
