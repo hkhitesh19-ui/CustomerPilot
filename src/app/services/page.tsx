@@ -53,7 +53,7 @@ export default function ServicesInfographicPage() {
   const [dailyFootfall, setDailyFootfall] = useState<number>(50)
   const [openFaq, setOpenFaq] = useState<number | null>(null)
 
-  // ─── CANONICAL 10 COMPLETE SERVICES OF CUSTOMERPILOT ───
+  // ─── CANONICAL 12 COMPLETE SERVICES OF CUSTOMERPILOT ───
   const coreModules = [
     {
       id: 1,
@@ -84,8 +84,8 @@ export default function ServicesInfographicPage() {
       id: 2,
       category: 'web_seo',
       name: 'GBP Creation, Optimization & SEO (RankPilot AI™)',
-      subtitle: 'Guaranteed Top 3 Rank in 3 Months — Just ₹9,000/-',
-      route: '/rankpilot',
+      subtitle: 'Top 3 Rank Accelerator in 3 Months — ₹9,999/-',
+      route: '/google-business-profile-ranking',
       dashboardRoute: '/dashboard/gbp-status',
       icon: Compass,
       color: 'text-emerald-600',
@@ -93,10 +93,10 @@ export default function ServicesInfographicPage() {
       borderColor: 'border-emerald-200',
       hoverBorder: 'hover:border-emerald-400',
       gradient: 'from-emerald-600 to-teal-600',
-      badge: 'Guaranteed Top 3 Rank · ₹9,000',
+      badge: 'GBP Rank Accelerator · ₹9,999',
       badgeStyle: 'bg-emerald-100 text-emerald-800 border-emerald-300',
       headline: 'Rank #1 to #3 on Google Maps in 90 Days or Money-Back',
-      benefit: 'Complete Google Business Profile setup, category optimization, keyword-infused weekly updates, and local citation audit. Guaranteed Top 3 rank in 3 months for just ₹9,000/-.',
+      benefit: 'Complete Google Business Profile setup, category optimization, keyword-infused weekly updates, and local citation audit. 3-month local SEO sprint for ₹9,999/-.',
       howItWorks: [
         '5x5 Geo-Grid multi-radius competitor rank audit across your complete 10 km catchment',
         '3 Weekly AI-rendered high-resolution photo posts with localized geo-tagged keywords',
@@ -304,6 +304,56 @@ export default function ServicesInfographicPage() {
       ],
       metric: '3x',
       metricSub: 'Higher average order value through visual upselling'
+    },
+    {
+      id: 11,
+      category: 'pos_menu',
+      name: 'Dynamic QR Generator (₹399/yr)',
+      subtitle: 'Permanent Self-Hosted Dynamic QR with Live Link Switching',
+      route: '/dynamic-qr-studio',
+      dashboardRoute: '/dashboard/DynamicQRStudio',
+      icon: QrCode,
+      color: 'text-emerald-600',
+      bgColor: 'bg-emerald-50',
+      borderColor: 'border-emerald-200',
+      hoverBorder: 'hover:border-emerald-400',
+      gradient: 'from-emerald-500 to-teal-600',
+      badge: 'Permanent QR · ₹399/yr',
+      badgeStyle: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+      headline: 'Print Once, Update Destination Link Anytime in 5 Seconds',
+      benefit: 'Never throw away printed counter QR standees again. Change target URLs (menu, WhatsApp group, Google review, or offers) in real time with scan analytics.',
+      howItWorks: [
+        'Generate your permanent branded counter QR from Dashboard',
+        'Switch destination URL anytime without reprinting standees',
+        'Track daily & monthly customer scan counts automatically'
+      ],
+      metric: '100%',
+      metricSub: 'Zero standee reprinting waste forever'
+    },
+    {
+      id: 12,
+      category: 'web_seo',
+      name: 'GBP Launchpad (₹999 One-Time)',
+      subtitle: 'Suspension-Safe Google Business Profile Setup & Audit',
+      route: '/rankpilot',
+      dashboardRoute: '/dashboard/gbp-status',
+      icon: Compass,
+      color: 'text-cyan-600',
+      bgColor: 'bg-cyan-50',
+      borderColor: 'border-cyan-200',
+      hoverBorder: 'hover:border-cyan-400',
+      gradient: 'from-cyan-500 to-blue-600',
+      badge: 'One-Time Setup · ₹999',
+      badgeStyle: 'bg-cyan-100 text-cyan-800 border-cyan-300',
+      headline: 'Launch a Verified, Policy-Safe Google Maps Foundation',
+      benefit: 'Complete GBP category, service & entity setup with NAP directory audit and safe review-velocity guardrails for new local stores.',
+      howItWorks: [
+        'Primary & secondary category alignment matching top local stores',
+        'Profile completeness, business hours & NAP consistency check',
+        'Safe review-speed setup so your new listing stays protected'
+      ],
+      metric: '100%',
+      metricSub: 'Launch-ready local search foundation'
     }
   ]
 
@@ -382,7 +432,7 @@ export default function ServicesInfographicPage() {
     },
     {
       q: 'How does CustomerPilot replace 6 different tools?',
-      a: 'Most retail store owners waste money paying separate monthly fees for Birdeye/review tools (₹1,500), WhatsApp marketing APIs (₹2,500), dynamic QR generators (₹1,000), loyalty apps (₹1,800), and billing POS systems (₹1,200). CustomerPilot bundles all 10 specialized services into one unified dashboard starting at just ₹1,499/mo.'
+      a: 'Most retail store owners waste money paying separate monthly fees for Birdeye/review tools (₹1,500), WhatsApp marketing APIs (₹2,500), dynamic QR generators (₹1,000), loyalty apps (₹1,800), and billing POS systems (₹1,200). CustomerPilot bundles all 12 specialized services into one unified dashboard.'
     },
     {
       q: 'How soon can my store go live with the acrylic standees?',
@@ -800,19 +850,24 @@ export default function ServicesInfographicPage() {
         </div>
       </section>
 
-      {/* ─── SECTION 3: THE 10 COMPLETE SERVICES GRID ─── */}
+      {/* ─── SECTION 3: THE 12 COMPLETE SERVICES GRID ─── */}
       <section id="modules" className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         <div className="text-center max-w-3xl mx-auto mb-12">
           <span className="text-xs font-extrabold uppercase tracking-widest text-emerald-700 bg-emerald-100/80 px-3.5 py-1 rounded-full border border-emerald-300/80">
-            Complete Suite · 10 Specialized Services
+            Complete Suite · 12 Specialized Services
           </span>
           <h2 className="text-3xl sm:text-5xl font-black text-slate-900 mt-4 tracking-tight">
-            The 10 Supercharged Services of CustomerPilot
+            The 12 Supercharged Services of CustomerPilot
           </h2>
           <p className="text-base text-slate-600 mt-3">
-            From high-converting website sales machines to guaranteed Top 3 Google Maps ranking and WhatsApp loyalty automation — everything under one roof.
+            From high-converting website sales machines to Top 3 Google Maps ranking (₹9,999/3 mo) and WhatsApp loyalty automation — everything under one roof.
           </p>
+          <div className="mt-4">
+            <Link href="/all-services" className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-indigo-600 hover:text-indigo-800 underline underline-offset-4">
+              View All 12 Services Comparison Table (Problem → Result → INR Price) →
+            </Link>
+          </div>
 
           {/* Category Filter Pills */}
           <div className="flex flex-wrap justify-center gap-2 mt-8">
@@ -824,7 +879,7 @@ export default function ServicesInfographicPage() {
                   : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
               }`}
             >
-              All 10 Services
+              All 12 Services
             </button>
             <button
               onClick={() => setActiveCategory('web_seo')}
@@ -834,7 +889,7 @@ export default function ServicesInfographicPage() {
                   : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
               }`}
             >
-              Websites &amp; Google SEO (2)
+              Websites &amp; Google SEO (3)
             </button>
             <button
               onClick={() => setActiveCategory('reviews')}
@@ -864,7 +919,7 @@ export default function ServicesInfographicPage() {
                   : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
               }`}
             >
-              POS Billing, Digital Card &amp; Menu (3)
+              POS Billing, Digital Card, QR &amp; Menu (4)
             </button>
           </div>
         </div>

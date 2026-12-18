@@ -250,7 +250,7 @@ const MASTER_SERVICES: MasterServiceRow[] = [
     ],
     possibleResult:
       "A 24/7 online shop that turns Google & Instagram visitors into direct WhatsApp sales.",
-    price: "₹999 – ₹29,999",
+    price: "₹999 – ₹34,999",
     priceNote: "Based on pages & features",
     href: "/small-business-website-builder",
     icon: Globe,

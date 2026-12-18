@@ -491,6 +491,7 @@ F:\CustomerPilot_ByGLM_July2026
 │       ├── ai-review-reply.ts         # Gemini AI Review Reply Generator
 │       ├── google-places-api.ts       # Google GBP API, Places API & Quota Handler
 │       ├── master-plans.ts            # Canonical Master Plans, Coupons & Self-Healing Auto-Seeder
+│       ├── services-catalog.ts        # Canonical 12 Services Single Source of Truth (Option A INR Pricing)
 │       ├── queue-engine.ts            # WaitingCustomer & State Machine Processing
 │       ├── order-bot.ts               # WhatsApp Online Ordering Engine (Parser, Lifecycle, WA Auto-replies, Confirmation)
 │       ├── whatsapp-monitor.ts        # Fleet WhatsApp Disconnection Diagnosis & Targeted Alert Engine (SuperAdmin +91 9033304707)

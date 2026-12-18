@@ -175,7 +175,7 @@ export const STANDALONE_SERVICES = [
     t: "Interactive Smart QR digital card with 1-tap contact saving, catalog links, and instant review collection.",
     planKey6Mo: "card_6mo",
     planKey1Yr: "card_yearly",
-    p: { 180: [349, 699], 365: [549, 549] } as Record<number, [number, number]>,
+    p: { 180: [199, 199], 365: [299, 299] } as Record<number, [number, number]>,
     lt: [1499, 3999] as [number, number],
     planKeyLt: "card_lifetime",
     iconBg: "bg-indigo-600",
@@ -197,7 +197,7 @@ export const STANDALONE_SERVICES = [
     t: "Permanent dynamic QR with unlimited destination updates, zero ads, and scan analytics.",
     planKey6Mo: "qr_lite_monthly",
     planKey1Yr: "qr_lite_yearly",
-    p: { 180: [499, 999], 365: [699, 1499] } as Record<number, [number, number]>,
+    p: { 180: [299, 299], 365: [399, 399] } as Record<number, [number, number]>,
     iconBg: "bg-emerald-600",
     colorText: "text-emerald-600 dark:text-emerald-400"
   },
@@ -207,7 +207,7 @@ export const STANDALONE_SERVICES = [
     t: "Dynamic QR with pre-redirect customer registration form, capturing Name + WhatsApp into CRM.",
     planKey6Mo: "wa_booster_monthly",
     planKey1Yr: "wa_booster_yearly",
-    p: { 180: [1499, 2999], 365: [2499, 4999] } as Record<number, [number, number]>,
+    p: { 180: [599, 599], 365: [999, 999] } as Record<number, [number, number]>,
     iconBg: "bg-teal-600",
     colorText: "text-teal-600 dark:text-teal-400"
   },
@@ -217,7 +217,7 @@ export const STANDALONE_SERVICES = [
     t: "Mobile POS billing with auto GST, 1-click thermal print + automated WhatsApp PDF invoice delivery.",
     planKey6Mo: "smart_billing_monthly",
     planKey1Yr: "smart_billing_yearly",
-    p: { 180: [2999, 5999], 365: [4999, 9999] } as Record<number, [number, number]>,
+    p: { 180: [899, 899], 365: [1499, 1499] } as Record<number, [number, number]>,
     iconBg: "bg-indigo-600",
     colorText: "text-indigo-600 dark:text-indigo-400"
   },
@@ -227,7 +227,7 @@ export const STANDALONE_SERVICES = [
     t: "Multilingual AI assistant answering customer queries, qualifying leads, and routing inquiries 24/7.",
     planKey6Mo: "gear5_monthly",
     planKey1Yr: "gear5_monthly",
-    p: { 180: [999, 999], 365: [999, 999] } as Record<number, [number, number]>,
+    p: { 180: [1999, 1999], 365: [3499, 3499] } as Record<number, [number, number]>,
     iconBg: "bg-rose-600",
     colorText: "text-rose-600 dark:text-rose-400"
   }

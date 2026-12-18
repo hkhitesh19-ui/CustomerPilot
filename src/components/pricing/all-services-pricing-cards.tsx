@@ -304,7 +304,7 @@ const ALL_SERVICES: ServiceCardItem[] = [
     icon: Globe,
     accentClass: "text-violet-600 bg-violet-50 border-violet-200",
     badgeBgClass: "bg-violet-50 text-violet-700 border-violet-200",
-    pricePrimary: "₹999 – ₹29,999",
+    pricePrimary: "₹999 – ₹34,999",
     pricePrimaryLabel: "Range",
     priceSecondary: "Starts from ₹999 · Mini Site to Full E-Commerce",
     priceNote: "Scoped by pages, features & catalog size",
