@@ -84,6 +84,7 @@ export interface HardenedTestFixtures {
 export const test = base.extend<HardenedTestFixtures>({
   errorLogs: async ({}, use) => {
     const logs: string[] = [];
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- Playwright fixture use() callback, not a React hook
     await use(logs);
   },
 
@@ -167,6 +168,7 @@ export const test = base.extend<HardenedTestFixtures>({
     });
 
     // Run the test body
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- Playwright fixture use() callback, not a React hook
     await use(page);
 
     // Hard Assertion: ZERO unwhitelisted errors permitted
