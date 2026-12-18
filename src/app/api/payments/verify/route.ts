@@ -53,7 +53,14 @@ export async function POST(req: NextRequest) {
       .update(bodyString)
       .digest("hex");
 
-    const isSignatureValid = expectedSignature === razorpay_signature;
+    const expectedBuf = Buffer.from(expectedSignature, "hex");
+    const receivedHex = typeof razorpay_signature === "string" && /^[0-9a-f]+$/i.test(razorpay_signature)
+      ? razorpay_signature
+      : "";
+    const receivedBuf = Buffer.from(receivedHex, "hex");
+    const isSignatureValid =
+      receivedBuf.length === expectedBuf.length &&
+      crypto.timingSafeEqual(expectedBuf, receivedBuf);
     if (!isSignatureValid) {
       console.warn("[payments/verify] Invalid Razorpay signature — possible fraud attempt", {
         merchantId: merchant.id,

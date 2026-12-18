@@ -4,6 +4,14 @@ This document serves as a historical record of all major bugs, configuration iss
 
 ---
 
+## [18 Dec 2026] Issue: Constant-Time Timing-Safe HMAC Verification on Razorpay Payment Verify Route
+- **Symptom**: `/api/payments/verify` (`src/app/api/payments/verify/route.ts`) compared the expected HMAC SHA-256 signature using plain JavaScript string equality (`===`), unlike `/api/webhook/instagram` which used `crypto.timingSafeEqual`.
+- **Root Cause**: Direct string comparison (`expectedSignature === razorpay_signature`) is not constant-time and theoretically leaks timing side-channel information on malformed signatures.
+- **Resolution**: Replaced plain `===` with strict hex validation (`/^[0-9a-f]+$/i`), equal-length `Buffer` guard, and `crypto.timingSafeEqual(expectedBuf, receivedBuf)`. Verified via Gate 5 Payments Regression Suite inside `node scripts/run_adversarial_guard.js`.
+- **Status**: ✅ Resolved and Verified.
+
+---
+
 ## [06 Dec 2026] Issue: Hardcoded Cake Connection Branding in Smart POS Thermal Receipt Console, UPI Box & Non-GST PDF Generator
 - **Symptom**:
   1. Opening the **Thermal Receipt Console** modal on `/dashboard/billing` for `SVAS SPORTS NUTRITION` displayed `CAKE CONNECTION`, `Alkapuri, Vadodara`, `Ph: +91 7203824012`, and `GSTIN: 24AAACC1234F1Z5` instead of SVAS Sports Nutrition's details.
