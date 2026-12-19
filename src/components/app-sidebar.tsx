@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation"
 
 import { useState, useEffect } from "react"
 
-import { LayoutDashboard, Users, Settings, LogOut, Gift, Clock, Crown, ChevronRight, TrendingUp, BarChart3, FileText, Image, Share2, UserPlus, ChevronDown, BookOpen, Star, Smartphone, MapPin, ShoppingBag, UtensilsCrossed, Video, QrCode, CreditCard, MessageSquare, Zap, Bot } from "lucide-react"
+import { LayoutDashboard, Users, Settings, LogOut, Gift, Clock, Crown, ChevronRight, TrendingUp, BarChart3, FileText, Image, Share2, UserPlus, ChevronDown, BookOpen, Star, Smartphone, MapPin, ShoppingBag, UtensilsCrossed, Video, QrCode, CreditCard, MessageSquare, Zap, Bot, Sparkles } from "lucide-react"
 
 import { BrandLogo } from "@/components/brand-logo"
 
@@ -82,6 +82,7 @@ const mainNav: MainNavItem[] = [
   { name: "WA Booster + VIP Leads", href: "/dashboard/WAGroupBoosterPro", icon: MessageSquare, badge: "₹299/mo" },
   { name: "Smart POS Billing", href: "/dashboard/billing", icon: CreditCard, badge: "₹599/mo" },
   { name: "WhatsApp ChatBot", href: "/dashboard/chatbot", icon: Bot, badge: "AI BOT" },
+  { name: "AI Order Assistant", href: "/dashboard/ai-assistant", icon: Sparkles, badge: "NEW" },
 
   { name: "Customers CRM", href: "/dashboard/customers", icon: Users },
 
