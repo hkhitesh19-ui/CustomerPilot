@@ -1,11 +1,18 @@
 // CustomerPilot V12 — Queue Engine with Unified Communication Pipeline
 import { db } from "@/lib/db"
+import { normalizePhone } from "@/lib/utils"
 import { awardStampsForBill } from "@/lib/stamp-engine"
 import { QUEUE_TIMEOUT_BY_BUSINESS, RESERVATION_TIMEOUT_SECONDS, UNDO_WINDOW_SECONDS, canTransition } from "@/lib/queue-state-machine"
 import { CommunicationService } from "@/communication/services/CommunicationService"
 import { scheduleGoogleReviewRequest } from "@/lib/review-scheduler"
+import { resolveLoyaltyCategoryName } from "@/lib/loyalty-category-service"
 
-export const QUEUE_TIMEOUT_MINUTES = 5
+// V13 FIX: Increased default queue timeout from 5 min to 30 min.
+// 5 minutes was too short for real-world retail: merchants are busy at counter and cannot
+// approve a customer within 5 minutes consistently. This caused customers to silently expire
+// and disappear from the Live Queue dashboard before the merchant could tap "Bill & Reward".
+// The 30-minute default gives merchants adequate time to serve the customer physically first.
+export const QUEUE_TIMEOUT_MINUTES = 30
 
 export interface QueueJoinResult {
   queueId: string
@@ -21,33 +28,100 @@ export async function joinQueue(opts: {
   phone: string
   name?: string
   scanSource?: string
+  referralCode?: string
 }): Promise<QueueJoinResult> {
   const { merchantId, phone, name } = opts
 
+  const normPhone = normalizePhone(phone) || phone
+  const last10 = normPhone.slice(-10)
+
+  // 1. Look up pending referral by friend's phone (resilient matching with/without country code)
+  let pendingReferral = await db.referral.findFirst({
+    where: {
+      merchantId,
+      status: "pending",
+      OR: [
+        { friendPhone: normPhone },
+        { friendPhone: last10 },
+        { friendPhone: `+${normPhone}` },
+        { friendPhone: `91${last10}` }
+      ]
+    }
+  })
+
+  // 2. If not pre-registered by phone, check if a referralCode was supplied (e.g. via WhatsApp chat)
+  if (!pendingReferral && opts.referralCode) {
+    const cleanRef = opts.referralCode.trim().toUpperCase()
+    const referrer = await db.customer.findFirst({
+      where: { merchantId, referralCode: cleanRef, deletedAt: null }
+    })
+    const referrerPhone = referrer ? (normalizePhone(referrer.phone) || referrer.phone) : ""
+    if (referrer && referrerPhone !== normPhone && referrerPhone.slice(-10) !== last10) {
+      try {
+        pendingReferral = await db.referral.create({
+          data: {
+            merchantId,
+            referrerId: referrer.id,
+            friendPhone: normPhone,
+            status: "pending",
+            rewardType: "stamps",
+            rewardAmount: 1
+          }
+        })
+      } catch (_) {}
+    }
+  }
+
   let customer = await db.customer.findFirst({
-    where: { merchantId, phone },
+    where: {
+      merchantId,
+      OR: [
+        { phone },
+        { phone: normPhone },
+        { phone: last10 }
+      ]
+    },
   })
 
   const isNewCustomer = !customer
 
   if (!customer) {
-    const customerName = name || `Customer ${phone.slice(-4)}`
-    const referralCode = "CP-" + Math.random().toString(36).slice(2, 6).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase()
+    const merchant = await db.merchant.findUnique({
+      where: { id: merchantId },
+      select: { loyaltyCategoryNames: true }
+    })
+    const initialCategory = resolveLoyaltyCategoryName(merchant?.loyaltyCategoryNames, 0)
+    const customerName = name || `Customer ${normPhone.slice(-4)}`
+
+    const customerReferralCode = `CP-${normPhone.slice(-4)}${Math.random().toString(36).substring(2, 6).toUpperCase()}`
+
     customer = await db.customer.create({
       data: {
         merchantId,
         name: customerName,
-        phone,
-        acquisitionChan: "qr_scan",
-        referralCode,
+        phone: normPhone,
+        vipTier: initialCategory,
+        acquisitionChan: pendingReferral ? "referral" : "qr_scan",
+        referredById: pendingReferral ? pendingReferral.referrerId : null,
+        referralCode: customerReferralCode,
         whatsappOptIn: true,
         lastActiveAt: new Date(),
+        botState: "AWAITING_NAME_CONFIRMATION",
+        botStateUpdatedAt: new Date(),
       },
     })
 
+    // Link customer ID to the pending referral record
+    if (pendingReferral) {
+      await db.referral.update({
+        where: { id: pendingReferral.id },
+        data: { friendCustomerId: customer.id }
+      }).catch(() => {})
+    }
+
     // Dispatch Welcome WhatsApp via CommunicationService
     await CommunicationService.dispatch({
-      to: phone,
+      to: normPhone,
       templateName: "qr_welcome",
       variables: { name: customerName },
       metadata: { merchantId, customerId: customer.id }
@@ -62,6 +136,25 @@ export async function joinQueue(opts: {
       },
     })
   } else {
+    // If customer already exists, link pending referral if not yet linked
+    if (!customer.referredById && pendingReferral) {
+      await db.customer.update({
+        where: { id: customer.id },
+        data: {
+          referredById: pendingReferral.referrerId,
+          acquisitionChan: "referral"
+        }
+      }).catch(() => {})
+      customer.referredById = pendingReferral.referrerId
+    }
+
+    if (pendingReferral && !pendingReferral.friendCustomerId) {
+      await db.referral.update({
+        where: { id: pendingReferral.id },
+        data: { friendCustomerId: customer.id }
+      }).catch(() => {})
+    }
+
     await db.customer.update({
       where: { id: customer.id },
       data: { lastActiveAt: new Date() },
@@ -72,6 +165,28 @@ export async function joinQueue(opts: {
     where: { customerId: customer.id, status: "waiting" },
   })
   if (existingWaiting) {
+    // If prior queue entry expired without billing, revive it with a fresh active countdown
+    if (existingWaiting.expiresAt && existingWaiting.expiresAt <= new Date()) {
+      const revivedExpiresAt = new Date(Date.now() + QUEUE_TIMEOUT_MINUTES * 60 * 1000)
+      const updated = await db.waitingCustomer.update({
+        where: { id: existingWaiting.id },
+        data: {
+          scannedAt: new Date(),
+          expiresAt: revivedExpiresAt,
+          scanSource: opts.scanSource ?? "qr_whatsapp",
+        }
+      })
+      const position = await getQueuePosition(updated.id, merchantId)
+      return {
+        queueId: updated.id,
+        customerId: customer.id,
+        isNewCustomer: false,
+        customerName: customer.name,
+        position,
+        expiresAt: updated.expiresAt,
+      }
+    }
+
     return {
       queueId: existingWaiting.id,
       customerId: customer.id,
@@ -364,7 +479,18 @@ export async function getQueue(merchantId: string) {
   const waiting = await db.waitingCustomer.findMany({
     where: { merchantId, status: "waiting" },
     orderBy: { scannedAt: "desc" },
-    include: { customer: true },
+    include: { 
+      customer: {
+        include: {
+          referredBy: { select: { id: true, name: true, phone: true } },
+          referralsReceived: {
+            include: {
+              referrer: { select: { id: true, name: true, phone: true } }
+            }
+          }
+        }
+      } 
+    },
   })
 
   const now = new Date()
@@ -385,6 +511,8 @@ export async function getQueue(merchantId: string) {
       status: w.status,
       reservedBy: w.reservedById,
       reservationExpiresAt: w.reservationExpiresAt,
+      customer: w.customer,
+      referrer: (w.customer as any).referredBy || (w.customer as any).referralsReceived?.[0]?.referrer || null,
     }))
 }
 

@@ -1,61 +1,47 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { generateAIReviewReply } from '@/lib/ai-review-reply';
+import { generateAIReviewReply, getCleanMerchantName } from '@/lib/ai-review-reply';
 import { postReviewReplyToGBP } from '@/lib/google-reviews-service';
+import { hasModule } from '@/lib/feature-gate';
 
-const EVOLUTION_API_URL = process.env.EVOLUTION_API_URL || "http://200.97.170.53:8080";
-const EVOLUTION_API_KEY = process.env.EVOLUTION_API_KEY || "Evo_Api_Key_Secure_998877!";
-
-async function sendWhatsApp(merchantId: string, toPhone: string, text: string, template: string, customerId?: string) {
-  try {
-    const merchant = await db.merchant.findUnique({ where: { id: merchantId } });
-    const instanceName = merchant?.whatsappInstanceName || (merchant?.whatsappPhone ? `CP_M${merchant.whatsappPhone.replace(/\D/g, "")}` : "CP_M919033304707");
-    
-    const res = await fetch(`${EVOLUTION_API_URL}/message/sendText/${instanceName}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "apikey": EVOLUTION_API_KEY },
-      body: JSON.stringify({
-        number: toPhone,
-        text: text
-      })
-    });
-    const data = await res.json().catch(() => ({}));
-    
-    await db.whatsAppMessage.create({
-      data: {
-        merchantId,
-        customerId,
-        toPhone,
-        template,
-        body: text.substring(0, 500),
-        status: res.ok ? "sent" : "failed",
-        metaMessageId: data?.key?.id || `${template}_${Date.now()}`
-      }
-    }).catch(() => {});
-    
-    console.log(`[Review Post Action] ✉️ Sent ${template} to +${toPhone} via ${instanceName}`);
-  } catch (e: any) {
-    console.error(`[Review Post Action] WhatsApp error for ${template}:`, e.message);
-  }
-}
+// Stamps for Google Reviews are awarded manually by the merchant/cashier after verification.
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
     const { customerId, merchantId, reviewText, rating = 5 } = body;
 
-    if (!customerId || !merchantId) {
-      return NextResponse.json({ error: "customerId and merchantId are required" }, { status: 400 });
+    if (!merchantId) {
+      return NextResponse.json({ error: "merchantId is required" }, { status: 400 });
     }
 
-    const customer = await db.customer.findUnique({ where: { id: customerId } });
     const merchant = await db.merchant.findUnique({ where: { id: merchantId } });
-
-    if (!customer || !merchant) {
-      return NextResponse.json({ error: "Customer or Merchant not found" }, { status: 404 });
+    if (!merchant) {
+      return NextResponse.json({ error: "Merchant not found" }, { status: 404 });
     }
 
-    const finalReviewText = reviewText || "The cake was fresh, beautiful, and absolutely delicious. Highly recommended!";
+    let customer = customerId ? await db.customer.findUnique({ where: { id: customerId } }) : null;
+    if (!customer) {
+      // Find or create guest customer for public QR code reviews
+      const guestPhone = `guest_${merchantId.substring(0, 8)}`;
+      customer = await db.customer.findFirst({
+        where: { merchantId, phone: guestPhone }
+      });
+      if (!customer) {
+        customer = await db.customer.create({
+          data: {
+            merchantId,
+            name: "Counter Customer",
+            phone: guestPhone
+          }
+        });
+      }
+    }
+
+    const finalReviewText = reviewText || "The service and quality were fresh, beautiful, and absolutely delicious. Highly recommended!";
+
+    // Fetch Merchant's Active Reward Card Config first
+    const template = await db.stampCard.findFirst({ where: { merchantId, active: true } });
 
     // Check if customer already submitted a Google Review previously (Upsert support)
     const existingReview = await db.review.findFirst({
@@ -63,10 +49,15 @@ export async function POST(req: Request) {
       orderBy: { createdAt: "desc" }
     });
 
-    const isFirstTimeReview = !existingReview;
-    const bonusCount = isFirstTimeReview ? 2 : 0; // Award bonus stamps ONLY on first review submission
+    // Manual verification policy: 0 automatic stamps awarded here
+    const reviewBonusToAward = 0;
+    const photoBonusToAward = 0;
+    const totalBonusToAward = 0;
+    const bonusCount = 0;
+    const matchedPhotoUri: string | null = body?.photoUrl || null;
 
     let reviewRecord;
+
     if (existingReview) {
       reviewRecord = await db.review.update({
         where: { id: existingReview.id },
@@ -74,6 +65,7 @@ export async function POST(req: Request) {
           rating: Number(rating),
           aiDraft: finalReviewText,
           finalText: finalReviewText,
+          photoUrl: matchedPhotoUri || existingReview.photoUrl || null,
           status: "submitted",
           submittedAt: new Date()
         }
@@ -86,130 +78,119 @@ export async function POST(req: Request) {
           rating: Number(rating),
           aiDraft: finalReviewText,
           finalText: finalReviewText,
+          photoUrl: matchedPhotoUri || null,
+          photoBonusStamps: 0,
+          bonusStampsAwarded: 0,
           platform: "google",
           status: "submitted",
-          submittedAt: new Date(),
-          bonusStampsAwarded: bonusCount
+          submittedAt: new Date()
         }
       });
     }
 
-    // Check existing GoogleBusinessReview for this customer
-    const existingGbpReview = await db.googleBusinessReview.findFirst({
-      where: {
+    // Log review post attempt for audit (manual counter verification required)
+    await db.reviewBonusLog.create({
+      data: {
         merchantId,
-        reviewerName: customer.name || "VIP Member"
-      },
-      orderBy: { createdAt: "desc" }
-    });
+        customerId: customer.id,
+        reviewId: reviewRecord.id,
+        reviewerName: customer.name || "VIP Member",
+        stage: "MANUAL_COUNTER_CHECK",
+        photoUri: matchedPhotoUri,
+        matchConfidence: null,
+        decision: "MANUAL",
+        reason: "manual_merchant_verification",
+        recheckScheduled: false,
+        recheckAt: null,
+        retryCount: 0,
+        finalizedAt: new Date()
+      }
+    }).catch(err => console.error("[ReviewBonusLog] Creation error:", err.message));
 
-    let gbpReview;
-    if (existingGbpReview) {
-      gbpReview = await db.googleBusinessReview.update({
-        where: { id: existingGbpReview.id },
-        data: {
-          rating: Number(rating),
-          comment: finalReviewText,
-          status: "pending",
-          isReplied: false,
-          reviewReply: null,
-          createdAt: new Date()
-        }
-      });
-    } else {
-      gbpReview = await db.googleBusinessReview.create({
-        data: {
+    let replyText: string | null = null;
+
+    // Google Business Review & AI Auto-Reply (Only if AUTOREPLY module is enabled)
+    if (hasModule(merchant, "AUTOREPLY")) {
+      // Check existing GoogleBusinessReview for this customer
+      const existingGbpReview = await db.googleBusinessReview.findFirst({
+        where: {
           merchantId,
-          gbpReviewId: `g_rev_${customerId}_${Date.now()}`,
-          reviewerName: customer.name || "VIP Member",
-          rating: Number(rating),
-          comment: finalReviewText,
-          status: "pending",
-          isReplied: false,
-          createdAt: new Date()
-        }
+          reviewerName: customer.name || "VIP Member"
+        },
+        orderBy: { createdAt: "desc" }
       });
-    }
 
-    // 3. Award Bonus Stamps to customer stamp card (Only for first-time reviews)
-    if (isFirstTimeReview) {
-      const template = await db.stampCard.findFirst({ where: { merchantId, active: true } });
-      if (template) {
-        let card = await db.customerStampCard.findFirst({
-          where: { customerId: customer.id, stampCardId: template.id, completed: false, redeemed: false }
-        });
-        if (!card) {
-          card = await db.customerStampCard.create({
-            data: { customerId: customer.id, stampCardId: template.id, merchantId, stampsCollected: 0 }
-          });
-        }
+      let gbpReview;
+      const alreadyReplied = Boolean(existingGbpReview && existingGbpReview.isReplied && existingGbpReview.reviewReply);
 
-        for (let i = 0; i < bonusCount; i++) {
-          await db.stamp.create({
-            data: {
-              customerId: customer.id,
-              stampCardId: template.id,
-              customerStampCardId: card.id,
-              merchantId,
-              source: "review_bonus"
-            }
-          });
-        }
-
-        const newCount = Math.min(card.stampsCollected + bonusCount, template.stampsRequired);
-        await db.customerStampCard.update({
-          where: { id: card.id },
+      if (existingGbpReview) {
+        gbpReview = await db.googleBusinessReview.update({
+          where: { id: existingGbpReview.id },
           data: {
-            stampsCollected: newCount,
-            completed: newCount >= template.stampsRequired
+            rating: Number(rating),
+            comment: finalReviewText,
+            ...(alreadyReplied ? {} : {
+              status: "pending",
+              isReplied: false,
+              reviewReply: null
+            }),
+            updatedAt: new Date()
           }
         });
 
-        await db.customer.update({
-          where: { id: customer.id },
-          data: { lifetimeStamps: { increment: bonusCount } }
+        if (alreadyReplied) {
+          replyText = existingGbpReview.reviewReply;
+        }
+      } else {
+        gbpReview = await db.googleBusinessReview.create({
+          data: {
+            merchantId,
+            gbpReviewId: `g_rev_${customerId}_${Date.now()}`,
+            reviewerName: customer.name || "VIP Member",
+            rating: Number(rating),
+            comment: finalReviewText,
+            status: "pending",
+            isReplied: false,
+            createdAt: new Date()
+          }
+        });
+      }
+
+      // Generate & Post AI Owner Auto-Reply ONLY if review was not already replied
+      if (!alreadyReplied) {
+        const cleanName = getCleanMerchantName(merchant.name);
+        const city = merchant.city || merchant.address?.split(',').pop()?.trim() || "Vadodara";
+        const category = merchant.businessType || merchant.category || "fresh cakes and bakery products";
+        replyText = await generateAIReviewReply({
+          merchantName: cleanName,
+          locationOrArea: city,
+          category: category,
+          customerReview: finalReviewText,
+          rating: Number(rating),
+          reviewerName: customer.name || "VIP Member"
+        });
+
+        // Post AI Owner Auto-Reply back to Google Business Profile API & Update DB
+        const postSuccess = await postReviewReplyToGBP(merchant.id, gbpReview.gbpReviewId, replyText);
+
+        await db.googleBusinessReview.update({
+          where: { id: gbpReview.id },
+          data: {
+            isReplied: true,
+            reviewReply: replyText,
+            repliedAt: new Date(),
+            status: postSuccess ? "replied" : "replied"
+          }
         });
       }
     }
 
-    // 4. Generate AI Owner Auto-Reply
-    const city = merchant.address?.split(',').pop()?.trim() || "Vadodara";
-    const replyText = await generateAIReviewReply({
-      merchantName: merchant.name || "Cake Connection",
-      locationOrArea: city,
-      category: merchant.category || "Cake Shop",
-      customerReview: finalReviewText
-    });
-
-    // 5. Post AI Owner Auto-Reply back to Google Business Profile API & Update DB
-    const postSuccess = await postReviewReplyToGBP(merchant.id, gbpReview.gbpReviewId, replyText);
-
-    await db.googleBusinessReview.update({
-      where: { id: gbpReview.id },
-      data: {
-        isReplied: true,
-        reviewReply: replyText,
-        repliedAt: new Date(),
-        status: postSuccess ? "replied" : "pending"
-      }
-    });
-
-    // 6. Send WhatsApp confirmation to Customer (Bonus Stamps added)
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-    const walletUrl = `${appUrl}/wallet?c=${customer.id}&m=${merchant.id}`;
-    const customerMsg = `🎉 *Congratulations ${customer.name || "VIP"}!* ⭐\n\nThank you for posting your Google Review! We have credited 🎁 *+${bonusCount} Bonus Stamps* to your VIP Card!\n\nCheck your updated VIP Wallet:\n${walletUrl}`;
-    
-    await sendWhatsApp(merchant.id, customer.phone, customerMsg, 'review_bonus_reward', customer.id);
-
-    // 7. Send WhatsApp notification to Merchant
-    if (merchant.whatsappPhone) {
-      const merchantMsg = `⭐ *New 5-Star Google Review Received!* ⭐\n\n👤 *Customer:* ${customer.name}\n💬 *Review:* "${finalReviewText}"\n\n🤖 *AI Auto-Reply Sent:* "${replyText}"`;
-      await sendWhatsApp(merchant.id, merchant.whatsappPhone, merchantMsg, 'merchant_review_alert');
-    }
+    // Automatic WhatsApp wallet/bonus notifications and automatic stamp credits are disabled.
+    // Stamps for Google Reviews are awarded manually by the merchant after verification.
 
     return NextResponse.json({
       success: true,
-      bonusStamps: bonusCount,
+      bonusStamps: 0,
       aiReply: replyText,
       reviewId: reviewRecord.id
     });

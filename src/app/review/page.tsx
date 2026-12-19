@@ -1,11 +1,11 @@
-import { GoogleGenerativeAI } from "@google/generative-ai"
+import { redirect } from "next/navigation"
+import { hasModule } from "@/lib/feature-gate"
 import { db } from "@/lib/db"
 import { ReviewEditor } from "@/components/review/ReviewEditor"
+import { generateDynamicReviewDraft } from "@/lib/dynamic-review-engine"
+import { resolveMerchantKeywordProfile } from "@/lib/keyword-matrix"
 
 export const dynamic = "force-dynamic"
-
-// Basic fallback draft if AI fails
-const FALLBACK_DRAFT = "The products were fresh, beautiful, and absolutely delicious. Highly recommended!"
 
 export default async function ReviewPage({
   searchParams,
@@ -13,13 +13,15 @@ export default async function ReviewPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
   const params = await searchParams
-  const customerId = typeof params.c === 'string' ? params.c : undefined
-  const merchantId = typeof params.m === 'string' ? params.m : undefined
+  const customerId = typeof params.c === "string" ? params.c : undefined
+  const merchantId = typeof params.m === "string" ? params.m : undefined
 
-  if (!customerId || !merchantId) {
+  if (!merchantId) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4 text-center">
-        <div className="text-slate-400">Invalid Review Link.</div>
+      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center p-4 text-center">
+        <div className="p-6 bg-white border border-[#DADCE0] rounded-2xl shadow-xs text-sm font-medium text-[#5F6368] max-w-sm">
+          Invalid Review Link. Merchant ID is required.
+        </div>
       </div>
     )
   }
@@ -28,191 +30,221 @@ export default async function ReviewPage({
     where: { id: merchantId }
   })
 
-  const googleConnection = await db.merchantGoogleConnection.findUnique({
-    where: { merchantId: merchantId }
-  })
-
-  const customer = await db.customer.findUnique({
-    where: { id: customerId },
-    include: { bills: { orderBy: { createdAt: 'desc' }, take: 5 } }
-  })
-
-  if (!merchant || !customer) {
+  if (!merchant) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4 text-center">
-        <div className="text-slate-400">Store or Customer not found.</div>
+      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center p-4 text-center">
+        <div className="p-6 bg-white border border-[#DADCE0] rounded-2xl shadow-xs text-sm font-medium text-[#5F6368] max-w-sm">
+          Store not found. Please verify the QR code.
+        </div>
       </div>
     )
   }
 
-  // Extract actual purchased product from customer bills
-  let productName = ""
-  for (const bill of customer.bills || []) {
-    if (bill.notes) {
-      const match = bill.notes.match(/Product:\s*([^|]+)/i)
-      if (match && match[1]?.trim()) {
-        productName = match[1].trim()
-        break
-      } else if (!bill.notes.includes("Visit #") && !bill.notes.includes("Approved by")) {
-        productName = bill.notes.trim()
-        break
+  const googleConnection = await db.merchantGoogleConnection.findUnique({
+    where: { merchantId: merchantId }
+  })
+
+  const customer = customerId
+    ? await db.customer.findUnique({
+        where: { id: customerId },
+        include: { bills: { orderBy: { createdAt: "desc" }, take: 5 } }
+      })
+    : null
+
+  const rawItemParam = typeof params.item === "string" ? params.item : (typeof params.product === "string" ? params.product : undefined)
+  // Extract actual purchased product from customer bills if available, or URL param
+  let productName = rawItemParam?.trim() || ""
+  if (!productName && customer) {
+    for (const bill of customer.bills || []) {
+      if (bill.notes) {
+        const match = bill.notes.match(/Product:\s*([^|]+)/i)
+        if (match && match[1]?.trim()) {
+          productName = match[1].trim()
+          break
+        } else if (!bill.notes.includes("Visit #") && !bill.notes.includes("Approved by")) {
+          productName = bill.notes.trim()
+          break
+        }
       }
     }
   }
 
-  const city = merchant.address?.split(',').pop()?.trim() || "Vadodara"
-  const businessCategory = merchant.category?.trim() || merchant.businessType || "Cake Shop"
-  const cleanBizName = (merchant.name || "Cake Connection").trim()
+  // Fetch authentic merchant menu items for dynamic spotlight rotation
+  const menuItems = (db as any).menuItem?.findMany
+    ? await (db as any).menuItem.findMany({
+    where: { merchantId: merchant.id, isAvailable: true },
+    select: { name: true },
+    take: 20
+  }).catch(() => [])
+    : []
 
-  // Generate dynamic AI draft using Gemini with Strict Indian Review Prompt
-  let dynamicDraft = FALLBACK_DRAFT
-  try {
-    const apiKey = process.env.GEMINI_API_KEY
-    if (apiKey) {
-      const genAI = new GoogleGenerativeAI(apiKey)
-      const model = genAI.getGenerativeModel({ 
-        model: "gemini-flash-latest",
-        generationConfig: { temperature: 0.85 }
-      })
-      
-      const prompt = `Act as a real Indian customer writing a genuine Google review.
+  const businessCategory = merchant.businessType?.trim() || merchant.category?.trim() || "Retail Store"
+  const menuItemNames = menuItems.map((m: { name: string }) => m.name)
 
-Business Details:
-- Business Name: ${cleanBizName}
-- Category: ${businessCategory}
-- City: ${city}
-- Purchased Product/Service: ${productName}
+  // Resolve keywordProfile & extract Top 5 Hero Chips for customer 1-tap review
+  const kwProfile = resolveMerchantKeywordProfile({
+    id: merchant.id,
+    name: merchant.name,
+    category: merchant.category,
+    businessType: merchant.businessType,
+    city: merchant.city || undefined,
+    address: merchant.address || undefined,
+    keywordProfile: (merchant as any).keywordProfile || null
+  })
 
-Write a natural 3-4 lines Google review in simple Indian English.
+  // Extract up to 10 Bestseller Services and up to 10 Bestseller Products
+  const heroServices: string[] = Array.isArray(kwProfile.heroServices) && kwProfile.heroServices.length > 0
+    ? kwProfile.heroServices.slice(0, 10)
+    : []
 
-STRICT RULES
+  const heroProducts: string[] = Array.isArray(kwProfile.heroProducts) && kwProfile.heroProducts.length > 0
+    ? kwProfile.heroProducts.slice(0, 10)
+    : []
 
-1. NEVER invent or assume any fact.
-   - Mention the purchased product/service ONLY if [Product/Service Name] is provided.
-   - If it is empty, never guess any product or service. Mention only the business category naturally.
-
-2. Never mention any incorrect product, flavour, service, staff member, offer, price, event, visit history, or experience.
-
-3. Never use relative time references such as:
-   - today
-   - yesterday
-   - recently
-   - last week
-   - first visit
-   - second visit
-   - again
-   - this time
-   unless explicitly provided.
-
-4. Write only from the customer's experience.
-
-5. Keep the tone completely human, casual and believable.
-   Never sound like an advertisement.
-
-6. Naturally mention BOTH:
-   - ${cleanBizName}
-   - ${city}
-
-7. Improve local SEO naturally by using ONE OR TWO relevant local search phrases in every review.
-
-Examples (DO NOT always use these):
-- cake shop in ${city}
-- birthday cake in ${city}
-- custom cake in ${city}
-- fresh cakes in ${city}
-- designer cakes in ${city}
-- anniversary cake in ${city}
-- bakery in ${city}
-- dessert shop in ${city}
-- pastry shop in ${city}
-- online cake delivery in ${city}
-- same day cake delivery in ${city}
-- celebration cakes in ${city}
-- delicious cakes in ${city}
-
-8. IMPORTANT:
-Rotate SEO keywords naturally.
-Do NOT repeatedly use the same keyword combination.
-Generate different keyword variations every time depending on the review context.
-
-9. Mention only ONE SEO phrase naturally.
-Occasionally use TWO if it fits naturally.
-Never stuff keywords.
-
-10. Vary every review by changing:
-- sentence structure
-- opening sentence
-- vocabulary
-- review angle
-- writing style
-- ending
-- SEO keyword used
-
-11. Focus naturally on one or more:
-- product quality
-- freshness
-- taste
-- service
-- staff behaviour
-- packaging
-- cleanliness
-- value for money
-- overall experience
-
-12. Avoid AI-style and marketing phrases such as:
-- Best in the city
-- World class
-- Premium experience
-- Outstanding
-- Highly recommended to everyone
-- Number one
-- Perfect in every way
-unless they naturally fit the customer's experience.
-
-13. Every review must look completely human-written and unique.
-Avoid repeated sentence patterns across multiple generations.
-
-Output ONLY the review text.`
-      
-      const result = await model.generateContent(prompt)
-      const response = await result.response
-      dynamicDraft = response.text().trim().replace(/^["']|["']$/g, '')
-    }
-  } catch (error) {
-    console.error("AI Generation failed, using fallback:", error)
+  let heroChips: string[] = [...heroServices, ...heroProducts]
+  if (heroChips.length === 0 && kwProfile.allowedSeoEntities) {
+    heroChips = kwProfile.allowedSeoEntities.slice(0, 10)
+  }
+  if (productName && !heroChips.includes(productName)) {
+    heroChips.unshift(productName)
   }
 
-  let googlePlaceId: string | null = googleConnection?.placeId || null
-  let googleReviewLink: string | null = googleConnection?.googleReviewUrl || null
+  // Fetch authentic real past Google reviews for few-shot style inspiration
+  const realReviews = (db as any).googleBusinessReview?.findMany
+    ? await (db as any).googleBusinessReview.findMany({
+        where: { merchantId: merchant.id, rating: { gte: 4 }, comment: { not: null } },
+        take: 3,
+        orderBy: { createdAt: "desc" },
+        select: { comment: true }
+      }).catch(() => [])
+    : []
+  const pastPublicReviews: string[] = realReviews
+    .map((r: { comment: string | null }) => r.comment!)
+    .filter((c: string) => typeof c === "string" && c.trim().length > 10)
 
-  if (googlePlaceId === "manual_url") {
-    googleReviewLink = googleConnection?.address || googleConnection?.googleReviewUrl || null
+  // Generate dynamic, anti-repetitive AI / multi-angle rotating drafts
+  const draftOptions = await generateDynamicReviewDraft({
+    merchantId: merchant.id,
+    businessCategory: kwProfile.categoryKey || businessCategory,
+    businessType: merchant.businessType || undefined,
+    productName,
+    merchantName: merchant.name,
+    menuItems: menuItemNames,
+    seed: Math.random().toString(36),
+    merchantKeywordProfile: (merchant as any).keywordProfile || null,
+    merchantCity: merchant.city || undefined,
+    merchantAddress: merchant.address || undefined,
+    pastPublicReviews
+  })
+
+  const dynamicDraft = draftOptions.draft1
+
+  let googlePlaceId: string | null = googleConnection?.placeId || null
+  let googleReviewLink: string | null = googleConnection?.googleReviewUrl || merchant.googleReviewLink || null
+
+  if (!googlePlaceId && googleReviewLink && googleReviewLink.includes("placeid=")) {
+    try {
+      const match = googleReviewLink.match(/placeid=([^&]+)/)
+      if (match && match[1]) {
+        googlePlaceId = match[1]
+      }
+    } catch (_) {}
+  }
+
+  if (googlePlaceId === "manual_url" || googlePlaceId === "ChIJnv3BJRZhpx5DLTbjrz7FNVdlt19") {
+    googleReviewLink = googleConnection?.address || googleConnection?.googleReviewUrl || merchant.googleReviewLink || null
     googlePlaceId = null
   }
 
+  // Fail-safe Google Maps Search fallback if no review link or placeId exists
+  const fallbackMapsSearchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${merchant.name} ${merchant.address || merchant.city || ''}`.trim())}`
+  if (googleReviewLink && googleReviewLink.includes("ChIJnv3BJRZhpx5DLTbjrz7FNVdlt19")) {
+    googleReviewLink = fallbackMapsSearchUrl
+    googlePlaceId = null
+  }
+  if (!googleReviewLink && !googlePlaceId) {
+    googleReviewLink = fallbackMapsSearchUrl
+  }
+
+  // Merchants without the AI Google Review (REVIEWS) module go straight to their normal Google Review link.
+  if (!hasModule(merchant, "REVIEWS")) {
+    redirect(googleReviewLink || fallbackMapsSearchUrl)
+  }
+
   // Fetch existing review if customer already posted previously
-  const existingReview = await db.review.findFirst({
-    where: { merchantId, customerId },
-    orderBy: { createdAt: "desc" }
+  const existingReview = customerId
+    ? await db.review.findFirst({
+        where: { merchantId, customerId },
+        orderBy: { createdAt: "desc" }
+      })
+    : null
+
+  // Fetch active stamp card configuration to display exact bonus stamps
+  const stampCard = await db.stampCard.findFirst({
+    where: { merchantId, active: true }
   })
+  const isLoyaltyEnabled = hasModule(merchant, "LOYALTY") && !!stampCard?.active
+  const googleReviewBonus = stampCard?.googleReviewBonus ?? 0
+  const photoBonus = stampCard?.photoBonus ?? 0
   const existingReviewText = existingReview?.finalText || existingReview?.aiDraft || null
-  
+  const hasPreviousPhoto = !!(existingReview?.photoUrl)
+
+  const v2MemoryEnabled = process.env.REVIEW_V2_MEMORY_ENABLED === "true"
+  let v2Offerings: Array<{ id: string; displayName: string; subType?: string }> = []
+  if (v2MemoryEnabled) {
+    try {
+      const rows = await (db as any).merchantVerifiedOffering.findMany({
+        where: { merchantId: merchant.id, isActive: true },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+        take: 15,
+        select: { id: true, displayName: true, subType: true },
+      })
+      v2Offerings = Array.isArray(rows)
+        ? rows.map((r: any) => ({
+            id: String(r.id),
+            displayName: String(r.displayName),
+            subType: r.subType ? String(r.subType) : undefined,
+          }))
+        : []
+    } catch (e) {
+      console.warn("[ReviewPage V2] Failed to fetch v2Offerings (fail-open):", e)
+    }
+  }
+
   return (
     <ReviewEditor 
       initialDraft={dynamicDraft}
+      draftOptions={draftOptions}
       existingReviewText={existingReviewText}
       merchant={{
         id: merchant.id,
         name: merchant.name,
+        address: merchant.address,
         logoUrl: merchant.logoUrl,
         googleReviewLink: googleReviewLink,
         googlePlaceId: googlePlaceId
       }} 
       customer={{
-        id: customer.id,
-        name: customer.name
+        id: customer?.id || "",
+        name: customer?.name || "VIP"
       }} 
+      bonusInfo={{
+        googleReviewBonus,
+        photoBonus,
+        hasPreviousPhoto,
+        rewardName: stampCard?.rewardName || "FREE Reward",
+        stampsRequired: stampCard?.stampsRequired || 10
+      }}
+      category={businessCategory}
+      productName={productName}
+      isLoyaltyEnabled={isLoyaltyEnabled}
+      heroChips={heroChips}
+      heroServices={heroServices}
+      heroProducts={heroProducts}
+      v2MemoryEnabled={v2MemoryEnabled}
+      v2Offerings={v2Offerings}
+      initialMemoryLogId={(draftOptions as any)?.memoryLogId ?? null}
+      ownerWhatsAppPhone={(merchant as any).whatsappPhone || null}
     />
   )
 }
-// Force rebuild 2

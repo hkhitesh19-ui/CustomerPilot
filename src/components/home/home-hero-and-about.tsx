@@ -1,0 +1,163 @@
+'use client'
+
+import Link from 'next/link'
+import { Monitor, Smartphone, ShoppingCart, TrendingUp, ArrowRight } from 'lucide-react'
+import { CountUp } from '@/components/count-up'
+
+const HERO_BADGES = [
+  { label: 'Custom\nDesign', icon: Monitor, bg: 'bg-pink-100 text-pink-600 border-pink-200' },
+  { label: 'Mobile\nFriendly', icon: Smartphone, bg: 'bg-purple-100 text-purple-600 border-purple-200' },
+  { label: 'E-Commerce\nReady', icon: ShoppingCart, bg: 'bg-rose-100 text-rose-600 border-rose-200' },
+  { label: 'Grow\nYour Sales', icon: TrendingUp, bg: 'bg-blue-100 text-blue-600 border-blue-200' },
+]
+
+export function HomeHeroAndAbout() {
+  return (
+    <>
+      {/* 1. FULL-BLEED OTOMARKET-STYLE HERO (Seamless pastel wave + 4 badges + GET STARTED pill + blended 5-phone stage) */}
+      <section className="relative w-full overflow-hidden bg-gradient-to-r from-[#FCEEF7] via-[#F2F0FF] to-[#D4E3FF] border-b border-slate-200/60">
+        <div className="max-w-[1320px] mx-auto px-6 lg:px-10 py-10 lg:py-12 grid lg:grid-cols-12 gap-6 items-center">
+          <div className="lg:col-span-5 space-y-4 z-10">
+            <p className="text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.26em] text-slate-600">
+              MODERN &nbsp;|&nbsp; RESPONSIVE &nbsp;|&nbsp; E-COMMERCE READY
+            </p>
+
+            <h1 className="text-4xl sm:text-5xl xl:text-[3.35rem] font-black tracking-tight text-[#0B123D] leading-[1.06]">
+              Build Your{' '}
+              <span className="bg-gradient-to-r from-[#5B21B6] via-[#9333EA] to-[#EC4899] bg-clip-text text-transparent">
+                Digital Presence
+              </span>
+              <br />
+              With a Powerful{' '}
+              <span className="relative inline-block">
+                Website
+                <span className="block h-1 w-24 bg-[#EC4899] rounded-full mt-1" />
+              </span>
+            </h1>
+
+            <p className="text-sm font-semibold text-slate-700 max-w-md">
+              We Don&apos;t Just Build Premium Websites — We Build Custom{' '}
+              <strong className="text-[#0943A6]">Sales Machines</strong> tailored to your exact
+              requirements.
+            </p>
+
+            {/* 4 Pastel Circular Icon Badges (Ditto otomarket.in) */}
+            <div className="grid grid-cols-4 gap-3 max-w-md pt-1">
+              {HERO_BADGES.map((b) => {
+                const Icon = b.icon
+                return (
+                  <div key={b.label} className="flex flex-col items-center text-center gap-1.5">
+                    <div
+                      className={`w-12 h-12 rounded-full border ${b.bg} flex items-center justify-center shadow-xs`}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <span className="text-[11px] font-bold text-slate-800 whitespace-pre-line leading-tight">
+                      {b.label}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+
+            {/* Single Pink-to-Blue Gradient Pill CTA (Ditto otomarket.in GET STARTED ->) */}
+            <div className="pt-2">
+              <a
+                href="#packages"
+                className="inline-flex items-center gap-2 bg-gradient-to-r from-[#EC4899] via-[#9333EA] to-[#2563EB] hover:opacity-95 text-white text-xs sm:text-sm font-black uppercase tracking-wider px-8 py-3.5 rounded-full shadow-lg transition"
+              >
+                <span>GET STARTED</span>
+                <ArrowRight className="w-4 h-4" />
+              </a>
+            </div>
+          </div>
+
+          <div className="lg:col-span-7 flex justify-center lg:justify-end">
+            <img
+              src="/images/home/hero-phones-stage.jpg"
+              alt="5 Custom eCommerce and Business Website Mockups"
+              className="w-full max-w-[760px] h-auto max-h-[430px] object-contain mix-blend-multiply select-none"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 2. SECTION HEADING DIVIDER (Ditto "Website Designing Company" + short black underline) */}
+      <div className="bg-white py-9 text-center">
+        <h2 className="text-2xl sm:text-3xl font-black text-black tracking-tight">
+          Website Designing Company
+        </h2>
+        <div className="w-36 h-[3px] bg-black mx-auto mt-3" />
+      </div>
+
+      {/* 3. ABOUT US SECTION (Ditto #F0F0F0 light gray background + staggered overlapping white card) */}
+      <section id="about" className="bg-[#F0F0F0] py-16">
+        <div className="max-w-[1060px] mx-auto px-4 sm:px-8 grid lg:grid-cols-12 gap-0 items-start">
+          <div className="lg:col-span-6 lg:mt-8">
+            <div className="overflow-hidden shadow-md bg-white">
+              <img
+                src="/images/home/about-team.jpg"
+                alt="CustomerPilot Website Engineering Team"
+                className="w-full h-64 sm:h-72 object-cover"
+              />
+            </div>
+          </div>
+
+          <div className="lg:col-span-6 lg:-ml-16 z-10 mt-4 lg:mt-0">
+            <div className="bg-white p-7 sm:p-9 shadow-xl space-y-3.5">
+              <h2 className="text-2xl sm:text-3xl font-black text-[#0B123D] uppercase tracking-tight">
+                ABOUT US
+              </h2>
+              <p className="text-sm text-slate-700 leading-relaxed">
+                Welcome to <strong className="text-[#0943A6]">CustomerPilot</strong> Website Design
+                &amp; Sales Machine Studio. We create all kinds of websites — we build websites you
+                can be proud of, engineered around your exact requirements to generate leads,
+                bookings, and online orders.
+              </p>
+              <p className="text-sm text-slate-700 leading-relaxed">
+                <strong>Web Design &amp; Development</strong> — We build high-converting Dynamic,
+                eCommerce, Booking, and 3D Interactive websites.
+                <br />
+                <strong>Growth OS Integration</strong> — Plug your website directly into our{' '}
+                <Link href="/growth-os" className="text-[#0943A6] font-bold underline">
+                  CustomerPilot Growth OS
+                </Link>{' '}
+                (WhatsApp Loyalty, AI Google Reviews &amp; Smart POS).
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. METRICS / COUNTER BAR (Ditto Dark Navy #0B123D band) */}
+      <section className="bg-[#0B123D] text-white py-12">
+        <div className="max-w-[1140px] mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+          <div>
+            <p className="text-sm font-bold text-slate-200 mb-1">Years</p>
+            <div className="text-4xl font-black text-white">
+              <CountUp end={10} suffix="+" />
+            </div>
+          </div>
+          <div>
+            <p className="text-sm font-bold text-slate-200 mb-1">Happy Clients</p>
+            <div className="text-4xl font-black text-white">
+              <CountUp end={1200} suffix="+" />
+            </div>
+          </div>
+          <div>
+            <p className="text-sm font-bold text-slate-200 mb-1">Startup Growth</p>
+            <div className="text-4xl font-black text-white">
+              <CountUp end={10} suffix="+" />
+            </div>
+          </div>
+          <div>
+            <p className="text-sm font-bold text-slate-200 mb-1">Core Engines</p>
+            <div className="text-4xl font-black text-white">
+              <CountUp end={6} suffix="+" />
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
+  )
+}

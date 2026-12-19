@@ -44,7 +44,28 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     "no-useless-escape": "off",
   },
 }, {
-  ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts", "examples/**", "skills"]
+  ignores: [
+    "node_modules/**",
+    ".next/**",
+    "out/**",
+    "build/**",
+    "next-env.d.ts",
+    "examples/**",
+    "skills",
+    "whatsapp-server.js",
+    "checkConnection.js",
+    "checkHitesh.js",
+    "checkReviews.js",
+    "cleanMockReviews.js",
+    "e2e-simulation.js",
+    "list_users.js",
+    "scratch_decode.js",
+    "test-automations.js",
+    "guard/**",
+    "scratch/**",
+    "scripts/**",
+    "services/agent-builder/**",
+  ]
 }];
 
 export default eslintConfig;

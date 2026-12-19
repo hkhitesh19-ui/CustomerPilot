@@ -1,15 +1,43 @@
 // CustomerPilot V5 — API helpers
 import { db } from "@/lib/db"
-
-import { headers } from "next/headers"
+import { headers, cookies } from "next/headers"
+import { jwtVerify } from "jose"
+import { getJwtSecret } from "@/lib/jwt-secret"
 
 export async function getAuthenticatedMerchant() {
   try {
     const headerStore = await headers()
-    const merchantId = headerStore.get('x-merchant-id')
-    if (merchantId) {
+    let merchantId = headerStore.get('x-merchant-id')
+    let userRole = headerStore.get('x-user-role')
+
+    if (!merchantId) {
+      try {
+        const cookieStore = await cookies()
+        const token = cookieStore.get('token')?.value
+        if (token) {
+          const { payload } = await jwtVerify(token, new TextEncoder().encode(getJwtSecret()))
+          merchantId = (payload.merchantId as string) || null
+          userRole = (payload.role as string) || null
+        }
+      } catch {
+        // Token invalid or absent
+      }
+    }
+
+    if (merchantId && merchantId !== 'admin_merchant') {
       const merchant = await db.merchant.findUnique({ where: { id: merchantId } })
       if (merchant) return merchant
+    }
+
+    // If Super Admin without a specific merchant, fallback to CustomerPilot HQ or primary merchant
+    if (userRole === 'super_admin' || merchantId === 'admin_merchant') {
+      const customerPilot = await db.merchant.findUnique({ where: { id: 'cmw1vwviv06f3kvwlkx62ghap' } })
+      if (customerPilot) return customerPilot
+      const primaryMerchant = await db.merchant.findFirst({
+        where: { status: 'active' },
+        orderBy: { createdAt: 'asc' }
+      })
+      if (primaryMerchant) return primaryMerchant
     }
   } catch {
     // If called outside Next.js request context

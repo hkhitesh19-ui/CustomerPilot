@@ -5,79 +5,80 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/hooks/use-toast"
-import { CheckCircle2, Search, MapPin, Store, Star, ExternalLink, RefreshCw, Zap, ShieldCheck, Link2 } from "lucide-react"
+import { CheckCircle2, Search, MapPin, Store, Star, ExternalLink, RefreshCw, Zap, ShieldCheck, Link2, Sparkles } from "lucide-react"
 import { useDashboardState } from "@/hooks/use-dashboard-state"
 import { BulkReplyModal } from "@/components/bulk-reply-modal"
+import { GoogleReviewDelaySettings } from "@/components/google-review-delay-settings"
 
 export function GoogleBusinessIntegration({ merchantId }: { merchantId: string }) {
   const { data, refetch } = useDashboardState()
   const { toast } = useToast()
 
-  const [searchQuery, setSearchQuery] = useState("")
-  const [searchResults, setSearchResults] = useState<any[]>([])
-  const [isSearching, setIsSearching] = useState(false)
-  const [isConnecting, setIsConnecting] = useState(false)
-  
+  const [mapsUrlInput, setMapsUrlInput] = useState("")
+  const [isResolving, setIsResolving] = useState(false)
+  const [showUpdateBox, setShowUpdateBox] = useState(false)
+
   const connection = data?.merchantGoogleConnections?.[0]
   const merchant = data?.merchant
 
-  const handleSearch = async () => {
-    if (!searchQuery.trim()) return
-
-    // Allow direct URL connection
-    if (searchQuery.trim().startsWith("http")) {
-      const url = searchQuery.trim()
-      setSearchResults([{
-        placeId: "manual_url",
-        name: merchant?.name || "My Google Business Profile",
-        formattedAddress: url,
-        isManualEntry: true
-      }])
+  // Suggestion 1A: Direct Google Maps Share Link Box (No Google Login Required)
+  const handleAttachMapsLink = async () => {
+    const raw = mapsUrlInput.trim()
+    if (!raw) {
+      toast({
+        title: "Link Required",
+        description: "Please paste your Google Maps share link (e.g. maps.app.goo.gl/...) or business name.",
+        variant: "destructive"
+      })
       return
     }
 
-    setIsSearching(true)
+    setIsResolving(true)
     try {
-      const res = await fetch(`/api/google-business/search?q=${encodeURIComponent(searchQuery)}`, {
-        headers: { "x-merchant-id": merchantId }
-      })
-      const json = await res.json()
-      if (!res.ok) throw new Error(json.error || "Failed to search")
-      setSearchResults(json.results || [])
-      if (json.results?.length === 0) {
-        toast({ title: "No results", description: "Try searching with city name (e.g. 'Central Cafe Mumbai')" })
-      }
-    } catch (e: any) {
-      toast({ title: "Search Error", description: e.message, variant: "destructive" })
-    } finally {
-      setIsSearching(false)
-    }
-  }
-
-  const handleConnect = async (place: any) => {
-    setIsConnecting(true)
-    try {
-      const res = await fetch("/api/google-business/connect", {
+      // 1. Resolve Maps URL or query to Place ID and verified store details
+      const resolveRes = await fetch("/api/google-business/resolve-maps-url", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-merchant-id": merchantId },
-        body: JSON.stringify({ 
-          placeId: place.placeId, 
-          placeName: place.name, 
-          address: place.formattedAddress,
-          reviewUrl: place.formattedAddress?.startsWith("http") ? place.formattedAddress : undefined
+        body: JSON.stringify({ url: raw, storeName: merchant?.name })
+      })
+      const resolved = await resolveRes.json().catch(() => null)
+
+      if (!resolveRes.ok || !resolved?.data?.placeId) {
+        throw new Error(resolved?.error || "Could not resolve Google Place ID from the provided link.")
+      }
+
+      const { placeId, placeName, address, googleReviewUrl } = resolved.data
+
+      // 2. Connect and save to database
+      const connectRes = await fetch("/api/google-business/connect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-merchant-id": merchantId },
+        body: JSON.stringify({
+          placeId,
+          placeName,
+          address,
+          reviewUrl: googleReviewUrl
         }),
       })
-      const json = await res.json()
-      if (!res.ok) throw new Error(json.error || "Failed to connect")
-      
-      toast({ title: "Connected!", description: json.message })
-      setSearchResults([])
-      setSearchQuery("")
+      const connectJson = await connectRes.json().catch(() => null)
+      if (!connectRes.ok) throw new Error(connectJson?.error || "Failed to attach location")
+
+      toast({
+        title: "Google Location Attached! ✅",
+        description: `Connected to "${placeName}" with Place ID ${placeId.slice(0, 15)}...`
+      })
+
+      setMapsUrlInput("")
+      setShowUpdateBox(false)
       refetch()
     } catch (e: any) {
-      toast({ title: "Connection Error", description: e.message, variant: "destructive" })
+      toast({
+        title: "Connection Failed",
+        description: e.message || "Please check the Google Maps link and try again.",
+        variant: "destructive"
+      })
     } finally {
-      setIsConnecting(false)
+      setIsResolving(false)
     }
   }
 
@@ -91,15 +92,17 @@ export function GoogleBusinessIntegration({ merchantId }: { merchantId: string }
 
   return (
     <Card className="border-border">
-      <CardHeader>
+      <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="flex items-center gap-2">
-              <Star className="w-5 h-5 text-amber-500 fill-amber-500" />
-              Google Business Profile (GBP)
+            <CardTitle className="text-xl sm:text-2xl font-black flex items-center gap-2.5 text-slate-900 dark:text-slate-100 tracking-tight">
+              <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-500">
+                <Star className="w-5 h-5 fill-amber-500" />
+              </div>
+              Google Business Profile Integration
             </CardTitle>
-            <CardDescription>
-              Connect your Google Business Profile to auto-sync Google Reviews and enable instant AI replies.
+            <CardDescription className="text-xs mt-1">
+              Connect your Google Business Profile to auto-sync reviews and generate targeted QR review standees.
             </CardDescription>
           </div>
           {connection && (
@@ -110,36 +113,36 @@ export function GoogleBusinessIntegration({ merchantId }: { merchantId: string }
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-5">
         {connection ? (
-          <div className="p-5 border rounded-2xl bg-gradient-to-br from-slate-900/80 to-slate-950/80 border-slate-800 space-y-5">
+          <div className="p-5 border rounded-2xl bg-gradient-to-br from-blue-50/60 via-white to-slate-50 border-blue-200/60 dark:from-slate-900/80 dark:to-slate-950/80 dark:border-slate-800 space-y-4 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
               <div className="flex items-start gap-3.5">
-                <div className="p-3 bg-blue-500/10 border border-blue-500/30 text-blue-400 rounded-xl">
+                <div className="p-3 bg-blue-500/10 border border-blue-500/30 text-blue-500 dark:text-blue-400 rounded-xl">
                   <Store className="w-6 h-6" />
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-lg text-slate-100">
+                    <h3 className="font-bold text-lg text-slate-900 dark:text-slate-100">
                       {(() => {
                         const rawName = connection.placeName || merchant?.name || "Connected Profile";
                         const match = rawName.match(/^[^:,;|]+/);
                         return match ? match[0].trim() : rawName;
                       })()}
                     </h3>
-                    <span className="px-2 py-0.5 text-[10px] font-bold bg-emerald-500/20 text-emerald-400 rounded-md border border-emerald-500/30">
+                    <span className="px-2 py-0.5 text-[10px] font-bold bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 rounded-md border border-emerald-500/30">
                       Verified
                     </span>
                   </div>
 
-                  <p className="text-slate-400 flex items-center gap-1 text-xs">
-                    <MapPin className="w-3.5 h-3.5 text-slate-500" /> {connection.address || "Live Location"}
+                  <p className="text-slate-600 dark:text-slate-400 flex items-center gap-1 text-xs">
+                    <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0" /> {connection.address || "Live Location"}
                   </p>
 
                   <div className="flex flex-wrap gap-2 pt-2 text-xs">
-                    <span className="inline-flex items-center gap-1 text-slate-400 bg-slate-800/80 px-2.5 py-1 rounded-lg border border-slate-700">
+                    <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/80 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
                       <span className="text-slate-500 font-medium">Place ID:</span> 
-                      <code className="text-emerald-400 font-mono text-[11px]">{connection.placeId || "Live API"}</code>
+                      <code className="text-emerald-600 dark:text-emerald-400 font-mono text-[11px] font-semibold">{connection.placeId || "Live API"}</code>
                     </span>
 
                     {(connection.googleReviewUrl || connection.address?.startsWith("http")) && (
@@ -147,7 +150,7 @@ export function GoogleBusinessIntegration({ merchantId }: { merchantId: string }
                         href={connection.googleReviewUrl || connection.address} 
                         target="_blank" 
                         rel="noreferrer" 
-                        className="inline-flex items-center gap-1 text-blue-400 hover:text-blue-300 bg-blue-950/40 px-2.5 py-1 rounded-lg border border-blue-800/50 hover:underline"
+                        className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 bg-blue-50 dark:bg-blue-950/40 px-2.5 py-1 rounded-lg border border-blue-200 dark:border-blue-800/50 hover:underline font-medium"
                       >
                         <ExternalLink className="w-3.5 h-3.5" /> Open Google Review Link
                       </a>
@@ -156,100 +159,159 @@ export function GoogleBusinessIntegration({ merchantId }: { merchantId: string }
                 </div>
               </div>
 
-              <Button 
-                variant="destructive" 
-                size="sm" 
-                onClick={async () => {
-                  try {
-                    await fetch(`/api/google-business/disconnect`, {
-                      method: "POST",
-                      headers: { "x-merchant-id": merchantId }
-                    })
-                    refetch()
-                    toast({ title: "Disconnected", description: "Google Business Profile disconnected." })
-                  } catch (e) {
-                    toast({ title: "Error", description: "Failed to disconnect", variant: "destructive" })
-                  }
-                }}
-                className="shrink-0"
-              >
-                Disconnect
-              </Button>
+              <div className="flex items-center gap-2 shrink-0">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setShowUpdateBox(!showUpdateBox)}
+                  className="border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs"
+                >
+                  <Link2 className="w-3.5 h-3.5 mr-1" />
+                  {showUpdateBox ? "Hide Link Box" : "Change Maps Link"}
+                </Button>
+
+                <Button 
+                  variant="destructive" 
+                  size="sm" 
+                  onClick={async () => {
+                    if (!confirm("Are you sure you want to disconnect this Google Business Profile?")) return
+                    try {
+                      await fetch(`/api/google-business/disconnect`, {
+                        method: "POST",
+                        headers: { "x-merchant-id": merchantId }
+                      })
+                      refetch()
+                      toast({ title: "Disconnected", description: "Google Business Profile disconnected." })
+                    } catch (e) {
+                      toast({ title: "Error", description: "Failed to disconnect", variant: "destructive" })
+                    }
+                  }}
+                  className="text-xs"
+                >
+                  Disconnect
+                </Button>
+              </div>
             </div>
+
+            {/* Optional Change Maps Link Drawer */}
+            {showUpdateBox && (
+              <div className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl space-y-2 mt-2">
+                <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                  Update location via direct Google Maps share URL (No Google Login required):
+                </p>
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <Link2 className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                    <Input 
+                      placeholder="Paste new Google Maps link (e.g. https://maps.app.goo.gl/...)" 
+                      className="pl-9 text-xs h-9"
+                      value={mapsUrlInput}
+                      onChange={(e) => setMapsUrlInput(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && handleAttachMapsLink()}
+                    />
+                  </div>
+                  <Button 
+                    onClick={handleAttachMapsLink} 
+                    disabled={isResolving || !mapsUrlInput} 
+                    className="text-xs h-9 bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                  >
+                    {isResolving ? <RefreshCw className="w-3.5 h-3.5 mr-1 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5 mr-1" />}
+                    Update Location
+                  </Button>
+                </div>
+              </div>
+            )}
             
-            <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between">
-              <span className="text-xs text-slate-400 flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-400" /> Auto-Sync Active (Every 5 mins)
+            <div className="pt-3 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-between">
+              <span className="text-xs text-slate-600 dark:text-slate-400 flex items-center gap-1.5 font-medium">
+                <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> Auto-Sync Active (Every 5 mins)
               </span>
               <BulkReplyModal merchantId={merchantId} />
             </div>
           </div>
         ) : (
           <div className="space-y-4">
+            {/* Primary Recommended: Direct Google Maps Link Box */}
+            <div className="p-5 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border-2 border-emerald-300 dark:border-emerald-800/60 space-y-3 shadow-xs">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 rounded-lg">
+                    <Sparkles className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h4 className="font-extrabold text-sm text-emerald-950 dark:text-emerald-200">
+                      1-Click Connect via Google Maps Link (Zero Google Login Required)
+                    </h4>
+                    <p className="text-[11px] text-emerald-800/80 dark:text-emerald-300/80">
+                      Merchant ke GBP Gmail se login kiye bina, shop ka Google Maps link paste karein. Place ID & Review Link instant auto-set ho jayega!
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                <div className="relative flex-1">
+                  <Link2 className="absolute left-3 top-2.5 h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  <Input 
+                    placeholder="Paste Google Maps Share Link (e.g. https://maps.app.goo.gl/... or shop name)" 
+                    className="pl-9 text-xs h-10 bg-white dark:bg-slate-900 border-emerald-300 dark:border-emerald-800 focus:ring-emerald-500"
+                    value={mapsUrlInput}
+                    onChange={(e) => setMapsUrlInput(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handleAttachMapsLink()}
+                  />
+                </div>
+                <Button 
+                  onClick={handleAttachMapsLink} 
+                  disabled={isResolving || !mapsUrlInput} 
+                  className="text-xs h-10 px-5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-md shadow-emerald-600/20 shrink-0"
+                >
+                  {isResolving ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                      Resolving Location...
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
+                      Attach Location
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+
+            <div className="relative flex py-1 items-center">
+              <div className="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
+              <span className="flex-shrink mx-3 text-[11px] text-slate-400 uppercase tracking-wider font-semibold">Or Connect with Google Account</span>
+              <div className="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
+            </div>
+
             {/* Quick 1-Click Connect Buttons */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Button 
                 onClick={handleOAuth}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-5 text-xs rounded-xl flex items-center justify-center gap-2"
+                className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-4 text-xs rounded-xl flex items-center justify-center gap-2"
               >
                 <div className="w-4 h-4 rounded-full bg-white flex items-center justify-center text-blue-600 font-black text-[10px]">
                   G
                 </div>
-                <span>Sign In with Google (OAuth 2.0)</span>
+                <span>Sign In with GBP Google Account (OAuth 2.0)</span>
               </Button>
 
               <Button 
                 variant="outline"
                 onClick={handleInstantConnect}
-                className="border-emerald-600/40 hover:bg-emerald-950/30 text-emerald-400 font-semibold py-5 text-xs rounded-xl flex items-center justify-center gap-2"
+                className="border-slate-300 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold py-4 text-xs rounded-xl flex items-center justify-center gap-2"
               >
-                <Zap className="w-4 h-4 text-amber-400" />
-                <span>⚡ Instant 1-Click Sandbox Connect</span>
+                <Zap className="w-4 h-4 text-amber-500" />
+                <span>⚡ Instant Sandbox Demo Connect</span>
               </Button>
             </div>
-
-            <div className="relative flex py-1 items-center">
-              <div className="flex-grow border-t border-slate-800"></div>
-              <span className="flex-shrink mx-3 text-[11px] text-slate-500 uppercase tracking-wider font-semibold">Or Paste Review Link</span>
-              <div className="flex-grow border-t border-slate-800"></div>
-            </div>
-
-            {/* Manual Link Input */}
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <Link2 className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
-                <Input 
-                  placeholder="Paste Google Maps / Review Link (e.g., https://g.page/r/... or https://maps.app.goo.gl/...)" 
-                  className="pl-9 text-xs"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                />
-              </div>
-              <Button onClick={handleSearch} disabled={isSearching || !searchQuery} className="text-xs">
-                {isSearching ? <RefreshCw className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Search className="w-3.5 h-3.5 mr-1.5" />}
-                Verify & Connect
-              </Button>
-            </div>
-
-            {searchResults.length > 0 && (
-              <div className="border border-slate-800 rounded-xl divide-y divide-slate-800 bg-slate-900/50 overflow-hidden">
-                {searchResults.map((place) => (
-                  <div key={place.placeId} className="p-4 flex items-center justify-between hover:bg-slate-800/40 transition-colors">
-                    <div>
-                      <p className="font-semibold text-sm text-slate-200">{place.name}</p>
-                      <p className="text-xs text-slate-400 truncate max-w-md">{place.formattedAddress}</p>
-                    </div>
-                    <Button size="sm" onClick={() => handleConnect(place)} disabled={isConnecting} className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs">
-                      {isConnecting ? <RefreshCw className="w-3 h-3 animate-spin mr-1" /> : <CheckCircle2 className="w-3 h-3 mr-1" />}
-                      Connect Profile
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
         )}
+
+        {/* ── Merged Google Review Prompt Timers ── */}
+        <GoogleReviewDelaySettings merchantId={merchantId} embedded={true} />
       </CardContent>
     </Card>
   )

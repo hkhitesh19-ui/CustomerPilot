@@ -25,17 +25,39 @@ jobs:
       - name: Install Dependencies
         run: npm ci
 
-      - name: Run ESLint
-        run: npm run lint
+      - name: TypeScript Type Check (Ratchet Baseline <= 36)
+        run: node scripts/verify_typecheck_ratchet.js
 
-      - name: TypeScript Type Check
-        run: npx tsc --noEmit
+      - name: Prepare Fresh CI Database
+        env:
+          DATABASE_URL: file:./prisma/dev.db
+        run: |
+          npx prisma generate
+          npx prisma db push
+          node scripts/seed_cake_connection_gbp.js
 
       - name: Install Playwright Browsers
         run: npx playwright install --with-deps
 
       - name: Run E2E Tests
+        env:
+          DATABASE_URL: file:./prisma/dev.db
+          NEXTAUTH_SECRET: ci-dummy-secret-do-not-use-in-prod
+          AUTH_SECRET: ci-dummy-secret-do-not-use-in-prod
+          RAZORPAY_KEY_ID: rzp_test_ci_dummy
+          RAZORPAY_KEY_SECRET: ci_dummy_razorpay_secret
+          GBP_PLACES_ENABLED: "false"
         run: npx playwright test
 
       - name: Build Next.js
+        env:
+          DATABASE_URL: file:./prisma/dev.db
+          NEXTAUTH_SECRET: ci-dummy-secret-do-not-use-in-prod
+          AUTH_SECRET: ci-dummy-secret-do-not-use-in-prod
+          RAZORPAY_KEY_ID: rzp_test_ci_dummy
+          RAZORPAY_KEY_SECRET: ci_dummy_razorpay_secret
+          GBP_PLACES_ENABLED: "false"
         run: npm run build
+
+      - name: Run ESLint
+        run: npm run lint

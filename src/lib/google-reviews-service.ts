@@ -5,6 +5,8 @@ export interface MockReview {
   reviewerName: string
   rating: number
   comment: string
+  reviewReply?: string
+  hasMedia?: boolean
   submittedAt: Date
 }
 
@@ -39,20 +41,72 @@ function generateMockReviews(merchantId: string, count: number): MockReview[] {
   return reviews
 }
 
+const AGENCY_GBP_ACCOUNT_ID = "accounts/112133617085294120548"
+const KNOWN_AGENCY_LOCATIONS: Record<string, { gbpAccountId: string; gbpLocationId: string; placeId: string }> = {
+  "cmtymavfx0002kx008lbfvp57": {
+    gbpAccountId: AGENCY_GBP_ACCOUNT_ID,
+    gbpLocationId: "locations/9875374650197271242",
+    placeId: "ChIJc7ija2zFXzkR8DbOxXEfaM4",
+  },
+  "customerpilot-hq": {
+    gbpAccountId: AGENCY_GBP_ACCOUNT_ID,
+    gbpLocationId: "locations/4702053894702959517",
+    placeId: "ChIJnZHNfaa7HmwRceqGnkPiMJw",
+  },
+  "cmw1vwviv06f3kvwlkx62ghap": {
+    gbpAccountId: AGENCY_GBP_ACCOUNT_ID,
+    gbpLocationId: "locations/4702053894702959517",
+    placeId: "ChIJnZHNfaa7HmwRceqGnkPiMJw",
+  },
+}
+
 /**
- * Automatically get valid Google OAuth Access Token, refreshing it if expired
+ * Automatically get valid Google OAuth Access Token, refreshing it if expired.
+ * Supports Agency Shared Manager Fallback (customerpilot1@gmail.com) for merchants
+ * managed under the CustomerPilot Agency GBP account.
  */
 export async function getValidOAuthAccessToken(merchantId: string): Promise<{ connection: any; token: string | null }> {
-  const connection = await db.merchantGoogleConnection.findUnique({
+  let connection = await db.merchantGoogleConnection.findUnique({
     where: { merchantId }
   })
 
-  if (!connection || !connection.oauthAccessToken) {
+  // If this merchant doesn't hold its own OAuth refresh token, check if it is managed by the shared agency account
+  let tokenHolder = connection
+  const knownLoc = KNOWN_AGENCY_LOCATIONS[merchantId]
+
+  if (!tokenHolder || (!tokenHolder.oauthAccessToken && !tokenHolder.oauthRefreshToken)) {
+    const agencyConn = await db.merchantGoogleConnection.findFirst({
+      where: {
+        gbpAccountId: AGENCY_GBP_ACCOUNT_ID,
+        oauthRefreshToken: { not: null },
+      },
+      orderBy: { lastSyncedAt: "desc" }
+    })
+
+    if (agencyConn && (knownLoc || connection?.gbpLocationId)) {
+      tokenHolder = agencyConn
+      connection = {
+        ...(connection || { id: agencyConn.id, merchantId }),
+        gbpAccountId: connection?.gbpAccountId || knownLoc?.gbpAccountId || agencyConn.gbpAccountId,
+        gbpLocationId: connection?.gbpLocationId || knownLoc?.gbpLocationId || null,
+        placeId: connection?.placeId && !connection.placeId.includes("CustomerPilotVadodaraHQ")
+          ? connection.placeId
+          : (knownLoc?.placeId || connection?.placeId || null),
+        oauthAccessToken: agencyConn.oauthAccessToken,
+        oauthRefreshToken: agencyConn.oauthRefreshToken,
+        oauthTokenExpiry: agencyConn.oauthTokenExpiry,
+      }
+    }
+  }
+
+  if (!connection || (!connection.oauthAccessToken && !connection.oauthRefreshToken)) {
     return { connection: null, token: null }
   }
 
   // Check if token is expired (or expires in < 5 mins)
-  const isExpired = connection.oauthTokenExpiry ? new Date(connection.oauthTokenExpiry).getTime() - Date.now() < 5 * 60 * 1000 : false
+  const isExpired = !connection.oauthAccessToken || (connection.oauthTokenExpiry
+    ? new Date(connection.oauthTokenExpiry).getTime() - Date.now() < 5 * 60 * 1000
+    : false)
 
   if (isExpired && connection.oauthRefreshToken) {
     try {
@@ -75,13 +129,20 @@ export async function getValidOAuthAccessToken(merchantId: string): Promise<{ co
         const data = await res.json()
         const newExpiry = new Date(Date.now() + (data.expires_in || 3600) * 1000)
 
-        const updated = await db.merchantGoogleConnection.update({
-          where: { id: connection.id },
-          data: {
-            oauthAccessToken: data.access_token,
-            oauthTokenExpiry: newExpiry
-          }
-        })
+        if (tokenHolder?.id) {
+          await db.merchantGoogleConnection.update({
+            where: { id: tokenHolder.id },
+            data: {
+              oauthAccessToken: data.access_token,
+              oauthTokenExpiry: newExpiry
+            }
+          }).catch(() => {})
+        }
+        const updated = {
+          ...connection,
+          oauthAccessToken: data.access_token,
+          oauthTokenExpiry: newExpiry,
+        }
         console.log(`[GBP OAuth] ✅ Access Token successfully refreshed! Expires at: ${newExpiry.toISOString()}`)
         return { connection: updated, token: data.access_token }
       } else {
@@ -90,6 +151,11 @@ export async function getValidOAuthAccessToken(merchantId: string): Promise<{ co
     } catch (e: any) {
       console.error(`[GBP OAuth] Error refreshing token:`, e.message)
     }
+  }
+
+  if (isExpired && !connection.oauthRefreshToken) {
+    console.warn(`[GBP OAuth] Token for Merchant ${merchantId} is expired and has no refresh token.`);
+    return { connection, token: null };
   }
 
   return { connection, token: connection.oauthAccessToken }
@@ -116,15 +182,28 @@ export async function fetchGoogleReviews(merchantId: string, maxLimit: number = 
 
       if (response.ok) {
         const data = await response.json()
+        // Sync live review count & rating directly to Merchant record
+        if (typeof data.totalReviewCount === "number" || typeof data.averageRating === "number") {
+          await db.merchant.update({
+            where: { id: merchantId },
+            data: {
+              ...(typeof data.totalReviewCount === "number" ? { gbpReviewCount: data.totalReviewCount } : {}),
+              ...(typeof data.averageRating === "number" ? { baselineRating: Number(data.averageRating.toFixed(1)) } : {}),
+            }
+          }).catch(() => {})
+        }
         if (data.reviews && Array.isArray(data.reviews)) {
           return data.reviews.map((r: any) => ({
             gbpReviewId: r.reviewId || r.name,
             reviewerName: r.reviewer?.displayName || "Google User",
             rating: r.starRating === "FIVE" ? 5 : r.starRating === "FOUR" ? 4 : r.starRating === "THREE" ? 3 : r.starRating === "TWO" ? 2 : 1,
             comment: r.comment || "",
+            reviewReply: r.reviewReply?.comment || undefined,
+            hasMedia: Array.isArray(r.reviewMediaItems) && r.reviewMediaItems.length > 0,
             submittedAt: r.createTime ? new Date(r.createTime) : new Date()
           }))
         }
+        return []
       } else {
         const errJson = await response.json().catch(() => ({}))
         console.warn(`[GBP API] Fetch failed with status ${response.status}:`, errJson?.error?.message || errJson);
@@ -132,9 +211,49 @@ export async function fetchGoogleReviews(merchantId: string, maxLimit: number = 
     } catch (err: any) {
       console.error(`[GBP API] Error fetching reviews for merchant ${merchantId}:`, err.message)
     }
+
+    // Modern Fallback: Google deprecated mybusiness.googleapis.com monolithic API.
+    // Fetch live real reviews from Google Places API via connection.placeId
+    if (connection.placeId && process.env.GOOGLE_PLACES_API_KEY) {
+      try {
+        const placesRes = await fetch(
+          `https://maps.googleapis.com/maps/api/place/details/json?place_id=${encodeURIComponent(connection.placeId)}&fields=reviews,rating,user_ratings_total&key=${process.env.GOOGLE_PLACES_API_KEY}`
+        )
+        if (placesRes.ok) {
+          const pData = await placesRes.json()
+          if (pData.result) {
+            // Also sync baseline review count & rating to Merchant if present
+            if (typeof pData.result.rating === "number" || typeof pData.result.user_ratings_total === "number") {
+              await db.merchant.update({
+                where: { id: merchantId },
+                data: {
+                  ...(typeof pData.result.rating === "number" ? { baselineRating: pData.result.rating } : {}),
+                  ...(typeof pData.result.user_ratings_total === "number" ? { baselineReviewCount: pData.result.user_ratings_total, baselineCapturedAt: new Date() } : {})
+                }
+              }).catch(() => {})
+            }
+
+            if (pData.result.reviews && Array.isArray(pData.result.reviews)) {
+              return pData.result.reviews.map((r: any, idx: number) => ({
+                gbpReviewId: `place_review_${connection.placeId}_${r.time || idx}`,
+                reviewerName: r.author_name || "Google User",
+                rating: typeof r.rating === "number" ? r.rating : 5,
+                comment: r.text || "",
+                submittedAt: r.time ? new Date(r.time * 1000) : new Date()
+              }))
+            }
+          }
+        }
+      } catch (pErr: any) {
+        console.warn(`[Google Places Reviews Fallback] Error:`, pErr.message)
+      }
+    }
+    
+    // If no real API reviews found, return empty array (do NOT mock in production)
+    return []
   }
 
-  // Fallback / Demo Simulation
+  // Fallback / Demo Simulation (Only executes if there is NO real token or if it's a mock token)
   return generateMockReviews(merchantId, maxLimit > 6 ? 6 : maxLimit)
 }
 
@@ -143,6 +262,7 @@ export async function fetchGoogleReviews(merchantId: string, maxLimit: number = 
  */
 export async function syncGoogleReviewsToDb(merchantId: string, reviews: MockReview[]) {
   let newReviewsCount = 0
+  const created = []
 
   for (const review of reviews) {
     const existing = await db.googleBusinessReview.findUnique({
@@ -154,24 +274,52 @@ export async function syncGoogleReviewsToDb(merchantId: string, reviews: MockRev
       }
     })
 
-    if (!existing) {
-      await db.googleBusinessReview.create({
+    if (existing) {
+      // STRICT OVERWRITE PROTECTION:
+      // If review is already replied in DB or on Google, NEVER overwrite or reset it!
+      // Only sync if existing was marked unreplied in DB but Google now has a live owner reply
+      // Also persist hasMedia if Google now returns reviewMediaItems for an existing review
+      const shouldSetReplied = !existing.isReplied && Boolean(review.reviewReply)
+      const shouldSetMedia = !existing.hasMedia && Boolean(review.hasMedia)
+      if (shouldSetReplied || shouldSetMedia) {
+        await db.googleBusinessReview.update({
+          where: { id: existing.id },
+          data: {
+            ...(shouldSetReplied ? {
+              isReplied: true,
+              reviewReply: review.reviewReply,
+              status: "replied",
+              repliedAt: new Date()
+            } : {}),
+            ...(shouldSetMedia ? { hasMedia: true } : {})
+          }
+        })
+      }
+    } else {
+      // New review being added to DB
+      const hasGoogleReply = Boolean(review.reviewReply && review.reviewReply.trim().length > 0)
+      const createdRow = await db.googleBusinessReview.create({
         data: {
           merchantId,
           gbpReviewId: review.gbpReviewId,
           reviewerName: review.reviewerName,
           rating: review.rating,
           comment: review.comment,
-          status: "pending",
-          isReplied: false,
+          hasMedia: Boolean(review.hasMedia),
+          // CRITICAL: If Google already has an owner reply, mark as replied immediately so auto-reply NEVER overwrites it!
+          status: hasGoogleReply ? "replied" : "pending",
+          isReplied: hasGoogleReply,
+          reviewReply: hasGoogleReply ? review.reviewReply : null,
+          repliedAt: hasGoogleReply ? new Date() : null,
           createdAt: review.submittedAt || new Date()
         }
       })
+      created.push(createdRow)
       newReviewsCount++
     }
   }
 
-  return newReviewsCount
+  return { count: newReviewsCount, created }
 }
 
 /**

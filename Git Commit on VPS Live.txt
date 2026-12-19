@@ -1,0 +1,31 @@
+# ==========================================================
+# CUSTOMERPILOT - VPS LIVE DEPLOYMENT TRACKER
+# ==========================================================
+# This file records the active Git commit currently running
+# live on the Hostinger Production VPS (187.127.170.36).
+# Rule: Update this file every time a VPS deployment is executed!
+# ==========================================================
+
+Current Live Commit Details:
+----------------------------------------------------------
+Active Git Commit : e38a6ba
+Full SHA          : e38a6baf0cb4c18d075fbb1607ad55728abc906e
+Branch Name       : release/v2-pricing-20261130
+Deployment Date   : 17 Dec 2026, 10:15 AM IST
+Server IP         : 187.127.170.36 (Hostinger KVM 1 Ubuntu 22.04 LTS)
+Commit Title      : chore(brand): update CustomerPilot logo + OpenHands homepage, /packages & /services/custom-website-development
+Status            : Active & Running Live on Hostinger VPS (187.127.170.36)
+PM2 Services      : customerpilot-web (Online, :3000), customerpilot-cron (Online), cakeconnection (Online, :3001), cp-watchdog (Online)
+Docker Containers : evolution-api (evoapicloud/evolution-api:latest, Port 8080 Open in UFW, Online & Healthy)
+
+Verified Endpoints on Live VPS:
+----------------------------------------------------------
+1. https://customerpilot.in/dashboard/billing                -> HTTP 200 / 307 (Smart POS Terminal, UPI QR, Monthly/Quarterly Summary & ZIP Export)
+2. https://customerpilot.in/api/billing/settings             -> HTTP 401 Auth Guard Active
+3. https://customerpilot.in/api/invoices/summary             -> HTTP 401 Auth Guard Active
+4. https://customerpilot.in/api/invoices/export-zip          -> HTTP 401 Auth Guard Active
+5. https://customerpilot.in/dashboard/digital-card           -> HTTP 200 (Live Branded QR Code Box with Merchant Logo in Center)
+6. https://customerpilot.in/login                            -> HTTP 200 (Merchant Login)
+7. https://customerpilot.in/api/state                        -> HTTP 200 / 401 Guard
+8. https://customerpilot.in/api/webhook/evolution            -> HTTP 200 / 401 Guard
+9. http://187.127.170.36:8080                                -> HTTP 200 (Evolution API Manager v2.3.7)
