@@ -64,6 +64,7 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     "guard/**",
     "scratch/**",
     "scripts/**",
+    "services/agent-builder/**",
   ]
 }];
 
